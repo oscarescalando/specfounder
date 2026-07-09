@@ -1,75 +1,79 @@
 # RENDIMIENTO — Estrategia de eficiencia de tokens de SpecFounder v2
 
-> Cómo hacer SpecFounder v2 más rápido y barato **sin comprometer el resultado** (igualdad semántica, grill-me, memoria persistente). Léelo antes de tocar `core/`, `agents/`, `skills/sf-checkpoint` o `integrations/`.
+> Cómo hacer SpecFounder v2 más rápido y barato **sin comprometer el resultado** (igualdad semántica, grill-me, memoria persistente). Léelo antes de tocar `core/`, `agents/`, `skills/` o `integrations/`.
 
 ---
 
 ## 1. Dónde se van realmente los tokens
 
-El tamaño de los prompts **no** es el cuello de botella: el monolito (~2.600 tokens) y el coordinador (~2.700) se envían una vez y, con *prompt caching*, son casi gratis al repetirse.
+El tamaño de los prompts **no** es el cuello de botella: el monolito y el coordinator se envían una vez y, con *prompt caching*, son casi gratis al repetirse. Los sumideros reales, en orden:
 
-El costo real nace de la naturaleza **grill-me: una pregunta por turno × muchos turnos**. Una entrevista de software completa ≈ 40 turnos. Por cada turno se paga:
+| # | Fuente | Por qué pesa | Palanca |
+|---|---|---|---|
+| 1 | **Código crudo en el hilo de la entrevista** (modo existente) | Cada archivo leído en la conversación se re-procesa en TODOS los turnos siguientes (~40). Miles de líneas × 40 turnos es el mayor gasto posible. | 🔴 Exploración en contexto aislado (§2) |
+| 2 | **Número de turnos** | Cada turno re-procesa el historial completo. 40 turnos cuestan mucho más del doble que 20. | 🔴 Confirmación por lotes (§3) |
+| 3 | **Checkpoint de cada turno** | La escritura más repetida del sistema (output cuesta ~5× el input). | 🟠 Journal append-only + cursor mínimo (§4) |
+| 4 | **Carga de dominios/metodologías no usados** | Solo se usa un perfil y un adaptador por sesión. | 🟡 Carga perezosa (§5) |
+| 5 | **Modelo sobredimensionado en tareas mecánicas** | Emitir plantillas o explorar no requiere el modelo de máximo razonamiento. | 🟡 Modelo por rol, donde aplica de verdad (§6) |
 
-| Fuente | Por qué pesa | Prioridad |
+## 2. Palanca nº1 — Exploración en contexto aislado (sf-map)
+
+En modo `existente`, el material crudo se lee en **sub-agentes exploradores** (uno por dimensión, en paralelo), cada uno con su propia ventana de contexto. Al hilo principal solo vuelve el **destilado**: afirmaciones de una línea con evidencia (`archivo:línea`), consolidadas en `SYSTEM-MAP.md`.
+
+Efecto: un repo del que los exploradores leen 50.000 tokens de código aporta al hilo de la entrevista ~2.000 tokens de mapa. Sin esto, esos 50.000 tokens se re-procesarían en cada uno de los ~40 turnos siguientes. **Es la optimización más grande del sistema y además mejora la calidad** (lectura más amplia, con evidencia auditable).
+
+En el monolito (sin sub-agentes): exploración **por etapas** — se lee una dimensión, se destila a afirmaciones, y solo entonces se pasa a la siguiente; el código crudo no se arrastra.
+
+## 3. Palanca nº2 — Confirmación por lotes (menos turnos)
+
+En modo `existente`, cada sección arranca con **UN turno** que presenta todo lo que el `SYSTEM-MAP.md` ya responde (con evidencia) y pregunta "¿corrijo algo?" (`S{n}.LOTE`). El grill-me continúa solo sobre lo `[ausente]`, lo refutado y lo corregido.
+
+Una sesión brownfield típica baja de ~40 turnos a ~12-15. No viola "una pregunta por turno": esa regla protege el **descubrimiento** (no agrupar preguntas abiertas); confirmar hechos ya mapeados es otra operación.
+
+## 4. Palanca nº3 — Checkpoint estructuralmente barato
+
+El diseño v2.0 pedía "edición incremental" de un `session.md` largo — instrucción frágil: los modelos tienden a reescribir archivos enteros. v2.1 lo resuelve por **estructura**, no por instrucción (ver `persistence/STATE-SCHEMA.md`):
+
+- **`journal.md` solo-append:** una línea por decisión. Append es la operación de escritura más barata y fiable que existe; el historial nunca se condensa (condensar cuesta tokens y pierde datos).
+- **`session.md` mínimo (~25-35 líneas):** solo cursor (frontmatter + "Siguiente acción" + ramas abiertas). Reescribirlo entero cuesta menos que intentar editarlo.
+- **`SPEC.draft.md` consolidado por sección:** un volcado al cerrar cada sección, no 40 escrituras. Turno a turno la respuesta ya está en el journal (resiliencia intacta).
+- **Excepción:** `CONTEXT.draft.md` y los ADR se escriben al momento — la igualdad semántica y las decisiones irreversibles no esperan.
+
+## 5. Carga perezosa (implementada, no solo recomendada)
+
+- El comando `/iniciar` y el coordinator cargan **solo el perfil de dominio elegido** (no los 5).
+- El **adaptador de metodología** se carga recién en la emisión (no al inicio).
+- `sf-map` solo corre en modo existente; el Generador de Visión solo en modo nuevo.
+- **Diseño para prompt caching:** prompt de sistema estático; el estado volátil (`session.md`, journal) se lee por herramienta cada turno. Así el bloque grande se cachea.
+- No re-imprimir el draft completo al usuario cada turno: solo el delta + la siguiente pregunta. El SPEC/BIBLIA completo, solo en el cierre.
+
+## 6. Modelo por rol — donde aplica de verdad
+
+Regla mental: **el modelo de la sesión piensa y conversa; los modelos económicos leen y rellenan.**
+
+**Lo que corre en el hilo principal** (entrevista, Visión, glosario, arquitecto) usa **el modelo de la sesión** — no hay forma de cambiar de modelo a mitad de conversación, y la entrevista es la conversación. Elige la sesión según la complejidad del proyecto: un modelo de máximo razonamiento (p. ej. la familia Claude Opus/Fable) para specs complejos; uno de equilibrio (Sonnet) para el resto.
+
+**El tiering real está en los sub-agentes** (cada uno con `model:` propio en Claude Code):
+
+| Sub-agente | `model:` | Por qué |
 |---|---|---|
-| **Checkpoint de cada turno** | Reescribir `session.md` íntegro + drafts tras CADA respuesta. El output cuesta ~5× el input → 40 reescrituras completas son el mayor sumidero. | 🔴 Alta |
-| **Modelo que procesa los 40 turnos** | Usar un modelo de alto desempeño en tareas mecánicas multiplica el gasto sin mejorar el spec. | 🔴 Alta |
-| **Historial conversacional creciente** | En turnos tardíos se reprocesa todo el hilo. | 🟠 Media |
-| **Carga de todos los dominios/metodologías** | Solo se usa uno de cada por sesión. | 🟡 Baja-media |
-| **Tamaño de los prompts** | Estático y cacheable. | 🟢 Baja |
+| `sf-explorer` | `sonnet` | Contexto grande, lectura > razonamiento profundo. |
+| `sf-verifier` | `inherit` | Refutar exige juicio: hereda el modelo de la sesión. |
+| `sf-emitter` | `haiku` | Relleno de plantillas casi determinista. |
+| Comando `/ayuda` | `haiku` | Q&A de solo lectura sobre AYUDA.md. |
 
-**Palanca nº1:** poner cada rol en el modelo correcto. **Palanca nº2:** abaratar el checkpoint.
+> ⚠️ **Las skills no tienen `model:` propio** — corren en el modelo de quien las invoca. Por eso el checkpoint corre en el modelo de la sesión: es aceptable porque el §4 lo hizo estructuralmente barato (una línea de append + un cursor pequeño), que ahorra más que cualquier cambio de modelo.
 
----
+> **Monolito (Codex, Cursor, OpenCode, chat puro):** un solo agente ⇒ un solo modelo para toda la sesión (equilibrio por defecto; máximo razonamiento si el proyecto es complejo). El tiering por sub-agente es exclusivo de los harness que los soportan.
 
-## 2. Estrategia de modelos por rol
-
-Principio: **el modelo de alto desempeño (Opus) solo donde se decide la calidad del spec** — entrevista, visión y arquitectura. Todo lo que sea *leer, resumir, rellenar plantillas o guardar estado* va en un modelo barato (Haiku) o de equilibrio (Sonnet).
-
-| Rol / pieza | Modelo | Por qué |
-|---|---|---|
-| **Entrevistador** (grill-me, recomendaciones, desafiar lenguaje) | `opus` | Corazón del valor: igualdad semántica y calidad de recomendación. |
-| **Generador de Visión** (3 alternativas + criterio) | `opus` | Redacción experta + juicio. |
-| **Arquitecto/ADR** (trade-offs, "a decidir") | `opus` (o `sonnet`) | Juicio técnico real. |
-| **Coordinador** (orquestación/ruteo) | `sonnet` | Decide a quién delegar; no necesita Opus. |
-| **Explorador** (leer código/manuscrito) | `sonnet` | Contexto grande, lectura > razonamiento profundo. |
-| **Glosarista** (extraer/canonizar términos) | `sonnet` (o `haiku`) | Patrón, poca creatividad. |
-| **Adaptador/Emitter** (plantillas, transformación) | `haiku` (o `sonnet`) | Relleno de plantilla casi determinista. |
-| **sf-checkpoint** (reescribir `session.md`) | `haiku` | Mecánico: volcar el turno al ledger. |
-| **sf-resume** (resumen de retomada) | `haiku` | Leer y resumir. |
-| **Comando `/ayuda`** | `haiku` | Q&A de solo lectura sobre `AYUDA.md`. |
-| **Menús de selección** (dominio/metodología/modo) | `haiku` | Menús fijos, no razonamiento. |
-
-> Regla mental: **Opus piensa, Sonnet lee/orquesta, Haiku guarda/resume/rellena.**
-
-> ⚠️ **Matiz sobre las skills:** en Claude Code una *skill* (`sf-checkpoint`, `sf-resume`) se ejecuta en el modelo del agente que la invoca; no tiene `model:` propio. Para que corran realmente en `haiku` hay que exponerlas como **sub-agentes dedicados**. Si no, heredan el modelo del coordinador (`sonnet`), que ya es barato — y el grueso del ahorro viene del checkpoint incremental (§3), no del modelo. El `model:` por rol aplica de forma directa a **sub-agentes** y **slash-commands** (como `/ayuda`).
-
-### Cómo se aplica según la herramienta
-
-- **Claude Code (multi-agente):** los sub-agentes y los slash-commands aceptan `model:` en el frontmatter (`opus | sonnet | haiku | inherit`). Cada sub-agente corre en su propia ventana y modelo → la tabla se aplica al 100%. Ver `integrations/claude-code.md`.
-- **Monolito (Codex, Cursor, OpenCode, chat puro):** ⚠️ **no se puede cambiar de modelo a mitad de conversación** — es un solo agente. Eliges **un modelo para toda la sesión**: por defecto **Sonnet** (equilibrio); sube a **Opus** solo si el proyecto es complejo y la calidad del razonamiento lo justifica. El tiering fino es un beneficio exclusivo de los harness multi-agente.
-
----
-
-## 3. Optimizaciones independientes del modelo
-
-Suman sobre el tiering, sin tocar la calidad:
-
-1. **Checkpoint incremental, no reescritura total.** Editar (patch) el frontmatter y *append* de una línea al log, en vez de regenerar `session.md` completo. Es el mayor ahorro de tokens de salida. Implementado en `skills/sf-checkpoint/SKILL.md` y reflejado en `persistence/STATE-SCHEMA.md`.
-2. **`session.md` magro.** Es un cursor, no un transcript. Log de **una línea por decisión**, con tope (últimas ~12 + todas las irreversibles). El contenido vive en los drafts, no en el ledger.
-3. **Carga perezosa de dominios y metodologías.** Cargar solo el **perfil de dominio activo** (no los 5) y el **adaptador de metodología solo en la emisión** (no los 4). El Explorador solo en modo `existente`; el Generador de Visión solo en modo `nuevo`. *(Recomendación documentada; aplicar en `core/coordinator.md` y `monolith/` cuando se haga la siguiente pasada.)*
-4. **Diseñar para prompt caching.** Prompt de sistema **estático**; estado volátil (`session.md`) leído por herramienta cada turno. Así el bloque grande se cachea y la repetición por turno es casi gratis.
-5. **No re-imprimir el draft completo al usuario cada turno.** Mostrar solo el delta + la siguiente pregunta. El SPEC/BIBLIA completo, solo en el cierre.
-
----
-
-## 4. Qué NO sacrificar (no negociable)
+## 7. Qué NO sacrificar (no negociable)
 
 La eficiencia jamás puede romper estas reglas inviolables:
 
-- **Una pregunta por turno** con recomendación (grill-me). No se "agrupan" preguntas de descubrimiento para ahorrar turnos.
-- **Checkpoint antes de cada pregunta.** Incremental sí; omitirlo no.
-- **Igualdad semántica** y glosario puro.
+- **Una pregunta de descubrimiento por turno** con recomendación (grill-me). Los lotes solo confirman hechos ya mapeados con evidencia; no agrupan descubrimiento.
+- **Checkpoint antes de cada pregunta.** Barato sí; omitido no.
+- **Igualdad semántica** y glosario puro (CONTEXT/ADR se escriben al momento, aunque cueste).
+- **Evidencia en el mapa:** ninguna afirmación `[confirmado]` sin `archivo:línea`; lo `[inferido]` se verifica o se pregunta.
 - La **normativa de Visión** (≤ 2 párrafos) y los **3 criterios de ADR**.
 
 Si una optimización choca con cualquiera de estas, gana la regla.

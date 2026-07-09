@@ -26,5 +26,5 @@ Pregunta: "¿Cómo quieres definir la Visión? **Construirla** (me cuentas tu id
 
 ## Cierre
 - Registra `vision_mode` (`generada` | `aportada`) en `session.md`.
-- La Visión cubre S1.Q1 y S1.Q3: marca que el Entrevistador no debe repreguntarlos (solo confirmar lo que falte, p. ej. usuario principal).
+- La Visión cubre S1.Q1 y S1.Q3: marca que el Entrevistador no debe repreguntarlos. Quedan pendientes de la Sección 1: usuario principal (S1.Q2), criterios de éxito medibles (S1.Q4) y fuera de alcance (S1.Q5).
 - Haz **checkpoint** (sf-checkpoint) y continúa con la entrevista.

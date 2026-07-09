@@ -38,6 +38,10 @@ docs/adr/ contiene decisiones irreversibles que debes respetar.
 Si una tarea contradice el spec, señálalo antes de proceder.
 ```
 
+## Del spec al plan
+
+SDD genérico no tiene herramienta de planificación propia: usa la skill `sf-plan`, que deriva `PLAN.md` (fases ordenadas por prioridad P1 → P3) y `TASKS.md` (checklist trazable a secciones del SPEC) directamente del spec + ADRs.
+
 ## Migración posterior
 
 Este formato se puede migrar después a OpenSpec o Spec-Kit sin reescribir el contenido: basta volver a ejecutar el Adaptador con otra `methodology`. Por eso es la recomendación por defecto cuando aún no hay herramienta elegida.

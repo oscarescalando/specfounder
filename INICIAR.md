@@ -2,7 +2,9 @@
 
 Esta es la forma **automatizada** de arrancar SpecFounder v2: en vez de copiar y pegar un prompt largo (eso es [EMPEZAR-AQUI.md](EMPEZAR-AQUI.md)), instalas los comandos y luego solo escribes `/iniciar` (empezar/retomar), `/retomar` (forzar recuperación) o `/ayuda` (guía para usuarios) en tu herramienta.
 
-Funciona porque `INICIAR.md` es un **cargador**: no contiene el prompt completo, sino la instrucción de leer el prompt canónico ([specfounder-v2/monolith/specfounder-v2.monolith.md](specfounder-v2/monolith/specfounder-v2.monolith.md)) y adoptarlo. Así no hay copias del prompt que mantener sincronizadas.
+Funciona porque `INICIAR.md` es un **cargador**: no contiene el prompt completo, sino la instrucción de leer el prompt canónico (en herramientas con sub-agentes, [specfounder-v2/core/coordinator.md](specfounder-v2/core/coordinator.md); en las demás, [specfounder-v2/monolith/specfounder-v2.monolith.md](specfounder-v2/monolith/specfounder-v2.monolith.md)) y adoptarlo. Así no hay copias del prompt que mantener sincronizadas.
+
+> ⚡ **Claude Code:** hay un instalador que deja todo listo (comandos, sub-agentes batch, skills y material de referencia) en un solo paso: `./scripts/install-claude-code.sh /ruta/a/tu/proyecto`.
 
 ---
 
@@ -44,6 +46,8 @@ Archivos listos para copiar en [`specfounder-v2/comandos/`](specfounder-v2/coman
 | **VSCode + Copilot** | `.github/prompts/` → `iniciar.prompt.md`, `retomar.prompt.md`, `ayuda.prompt.md` | `/iniciar` · `/retomar` · `/ayuda` en Copilot Chat |
 
 > Los nombres de carpeta de comandos varían entre versiones; si tu herramienta no reconoce el comando, revisa dónde guarda los comandos personalizados y coloca ahí el mismo contenido. En cualquier caso, **el texto del comando es siempre el cargador correspondiente** (`comandos/iniciar.*`, `comandos/retomar.*`, `comandos/ayuda.*`).
+>
+> ⚠️ En Claude Code, Cursor y OpenCode el **frontmatter** (las líneas entre `---`) debe quedar como lo **primero** del archivo del comando — no pongas nada antes, o la herramienta no lo reconocerá.
 
 ### Atajo aún más simple (sin instalar comando)
 En cualquier agente que pueda leer archivos, basta decir:

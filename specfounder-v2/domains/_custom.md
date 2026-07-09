@@ -26,4 +26,4 @@ El agente NO inventa una estructura arbitraria: instancia la **espina universal*
 ## Reglas
 - Mantén siempre las 6 ranuras y los artefactos paralelos (canon + decisiones irreversibles): son lo que hace que el resultado sea un SPEC reutilizable y no un texto suelto.
 - Toda Visión sigue la normativa: ≤ 2 párrafos, responde por qué existe / qué problema o necesidad atiende / esencia única.
-- Registra en `session.md` el `domain: custom` y deja anotado el remapeo de secciones en "Notas de retomada", para que el resume reconstruya el perfil.
+- Registra en `session.md` el `domain: custom` y deja anotado el remapeo de secciones en el journal (línea `NOTA`), para que el resume reconstruya el perfil.

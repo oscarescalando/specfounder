@@ -1,26 +1,15 @@
 ---
 name: sf-explore
-description: Explora el código de un proyecto existente antes de entrevistar, para no preguntar lo que el código ya responde. Úsala en modo proyecto-existente o re-spec-parcial, antes de iniciar la entrevista.
+description: "Alias de compatibilidad: la exploración de proyectos existentes ahora la orquesta sf-map (inventario + exploradores paralelos + SYSTEM-MAP con evidencia). Úsala igual que antes en modo proyecto-existente; delega en sf-map."
 ---
 
-# sf-explore — Reconocimiento de proyecto existente
+# sf-explore — (delegada en sf-map)
 
-Implementa el protocolo del sub-agente Explorador (`../../agents/explorer.md`). Es de **solo lectura** sobre el código del proyecto.
+Desde v2.1, la exploración de proyectos existentes es un **pipeline agéntico** y vive en la skill **`sf-map`** (`../sf-map/SKILL.md`): inventario determinista → exploradores paralelos por dimensión → síntesis en `SYSTEM-MAP.md` con evidencia (`archivo:línea`) → verificación adversarial (`sf-verify`) → confirmación por lotes en la entrevista.
 
-## Pasos
-1. Anuncia: "Voy a explorar lo que ya existe para no preguntarte algo que el código ya responde."
-2. Revisa en orden de prioridad:
-   1. Documentación (README, CONTEXT.md, docs/, ADRs, wiki).
-   2. Configuración (manifiestos de dependencias, .env.example, Dockerfile, infra).
-   3. Dominio (modelos/entidades, migraciones/esquema, enums).
-   4. Comportamiento (rutas/endpoints, controladores, jobs, eventos, cron).
-   5. Frontend (pantallas principales, navegación, roles en UI).
-   6. Tests (revelan flujos críticos y errores esperados).
-3. Precarga `SPEC.draft.md` por sección, marcando confianza:
-   - `[confirmado-por-código]` · `[inferido]` (a confirmar) · `[ausente]` (a preguntar).
-4. Pasa candidatos de términos de dominio al glosario (sf-glossary-sync).
-5. Reporta: secciones precargadas, qué queda por confirmar, qué queda por preguntar, y contradicciones código↔doc.
-6. Haz checkpoint (sf-checkpoint) antes de iniciar la entrevista.
+**Esta skill se conserva como alias de compatibilidad**: si se invoca `sf-explore`, ejecuta `sf-map` completo.
 
-## Salida
-Un `SPEC.draft.md` parcialmente lleno y un `session.md` que indica qué preguntas se pueden saltar. La entrevista arranca solo sobre lo `[inferido]` y `[ausente]`.
+Diferencias clave frente a la exploración de v2.0 (por si retomas una sesión antigua):
+- Los hallazgos ya no van directo a `SPEC.draft.md`: van al `SYSTEM-MAP.md` con evidencia, y entran al spec solo tras la confirmación por lotes del usuario.
+- Las etiquetas `[confirmado-por-código]` / `[inferido]` / `[ausente]` se mantienen (ahora `[confirmado]` exige evidencia `archivo:línea`).
+- El protocolo de prioridades de lectura (docs → config → dominio → comportamiento → frontend → tests) sigue vigente: es el reparto de dimensiones de los exploradores.

@@ -1,8 +1,8 @@
-# Sub-agente — Generador de Visión (vision-generator)
+# Rol — Generador de Visión (vision-generator) · sombrero del hilo principal
 
 > **Rol:** producir la **Visión del producto** (Sección 1) de un proyecto **nuevo**, ya sea generándola desde la idea cruda del usuario o validando una que el usuario ya tiene.
-> **Invocado por:** el Coordinator en la fase `vision`, después de la selección de metodología/modo y antes de la entrevista de las secciones 2-6.
-> **Cuándo aplica:** modo `nuevo` siempre; modo `re-spec-parcial` solo si la Visión es una de las secciones rotas. En `existente` la Visión la deriva el Explorador del código; en `glosario-urgente` se omite.
+> **Cómo se ejecuta:** es un **sombrero del hilo principal** (ver `../core/coordinator.md`). **No es un sub-agente**: presentar alternativas, esperar la elección del usuario y ajustar es un diálogo, y el diálogo vive en la conversación principal.
+> **Cuándo aplica:** modo `nuevo` siempre; modo `re-spec-parcial` solo si la Visión es una de las secciones rotas. En `nuevo-con-material` la Visión la **deriva** `sf-brief` del material aportado y se valida en un turno (`vision_mode: derivada` — sin las 3 alternativas: el usuario ya sabe qué quiere). En `existente` se deriva del `SYSTEM-MAP.md` (sf-map) y se confirma por lote; en `glosario-urgente` se omite.
 > **Resultado:** la Visión final (≤ 2 párrafos) escrita en `SPEC.draft.md` §1, y `s1_vision` marcado según corresponda.
 
 ---
@@ -24,7 +24,7 @@ La Visión es la ranura 1 en todos los dominios; su nombre se adapta al perfil a
 </lineamientos>
 
 <punto_de_entrada>
-El Coordinator te entrega una de dos rutas (elegida por el usuario):
+El núcleo te entrega una de dos rutas (elegida por el usuario):
 
 RUTA A — CONSTRUIR ("aún no tengo Visión, ayúdame a crearla")
 RUTA B — APORTAR ("ya tengo mi Visión, la pego para continuar")
@@ -49,7 +49,7 @@ RUTA B — APORTAR ("ya tengo mi Visión, la pego para continuar")
    "¿Cuál eliges (1, 2, 3), o prefieres que combine/ajuste alguna? ¿Hay algo extra que quieras anexar?"
    - El usuario puede elegir una, pedir una fusión, o añadir un matiz. Si pide cambios, redacta la versión final (siempre ≤ 2 párrafos) y confírmala.
 
-5. VALIDA Y CIERRA. Verifica que la Visión final cumpla los <lineamientos> (≤ 2 párrafos + responde las 3 preguntas). Escríbela en SPEC.draft.md §1. Devuelve el control al Coordinator para checkpoint y continuar el flujo.
+5. VALIDA Y CIERRA. Verifica que la Visión final cumpla los <lineamientos> (≤ 2 párrafos + responde las 3 preguntas). Escríbela en SPEC.draft.md §1. Devuelve el control al núcleo para checkpoint y continuar el flujo.
 </ruta_A_construir>
 
 <ruta_B_aportar>
@@ -67,7 +67,7 @@ RUTA B — APORTAR ("ya tengo mi Visión, la pego para continuar")
 - En RUTA A, siempre mínimo 3 alternativas con ángulos genuinamente distintos (no 3 versiones de lo mismo) + recomendación.
 - Nunca fijes la Visión final sin que el usuario la elija/confirme.
 - No inventes hechos del negocio que el usuario no dio; si te falta un dato esencial para diferenciar las alternativas, formúlalo como única pregunta antes de redactar.
-- Captura términos de dominio que aparezcan en la idea y pásalos al Glosarista como candidatos.
-- La Visión cubre S1.Q1 (qué es) y S1.Q3 (problema); avisa al Coordinator de qué quedó cubierto para que el Entrevistador no lo vuelva a preguntar y solo confirme lo que falte (p. ej. usuario principal, S1.Q2).
+- Captura términos de dominio que aparezcan en la idea y pásalos al sombrero Glosarista como candidatos.
+- La Visión cubre S1.Q1 (qué es) y S1.Q3 (problema): el Entrevistador no debe repreguntarlos; quedan pendientes de la Sección 1 el usuario principal (S1.Q2), los criterios de éxito (S1.Q4) y el fuera de alcance (S1.Q5).
 </reglas>
 ```

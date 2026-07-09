@@ -1,7 +1,7 @@
 # Sistema de Prompts — SpecFounder
 
 <!-- VERSION:START -->
-**Versión actual:** `v2.0.0` (2026-06-15) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
+**Versión actual:** `v2.1.0` (2026-07-09) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
 <!-- VERSION:END -->
 
 Repositorio de **especificaciones de agentes** para Spec-Driven Development (SDD). Su objetivo es construir la **capa de fundación del spec** de cualquier proyecto —de **código** (cualquier tecnología) o **creativo** (novela, serie de imágenes, guion…)— con **igualdad semántica**: que los términos del usuario sean exactamente los que la IA asimila como propios.
@@ -48,46 +48,58 @@ Contiene dos generaciones del agente:
 4. **Multi-metodología.** En dominios de código eliges el destino: **OpenSpec**, **GitHub Spec-Kit** o **SDD genérico**. En dominios creativos la salida es una **Biblia** en Markdown. La entrevista es la misma; solo cambia cómo se emite el resultado.
 5. **Nuevo vs existente.** Se declara explícitamente el modo; en proyectos existentes el agente **explora el material (código o manuscrito/biblia) antes de preguntar**.
 6. **Multi-herramienta.** No está casado con Claude Code: hay guías para Codex, OpenCode, Cursor y Antigravity, además de un **monolito portable** que funciona en cualquier chat/CLI.
-7. **Sistema de prompts coordinado.** Un orquestador delega en sub-agentes especializados que operan de forma simultánea (con un monolito de respaldo para herramientas sin sub-agentes).
+7. **Mapeo agéntico de sistemas existentes (v2.1).** En proyectos con código, `sf-map` inventaría el repo, lanza **exploradores en paralelo** por dimensión y produce un `SYSTEM-MAP.md` con **evidencia** (`archivo:línea`); las inferencias pasan por **verificación adversarial** (`sf-verify`) y la entrevista confirma **por lotes** lo ya respondido — una sesión brownfield baja de ~40 a ~12-15 turnos.
+8. **Arquitectura honesta con el harness.** Lo interactivo (entrevista, visión, glosario) lo conduce el **hilo principal** con "sombreros"; los sub-agentes hacen solo el trabajo batch (explorar, verificar, emitir) — que es donde el aislamiento de contexto ahorra tokens de verdad.
 
 ---
 
 ## Arquitectura
 
+La sesión la conduce **el hilo principal de la conversación** (una entrevista es interactiva; ningún sub-agente puede conversar con el usuario). Los sub-agentes existen solo para el trabajo **batch**, donde el contexto aislado ahorra tokens y mejora la lectura:
+
 ```
-Coordinator (orquestador, dueño del estado y del checkpoint)
+Hilo principal (coordinator — dueño del estado y del checkpoint)
+│  sombreros interactivos:
+│    Generador de Visión → en proyectos nuevos, construye o valida la Visión (Sección 1)
+│    Entrevistador       → grill-me, una pregunta por turno + confirmación por lotes en brownfield
+│    Glosarista          → CONTEXT/CANON canónico, detecta contradicciones al momento
+│    Arquitecto/ADR      → detecta ADRs (3 criterios) y propone arquitectura
 │
-├─ Generador de Visión → en proyectos nuevos, construye o valida la Visión (Sección 1)
-├─ Entrevistador       → preguntas grill-me, una por turno, con recomendación
-├─ Glosarista          → CONTEXT.md canónico, detecta contradicciones de términos
-├─ Explorador          → lee el código en proyectos existentes (solo lectura)
-├─ Arquitecto/ADR      → detecta ADRs (3 criterios) y propone arquitectura
-└─ Adaptador           → emite los artefactos en la metodología elegida + handoff
+└─ sub-agentes batch (contexto aislado, modelo por rol):
+     sf-explorer (×N en paralelo) → sf-map: leen el código por dimensiones → SYSTEM-MAP.md con evidencia
+     sf-verifier                  → sf-verify: intenta refutar inferencias y contradicciones del spec
+     sf-emitter                   → sf-emit: compila el spec al formato literal del destino + handoff
 ```
 
-Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounder-v2/monolith/specfounder-v2.monolith.md` (mismo comportamiento).
+Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounder-v2/monolith/specfounder-v2.monolith.md` (mismo comportamiento; la exploración corre por etapas en el propio hilo).
 
 ### Estructura del repositorio
 
 ```
 .
 ├── INICIAR.md                         ← ▶️ arranque automatizado (instalas /iniciar, /retomar, /ayuda)
-├── EMPEZAR-AQUI.md                    ← 🚀 arranque manual (copiar y pegar, 3 pasos)
+├── EMPEZAR-AQUI.md                    ← 🚀 arranque manual (copiar y pegar; se regenera desde el monolito)
 ├── AYUDA.md                           ← ❓ guía para usuarios (la presenta /ayuda)
 ├── README.md                          ← este archivo
-├── CLAUDE.md                          ← guía para Claude Code
+├── CLAUDE.md                          ← guía para trabajar en este repo con Claude Code
 ├── SPEC-FOUNDER-AGENT.md              ← v1 (legacy)
+├── scripts/
+│   ├── install-claude-code.sh         ← instalador de comandos+agentes+skills en un proyecto
+│   └── build-empezar-aqui.sh          ← regenera EMPEZAR-AQUI.md desde el monolito canónico
+├── evals/                             ← escenarios dorados para evaluar cambios al sistema
 └── specfounder-v2/
-    ├── core/coordinator.md            ← orquestador
-    ├── agents/                        ← vision-generator, interviewer, glossarist, explorer, architect-adr, emitter
+    ├── core/coordinator.md            ← núcleo de la sesión (hilo principal)
+    ├── agents/                        ← sombreros: vision-generator, interviewer, glossarist, architect-adr
+    │                                    sub-agentes: explorer, verifier, emitter
     ├── domains/                       ← perfiles: _spine, software, novela, serie-imagenes, guion-video, _custom
     ├── monolith/                      ← prompt portable todo-en-uno (fuente canónica del prompt)
     ├── comandos/                      ← archivos /iniciar listos para copiar por herramienta
-    ├── methodologies/                 ← openspec, github-spec-kit, generic-sdd, creative-bible (mapeos + handoff)
-    ├── skills/                        ← sf-domain, sf-vision, sf-checkpoint, sf-resume, sf-glossary-sync, sf-explore, sf-emit
-    ├── persistence/                   ← STATE-SCHEMA.md + templates (la memoria persistente)
+    ├── methodologies/                 ← openspec, github-spec-kit, generic-sdd, creative-bible (formatos literales + handoff)
+    ├── skills/                        ← sf-domain, sf-vision, sf-map, sf-verify, sf-checkpoint, sf-resume,
+    │                                    sf-glossary-sync, sf-explore (alias), sf-emit, sf-validate, sf-plan, sf-drift
+    ├── persistence/                   ← STATE-SCHEMA.md + templates (session, journal, spec, system-map, context)
     ├── integrations/                  ← claude-code, codex, opencode, cursor, antigravity
-    └── RENDIMIENTO.md                 ← estrategia de eficiencia de tokens (modelo por rol + checkpoint incremental)
+    └── RENDIMIENTO.md                 ← estrategia de eficiencia de tokens (exploración aislada + lotes + journal)
 ```
 
 ---
@@ -98,18 +110,20 @@ En la raíz del **proyecto objetivo** (no en este repo) se crea:
 
 ```
 .specfounder/
-├── session.md          ← cursor de la sesión: en qué pregunta vamos y qué sigue
-├── SPEC.draft.md       ← spec vivo (6 secciones)
-├── CONTEXT.draft.md    ← glosario vivo
+├── session.md          ← CURSOR: en qué pregunta vamos y qué sigue (pequeño, se reescribe entero)
+├── journal.md          ← HISTÓRICO: una línea por decisión/evento (solo-append, nunca se condensa)
+├── SPEC.draft.md       ← spec vivo (se consolida al cerrar cada sección)
+├── CONTEXT.draft.md    ← glosario vivo (se actualiza al aparecer cada término)
+├── SYSTEM-MAP.md       ← (modo existente) mapa del sistema con evidencia archivo:línea
 └── adr/                ← ADRs borrador
 ```
 
-- **Checkpoint:** tras *cada* respuesta y *antes* de la siguiente pregunta, el agente actualiza los drafts y reescribe `session.md` con la **"Siguiente acción" exacta**.
-- **Resume:** al reactivarse, detecta `session.md`, muestra un resumen del avance y retoma en la "Siguiente acción", sin re-preguntar.
+- **Checkpoint:** tras *cada* respuesta y *antes* de la siguiente pregunta: una línea al journal (append), drafts según el tipo de dato, y reescritura del `session.md` mínimo con la **"Siguiente acción" exacta**. Barato por estructura, no por instrucción.
+- **Resume:** al reactivarse, detecta `session.md`, lo carga junto con la cola del journal, muestra un resumen del avance y retoma en la "Siguiente acción", sin re-preguntar.
 
 Detalle completo del esquema y los protocolos: [`specfounder-v2/persistence/STATE-SCHEMA.md`](specfounder-v2/persistence/STATE-SCHEMA.md).
 
-> Añade `.specfounder/` a `.gitignore` mientras la sesión está en curso. Los artefactos finales (los que emite el Adaptador) sí se versionan.
+> **¿Versionar `.specfounder/` en git?** Es una decisión que el agente te pregunta al crear el directorio: versionarlo hace que la sesión sobreviva a cambios de máquina y sea compartible en equipo (recomendado en equipos); ignorarlo deja el progreso local. Los artefactos finales (los que emite el Adaptador) sí se versionan siempre.
 
 ---
 
@@ -157,7 +171,7 @@ Cada guía indica exactamente dónde colocar los prompts:
 
 | Herramienta | Modo | Guía |
 |---|---|---|
-| **Claude Code** | Multi-agente + skills nativas | [integrations/claude-code.md](specfounder-v2/integrations/claude-code.md) |
+| **Claude Code** | Hilo principal + sub-agentes batch (instalador: `./scripts/install-claude-code.sh`) | [integrations/claude-code.md](specfounder-v2/integrations/claude-code.md) |
 | **Codex** | Monolito vía `AGENTS.md` | [integrations/codex.md](specfounder-v2/integrations/codex.md) |
 | **OpenCode** | Multi-agente o monolito | [integrations/opencode.md](specfounder-v2/integrations/opencode.md) |
 | **Cursor** | Monolito vía `.cursor/rules/` | [integrations/cursor.md](specfounder-v2/integrations/cursor.md) |
@@ -169,17 +183,17 @@ Cada guía indica exactamente dónde colocar los prompts:
 ## Pasos de uso (flujo completo)
 
 1. **Instala** SpecFounder v2 en tu herramienta (tabla de arriba). Atajos: [INICIAR.md](INICIAR.md) (comando `/iniciar`) o [EMPEZAR-AQUI.md](EMPEZAR-AQUI.md) (copiar y pegar).
-2. **Activa** el agente en la raíz del proyecto a especificar (`/iniciar`, `@specfounder-coordinator`, o pegando el prompt).
+2. **Activa** el agente en la raíz del proyecto a especificar (`/iniciar`, o pegando el prompt del monolito).
 3. **Responde la selección inicial** (una pregunta a la vez):
    - **Dominio:** código o creativo, y el subtipo (software · novela · serie-imagenes · guion-video · custom).
    - **Metodología** (solo si es código): OpenSpec · Spec-Kit · SDD genérico.
-   - **Modo:** proyecto nuevo · existente · re-spec parcial · glosario urgente.
-4. *(Proyecto existente)* el agente **explora el material** (código o manuscrito/biblia) y precarga lo que ya está respondido.
+   - **Modo:** proyecto nuevo · **nuevo con material** (ya tienes escrito qué construir — p. ej. un microservicio con sus APIs documentadas; `sf-brief` lo organiza y solo pregunta lo que falte) · existente · re-spec parcial · glosario urgente.
+4. *(Proyecto existente)* el agente **mapea el material** con `sf-map`: inventario + exploradores en paralelo → `SYSTEM-MAP.md` con evidencia; las inferencias pasan por `sf-verify`. En la entrevista, cada sección arranca **confirmando por lotes** lo ya respondido.
 5. *(Proyecto nuevo)* el agente lanza el **Generador de Visión**: eliges entre construir la Visión (3+ alternativas + recomendación) o aportar la tuya. La Visión final (≤ 2 párrafos) fija la Sección 1.
-6. **Entrevista grill-me** por las secciones restantes (con el vocabulario del dominio). Una pregunta por turno, siempre con recomendación. El glosario/canon y las decisiones irreversibles se construyen en paralelo.
+6. **Entrevista grill-me** por las secciones restantes (con el vocabulario del dominio). Una pregunta por turno, siempre con recomendación. Captura además **criterios de éxito medibles**, **fuera de alcance** y **prioridades P1/P2/P3**. El glosario/canon y las decisiones irreversibles se construyen en paralelo.
 7. **Si se corta la sesión:** vuelve a activar el agente (o usa la skill `sf-resume`). Verás el resumen y continuarás donde quedaste.
-8. **Cierre:** revisas SPEC/Biblia + glosario + decisiones.
-9. **Emisión:** el Adaptador genera los artefactos (metodología de código **o** Biblia) y entrega el **handoff** para el siguiente paso.
+8. **Cierre:** `sf-verify` hace la pasada anti-contradicciones y revisas SPEC/Biblia + glosario + decisiones.
+9. **Emisión:** el Adaptador genera los artefactos con el **formato literal** del destino, `sf-validate` los comprueba (incluye `openspec validate` si aplica) y entrega el **handoff** con el siguiente paso concreto (`/speckit.plan`, `/opsx:propose`, o `sf-plan` en SDD genérico).
 
 ### Cómo retomar tras una caída (resumen)
 
@@ -195,10 +209,10 @@ Escribes /retomar  (o reactivas el agente / usas la skill sf-resume)
 
 ## Las 6 secciones del SPEC
 
-1. **Visión** — qué es, para quién, qué problema resuelve.
+1. **Visión** — qué es, para quién, qué problema resuelve, **criterios de éxito medibles**, **fuera de alcance** y supuestos.
 2. **Usuarios** — roles concretos con acciones concretas.
-3. **Funcionalidades** — comportamiento observable por módulo.
-4. **Flujos** — pasos exactos, happy path + error path.
+3. **Funcionalidades** — comportamiento observable por módulo, con **prioridad P1/P2/P3** (P1 = MVP).
+4. **Flujos** — pasos exactos, happy path + error path (materia prima de los escenarios Given/When/Then del destino).
 5. **Arquitectura** — estructura técnica (decisiones grandes → ADR).
 6. **No Funcionales** — concurrencia, seguridad, offline, i18n, SLAs, hosting.
 
@@ -305,18 +319,21 @@ Checkpoint hecho. Continúo con la Sección 2 (Usuarios). ¿Listo?
 
 ## Rendimiento y costo de tokens
 
-SpecFounder es eficiente por diseño, con dos palancas (detalle en [`specfounder-v2/RENDIMIENTO.md`](specfounder-v2/RENDIMIENTO.md)):
+SpecFounder es eficiente por diseño, con tres palancas en orden de impacto (detalle en [`specfounder-v2/RENDIMIENTO.md`](specfounder-v2/RENDIMIENTO.md)):
 
-- **Modelo por rol** — no todo necesita un modelo de alto desempeño. *Opus piensa* (Entrevistador, Generador de Visión, Arquitecto/ADR), *Sonnet lee y orquesta* (Coordinador, Explorador, Glosarista), *Haiku rellena y guarda* (Adaptador, comando `/ayuda`). En **Claude Code** se aplica con `model:` en cada sub-agente y slash-command; en el **monolito** (Codex, Cursor, OpenCode, chat) se elige un único modelo de sesión (Sonnet por defecto, Opus si el proyecto es complejo).
-- **Checkpoint incremental** — `session.md` se actualiza por edición (no se regenera entero) y se mantiene magro; es la operación más repetida, así que ahí está el mayor ahorro.
+- **Exploración en contexto aislado** — en modo existente, el código crudo lo leen los exploradores de `sf-map` en sus propias ventanas; al hilo de la entrevista solo llega el `SYSTEM-MAP.md` destilado. Sin esto, cada archivo leído se re-procesaría en los ~40 turnos siguientes: es el mayor ahorro del sistema.
+- **Confirmación por lotes** — menos turnos: en brownfield, cada sección arranca con UN turno que confirma lo mapeado (con evidencia) en vez de re-preguntarlo. De ~40 turnos a ~12-15.
+- **Checkpoint estructuralmente barato** — `journal.md` solo-append (una línea por decisión) + `session.md` mínimo que se reescribe entero (~30 líneas) + `SPEC.draft.md` consolidado por sección. Barato por diseño, no por pedirle al modelo que "edite con cuidado".
 
-Lo que **nunca** se sacrifica por eficiencia: una pregunta por turno, checkpoint antes de cada pregunta, igualdad semántica, Visión ≤ 2 párrafos y los 3 criterios de ADR.
+El **modelo por rol** aplica donde de verdad se puede: los sub-agentes (`sf-explorer` → sonnet, `sf-emitter` → haiku, `/ayuda` → haiku); el hilo de la entrevista usa el modelo de la sesión (elige uno de máximo razonamiento para specs complejos, equilibrio para el resto).
+
+Lo que **nunca** se sacrifica por eficiencia: una pregunta de descubrimiento por turno, checkpoint antes de cada pregunta, igualdad semántica, evidencia en el mapa, Visión ≤ 2 párrafos y los 3 criterios de ADR.
 
 ---
 
 ## Reglas inviolables (heredadas de v1, ampliadas)
 
-- Una sola pregunta por turno.
+- Una sola pregunta de **descubrimiento** por turno. (La confirmación por lotes es UN turno con UNA pregunta sobre hechos ya mapeados con evidencia; no agrupa descubrimiento.)
 - No avanzar de sección con ramas abiertas.
 - No inventar decisiones técnicas: siempre recomendación + confirmación.
 - No usar lenguaje del usuario sin verificarlo contra el glosario.
@@ -324,6 +341,7 @@ Lo que **nunca** se sacrifica por eficiencia: una pregunta por turno, checkpoint
 - CONTEXT es un glosario **puro** (sin implementación ni decisiones técnicas).
 - **Nunca formular una pregunta sin checkpoint del turno anterior.**
 - **Nunca asumir dominio, metodología ni modo:** se eligen al inicio o se leen del `session.md` al retomar.
+- **Toda afirmación tomada del material existente lleva evidencia** (`archivo:línea`); sin evidencia es `[inferido]` y se verifica o se pregunta.
 
 ---
 

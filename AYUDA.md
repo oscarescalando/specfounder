@@ -35,14 +35,14 @@ Cuando escribes `/iniciar`, el asistente te lleva por estos pasos. **En cada pas
 
 1. **¿Para qué es el spec? (dominio)** — Eliges *Código* o *Creativo*, y el subtipo (software, novela, serie de imágenes, guion de video, u "otro"). Esto define el vocabulario de las preguntas y el resultado final.
 2. **Metodología (solo si es código)** — Eliges cómo quieres el resultado: *OpenSpec*, *GitHub Spec-Kit* o *SDD genérico*. Si no conoces ninguna, elige **SDD genérico** (es portable y se puede cambiar después). *En proyectos creativos este paso no aparece: el resultado es una "Biblia".*
-3. **¿Nuevo o existente?** — Si ya hay material (código, manuscrito, etc.), el asistente lo revisa antes de preguntarte, para no repetir lo que ya está claro.
+3. **¿Nuevo o existente?** — Si ya hay material (código, manuscrito, etc.), el asistente lo **mapea** primero: revisa todo en paralelo, anota de dónde salió cada dato, y luego solo te pide **confirmar por lotes** lo que encontró y responder lo que falte. Muchas menos preguntas.
 4. **La Visión (solo proyectos nuevos)** — El "Norte" de tu proyecto. Puedes:
    - **Construirla:** cuentas tu idea con tus palabras y el asistente te propone **3 versiones** para que elijas (y puedes ajustarla o añadir algo).
    - **Aportarla:** si ya la tienes, la pegas.
    - Regla: una buena Visión cabe en **máximo 2 párrafos**.
 5. **La entrevista (6 secciones)** — Te pregunta por las 6 partes de tu spec, una pregunta por turno. Los nombres cambian según el dominio (ver tabla abajo).
-6. **Revisión** — Cuando termina, te muestra todo para que lo revises.
-7. **Resultado (emisión)** — Genera los archivos finales (la metodología que elegiste, o la "Biblia" si es creativo) y un mensaje de "entrega" listo para usar en la siguiente herramienta.
+6. **Revisión** — Cuando termina, verifica que nada se contradiga y te muestra todo para que lo revises.
+7. **Resultado (emisión)** — Genera los archivos finales (la metodología que elegiste, o la "Biblia" si es creativo), los valida contra el formato de esa herramienta, y te da un mensaje de "entrega" con el siguiente paso concreto. Si quieres, también te arma un plan de trabajo inicial ordenado por prioridades.
 
 ---
 
@@ -67,6 +67,8 @@ Cuando escribes `/iniciar`, el asistente te lleva por estos pasos. **En cada pas
 - **Glosario / Canon:** la lista de términos importantes con su significado exacto. En obras creativas es la "biblia" (personajes, lugares, reglas) que evita tener que redefinir todo en cada capítulo o imagen.
 - **Decisión irreversible (ADR):** una decisión difícil de cambiar después; el asistente la anota para no olvidarla.
 - **Checkpoint:** el guardado automático que ocurre tras cada respuesta.
+- **Mapa del sistema (SYSTEM-MAP):** en proyectos existentes, la lista de lo que el asistente encontró en tu material, con la referencia exacta de dónde lo sacó.
+- **Prioridad (P1/P2/P3):** qué es imprescindible (P1, el mínimo viable), qué es importante (P2) y qué es deseable (P3).
 - **`.specfounder/`:** la carpeta donde se guarda tu avance (dentro de tu proyecto).
 - **Biblia (`BIBLE.md` + `CANON.md`):** el resultado final de un proyecto creativo.
 - **Handoff:** el mensaje final que le pasas a la siguiente IA/herramienta para que use tu spec como fuente de verdad.
@@ -89,6 +91,9 @@ No directamente. Crea el **spec** (el plano). Luego ese spec se usa para generar
 
 **¿Dónde quedan mis archivos?**
 En tu proyecto: el avance en `.specfounder/` y, al final, los archivos del resultado (spec o Biblia) en la raíz.
+
+**Ya tengo escrito lo que quiero construir (por ejemplo, un microservicio con las APIs que va a usar, sus estructuras y el flujo). ¿Igual me va a preguntar todo?**
+No. Elige el modo **"nuevo, pero ya tengo material"**: pegas o señalas todo tu material, el asistente lo organiza (anotando de dónde salió cada dato), deriva la Visión para que la confirmes, y solo te pregunta lo que tu material no dice — típicamente qué pasa cuando una API falla, reintentos, seguridad de credenciales, prioridades y criterios de éxito. El resultado es el mismo spec de siempre, listo para pedir el desarrollo sobre ese documento.
 
 **¿Puedo usarlo para algo que no está en la lista (un curso, un podcast, un juego)?**
 Sí. Elige "otro" y el asistente arma un perfil a tu medida.

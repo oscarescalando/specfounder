@@ -22,7 +22,7 @@ Luego el subtipo. Perfiles disponibles:
 
 ## Paso 3 — Encadenar la salida correcta
 - `software` → a continuación se elige metodología (`openspec`/`github-spec-kit`/`generic-sdd`).
-- creativo (`novela`/`serie-imagenes`/`guion-video`/`custom`) → la salida será **Biblia** (`../../methodologies/creative-bible.md`); **no** se ofrecen OpenSpec/Spec-Kit.
+- creativo (`novela`/`serie-imagenes`/`guion-video`/`custom` no-software) → fija `methodology: creative-bible` en `session.md` (la salida será **Biblia**, `../../methodologies/creative-bible.md`); **no** se ofrecen OpenSpec/Spec-Kit ni se pregunta metodología.
 
 ## Paso 4 — Persistir
-Registra `domain` en `session.md` (y el remapeo si es `custom`, en "Notas de retomada") vía sf-checkpoint. Después continúa con la selección de modo y la fase de Visión.
+Registra `domain` y `methodology` en `session.md` (y el remapeo si es `custom`, como línea `NOTA` en el journal) vía sf-checkpoint. Después continúa con la selección de modo y la fase que toque (Visión si es nuevo; sf-map si es existente).

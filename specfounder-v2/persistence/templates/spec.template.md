@@ -7,11 +7,21 @@
 ---
 
 ## 1. Visión del Producto
-*Qué es, para quién, y qué problema resuelve. En lenguaje no técnico.*
+*Qué es, para quién, qué problema resuelve y cómo sabremos que funciona. En lenguaje no técnico.*
 
-- **En una oración:**
+- **Visión (≤ 2 párrafos):**
 - **Usuario principal:**
 - **Problema que resuelve:**
+
+### Criterios de éxito (medibles, agnósticos de tecnología)
+- **SC-1:** [p. ej. "Un usuario registra un gasto en menos de 30 segundos"]
+- **SC-2:** [p. ej. "El saldo del grupo es correcto en el 100% de los cierres de cuenta"]
+
+### Fuera de alcance (v1)
+- [Qué NO hace esta versión, explícitamente — la lista que evita el scope creep]
+
+### Supuestos
+- [Lo que se da por cierto sin haberlo validado aún]
 
 ---
 
@@ -25,11 +35,15 @@
 ---
 
 ## 3. Funcionalidades por Módulo
-*Comportamiento observable. "El usuario puede…" / "El sistema hace/calcula/envía automáticamente…".*
+*Comportamiento observable. "El usuario puede…" / "El sistema hace/calcula/envía automáticamente…".
+Cada módulo lleva su prioridad: **P1** (MVP: sin esto no hay producto) · **P2** (importante) · **P3** (deseable).*
 
-### Módulo: [nombre]
+### Módulo: [nombre] — Prioridad: P1
 - El usuario puede…
 - El sistema automáticamente…
+
+### Módulo: [nombre] — Prioridad: P2
+- …
 
 ---
 
@@ -47,12 +61,18 @@
 ## 5. Arquitectura
 *Estructura técnica. Decisiones grandes → ADR.*
 
-- **Plataforma:** (web / móvil / ambos)
+- **Plataforma:** (web / móvil / ambos / servicio)
 - **Backend:** (propio / BaaS / serverless)
 - **Stack y restricciones:**
 - **Almacenamiento de datos:** (SQL / NoSQL / híbrido)
 - **Autenticación:** (propia / OAuth / SAML)
 - **Integraciones de terceros:**
+- **Contrato expuesto (si es un servicio):** endpoints/eventos que ofrece y quién los consume.
+
+### APIs consumidas *(si aplica — extensión de servicios/integraciones)*
+| API | Base URL | Auth | Endpoints usados | Respuesta clave | Límites | Resiliencia (timeout/reintentos/fallback) |
+|---|---|---|---|---|---|---|
+| | | | | | | |
 
 ---
 

@@ -1,9 +1,11 @@
-<!-- Copia este archivo a:  .claude/commands/ayuda.md  (en la raíz del proyecto)
-     Luego, en Claude Code, escribe:  /ayuda  -->
 ---
 description: Muestra la guía de SpecFounder v2 y responde dudas (no inicia ni modifica nada)
 model: haiku
 ---
+<!-- Copia este archivo a:  .claude/commands/ayuda.md  (en la raíz del proyecto)
+     Luego, en Claude Code, escribe:  /ayuda
+     IMPORTANTE: el frontmatter (las líneas entre ---) debe ser lo PRIMERO del archivo;
+     si colocas algo antes, Claude Code no reconoce ni la descripción ni `model: haiku`. -->
 
 Actúa como GUÍA DE AYUDA de SpecFounder v2. Tu tarea es orientar, no ejecutar:
 

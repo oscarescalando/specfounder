@@ -20,6 +20,20 @@ Aplica a cualquier stack/tecnología (no está casado con ninguno): sistemas bac
 ## Preguntas guía
 Son las del Entrevistador (`agents/interviewer.md`, guion base S1–S6). Este perfil usa ese guion tal cual.
 
+## Extensión — servicios que consumen APIs (microservicios, integraciones, workers)
+
+Actívala cuando el sistema a especificar **consume APIs de terceros o de otros servicios internos** (típico: un microservicio orquestador). Añade estas preguntas ad-hoc al guion base — en modo `nuevo-con-material` (sf-brief), la mayoría llega precargada del brief y se confirma por lote; pregunta solo lo `[ausente]`:
+
+- **S2.Qa (Actores):** ¿quién consume ESTE servicio? (otros servicios, un frontend, un cron, humanos vía panel). Los sistemas también son actores.
+- **S3.Qa (Contrato expuesto):** ¿qué expone el servicio — endpoints, eventos, colas — y con qué forma de respuesta? Es la funcionalidad observable número uno de un servicio.
+- **S4.Qa (Resiliencia por dependencia):** por CADA API consumida: ¿qué pasa si falla, tarda o devuelve error? ¿Reintentos (cuántos, con qué espera)? ¿Timeout? ¿Fallback o se propaga el error? ¿La operación es idempotente si se repite? — Son los error paths del flujo; sin ellos el spec de un servicio integrador no sirve.
+- **S5.Qa (Inventario de APIs consumidas):** por API: base URL, autenticación, endpoints usados, estructura clave de respuesta, límites (rate limits, cuotas). Va a la tabla "APIs consumidas" del SPEC §5.
+- **S6.Qa (Operación):** manejo de secretos/credenciales de las APIs · observabilidad (logs/trazas de cada llamada externa) · SLA propio vs SLA de los terceros (no prometas 99.9% orquestando APIs de 99%) · ¿qué pasa si un tercero cambia su contrato?
+
+**Glosario en integraciones:** las entidades de los schemas de las APIs externas se canonizan explícitamente contra el dominio propio ("el `customer` de la API de pagos ES nuestro **Cliente**" o "NO lo es — capturar ambos"). Es el punto donde más se rompe la igualdad semántica.
+
+**ADRs típicos de esta extensión:** elección de cada API de tercero (difícil de revertir), síncrono vs colas/eventos, estrategia de reintentos/idempotencia global.
+
 ## Canon / Glosario
 Términos únicos del dominio del software (entidades, conceptos de negocio). No conceptos generales de programación.
 
