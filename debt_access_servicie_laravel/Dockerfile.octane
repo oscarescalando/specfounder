@@ -1,0 +1,70 @@
+# =============================================================================
+# Dockerfile.octane — modo OCTANE con Swoole.
+# Imagen PHP 8.4 CLI + extensión swoole (compilada vía pecl).
+# Arranca con `php artisan octane:start --server=swoole` en el puerto 8001.
+# =============================================================================
+
+FROM php:8.4-cli
+
+# -----------------------------------------------------------------------------
+# 1) Dependencias del sistema. Idénticas al Dockerfile plain (swoole se compila
+#    sobre las mismas cabeceras).
+# -----------------------------------------------------------------------------
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libonig-dev \
+        libxml2-dev \
+        libcurl4-openssl-dev \
+        libssl-dev \
+        libzip-dev \
+        unzip \
+        git \
+        autoconf \
+        build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# -----------------------------------------------------------------------------
+# 2) Extensiones de PHP.
+#    - swoole se compila vía pecl. En build no hay TTY, pecl usa los valores
+#      por defecto (openssl/http2/mysqlnd = no), suficientes para el server de
+#      Octane. Si más adelante necesitas swoole-hook para curl/pdo, recompilar
+#      con esos flags.
+#    - redis y el resto igual que en el Dockerfile plain.
+# -----------------------------------------------------------------------------
+RUN docker-php-ext-install -j"$(nproc)" bcmath pdo_mysql opcache pcntl
+
+RUN pecl install redis swoole \
+    && docker-php-ext-enable redis swoole
+
+# OPcache recomendado para workers de larga vida (Octane).
+RUN echo "[opcache]\n\
+opcache.enable=1\n\
+opcache.enable_cli=1\n\
+opcache.memory_consumption=256\n\
+opcache.max_accelerated_files=20000\n\
+opcache.validate_timestamps=0\n" > /usr/local/etc/php/conf.d/opcache-recommended.ini
+
+# -----------------------------------------------------------------------------
+# 3) Composer.
+# -----------------------------------------------------------------------------
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# -----------------------------------------------------------------------------
+# 4) Código de la aplicación (mismo orden de capas que el Dockerfile plain).
+# -----------------------------------------------------------------------------
+WORKDIR /var/www/html
+
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
+
+COPY . .
+
+RUN composer dump-autoload --no-dev --optimize \
+    && php artisan package:discover --ansi || true
+
+RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache || true
+
+EXPOSE 8001
+
+ENTRYPOINT ["./docker/entrypoint.sh"]
+CMD ["php", "artisan", "octane:start", "--server=swoole", "--host=0.0.0.0", "--port=8001"]

@@ -1,0 +1,30 @@
+# Runtime — debt_access_servicie (Python/FastAPI)
+fastapi>=0.115
+uvicorn[standard]>=0.30
+gunicorn>=22.0
+httpx>=0.27
+SQLAlchemy[asyncio]>=2.0
+redis>=5.0
+alembic>=1.13
+pydantic>=2.7
+pydantic-settings>=2.3
+python-dateutil>=2.9
+structlog>=24.1
+
+# --- Drivers de la BD de TOKENS (instala SOLO el/los de tu motor) ------------
+# La BD de tokens es agnóstica: mysql | postgresql | sqlite | mssql.
+#
+# MySQL (default): async aiomysql (runtime) + sync PyMySQL (Alembic/scripts).
+aiomysql>=0.2
+PyMySQL>=1.1
+#
+# SQLite: async aiosqlite (runtime). El driver síncrono es la stdlib (sqlite3).
+aiosqlite>=0.20
+#
+# PostgreSQL (descomenta si tu DB_TOKENS_URL/DB_SYNC_TOKENS_URL usan postgresql):
+#   async (runtime):   asyncpg>=0.29
+#   sync  (Alembic):   psycopg2-binary>=2.9
+#
+# SQL Server (descomenta si usas mssql; requiere Microsoft ODBC Driver 17/18):
+#   async (runtime):   aioodbc>=0.5    (envuelve pyodbc)
+#   sync  (Alembic):   pyodbc>=5.1

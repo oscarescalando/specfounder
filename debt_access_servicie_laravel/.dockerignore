@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+vendor
+node_modules
+storage/logs/*
+storage/framework/cache/data/*
+.DS_Store
+.phpunit.result.cache
+conformance

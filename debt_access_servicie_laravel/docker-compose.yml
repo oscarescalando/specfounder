@@ -1,0 +1,155 @@
+# =============================================================================
+# docker-compose.yml — 3 modos de ejecución del microservicio:
+#
+#   docker compose --profile plain   up --build   # app + redis + mysql (plain)
+#   docker compose --profile octane  up --build   # app-octane + redis + mysql
+#   docker compose --profile infra   up           # sólo redis + mysql (dev local)
+#
+# Perfiles:
+#   - plain  : servicio `app` (artisan serve).
+#   - octane : servicio `app-octane` (Octane + swoole).
+#   - infra  : sólo `redis` + `tokens-db` (para correr la app en el host y tener
+#              las dependencias levantadas).
+#
+# Notas de red:
+#   - La BD propia de tokens (`debt_access_servicie_laravel`) vive en `tokens-db`
+#     (mysql:8), publicada en el host como 3308:3306.
+#   - Las BD externas mivnet4 (aradial) y caja_v2 (tasas) se leen del HOST MySQL
+#     vía host.docker.internal:3306 (extra_hosts = host-gateway). Si tu MySQL del
+#     host usa otro puerto, ajusta DB_ARADIAL_PORT / DB_RATE_PORT.
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # App — modo plain (php artisan serve). Perfil: plain.
+  # ---------------------------------------------------------------------------
+  app:
+    profiles: ["plain"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: debt-access-laravel:plain
+    container_name: debt-access-app
+    ports:
+      - "8001:8001"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: "${APP_KEY:-base64:nwI1+FDAdJD8fFGJPjgXWoNZ7W0yqjCiKPSV7xiEBgw=}"
+      # --- BD propia de tokens (RW) ---
+      DB_CONNECTION: mysql
+      DB_HOST: tokens-db
+      DB_PORT: "3306"
+      DB_DATABASE: debt_access_servicie_laravel
+      DB_USERNAME: debt
+      DB_PASSWORD: secret
+      # --- BD externas de sólo lectura (vía host) ---
+      DB_ARADIAL_HOST: host.docker.internal
+      DB_ARADIAL_PORT: "3306"
+      DB_ARADIAL_DATABASE: mivnet4
+      DB_RATE_HOST: host.docker.internal
+      DB_RATE_PORT: "3306"
+      DB_RATE_DATABASE: caja_v2
+      # --- Caché / Redis ---
+      CACHE_STORE: redis
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      SESSION_DRIVER: redis
+      # --- Migraciones automáticas en arranque ---
+      RUN_MIGRATIONS: "1"
+      CONTAINER_MODE: plain
+    depends_on:
+      redis:
+        condition: service_started
+      tokens-db:
+        condition: service_started
+    extra_hosts:
+      # Permite resolver el host desde dentro del contenedor (macOS/Windows/Linux).
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # App Octane — modo swoole. Perfil: octane.
+  # ---------------------------------------------------------------------------
+  app-octane:
+    profiles: ["octane"]
+    build:
+      context: .
+      dockerfile: Dockerfile.octane
+    image: debt-access-laravel:octane
+    container_name: debt-access-octane
+    ports:
+      - "8001:8001"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: "${APP_KEY:-base64:nwI1+FDAdJD8fFGJPjgXWoNZ7W0yqjCiKPSV7xiEBgw=}"
+      # --- BD propia de tokens (RW) ---
+      DB_CONNECTION: mysql
+      DB_HOST: tokens-db
+      DB_PORT: "3306"
+      DB_DATABASE: debt_access_servicie_laravel
+      DB_USERNAME: debt
+      DB_PASSWORD: secret
+      # --- BD externas de sólo lectura (vía host) ---
+      DB_ARADIAL_HOST: host.docker.internal
+      DB_ARADIAL_PORT: "3306"
+      DB_ARADIAL_DATABASE: mivnet4
+      DB_RATE_HOST: host.docker.internal
+      DB_RATE_PORT: "3306"
+      DB_RATE_DATABASE: caja_v2
+      # --- Caché / Redis ---
+      CACHE_STORE: redis
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      SESSION_DRIVER: redis
+      # --- Octane ---
+      OCTANE_SERVER: swoole
+      RUN_MIGRATIONS: "1"
+      CONTAINER_MODE: octane
+    depends_on:
+      redis:
+        condition: service_started
+      tokens-db:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Redis — caché (tasa/factor/token/blacklist/rate-limit).
+  # Compartido por plain y octane. Publicado en 6380 para no chocar con un
+  # Redis local del host en el 6379.
+  # ---------------------------------------------------------------------------
+  redis:
+    profiles: ["plain", "octane", "infra"]
+    image: redis:7-alpine
+    container_name: debt-access-redis
+    ports:
+      - "6380:6379"
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # MySQL 8 — BD propia de tokens (debt_access_servicie_laravel).
+  # Publicada en el host como 3308:3306. Las BD mivnet4/caja_v2 NO viven aquí:
+  # se leen del MySQL del host vía host.docker.internal.
+  # ---------------------------------------------------------------------------
+  tokens-db:
+    profiles: ["plain", "octane", "infra"]
+    image: mysql:8
+    container_name: debt-access-tokens-db
+    command: --default-authentication-plugin=caching_sha2_password
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: debt_access_servicie_laravel
+      MYSQL_USER: debt
+      MYSQL_PASSWORD: secret
+    ports:
+      - "3308:3306"
+    volumes:
+      - tokens-db-data:/var/lib/mysql
+    restart: unless-stopped
+
+volumes:
+  tokens-db-data:

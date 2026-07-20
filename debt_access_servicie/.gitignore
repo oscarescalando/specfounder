@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Entorno virtual
+.venv/
+venv/
+env/
+
+# Env / secretos (NUNCA versionar .env; sí .env.example)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Tests / caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# macOS
+.DS_Store

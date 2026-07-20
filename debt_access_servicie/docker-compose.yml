@@ -1,0 +1,66 @@
+# ============================================================================
+# debt_access_servicie — stack local (app + redis + tokens-db)
+# Uso:  docker compose up --build    (también: make docker-up)
+# ============================================================================
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    extra_hosts:
+      # Para que el contenedor alcance el MySQL físico del host (mivnet4 / caja_v2)
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      redis:
+        condition: service_started
+      tokens-db:
+        condition: service_started
+    environment:
+      # BD de tokens: dentro del compose es `tokens-db` (no 127.0.0.1)
+      DB_TOKENS_URL: "mysql+aiomysql://dev:root@tokens-db:3306/debt_access_servicie"
+      DB_SYNC_TOKENS_URL: "mysql+pymysql://dev:root@tokens-db:3306/debt_access_servicie"
+      # Redis del compose
+      REDIS_URL: "redis://redis:6379/0"
+      # BDs externas de sólo lectura: en el host físico (mysql local del dev)
+      DB_ARADIAL_URL: "mysql+aiomysql://dev:root@host.docker.internal:3306/mivnet4"
+      DB_RATE_URL: "mysql+aiomysql://dev:root@host.docker.internal:3306/caja_v2"
+    command: ["gunicorn", "-k", "uvicorn.workers.UvicornWorker", "-w", "4",
+              "-b", "0.0.0.0:8000", "app.main:app"]
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  tokens-db:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: debt_access_servicie
+      # Crea el mismo usuario que usa la app en dev
+      MYSQL_USER: dev
+      MYSQL_PASSWORD: root
+    ports:
+      # 3307 en el host para no chocar con el MySQL local del dev
+      - "3307:3306"
+    volumes:
+      - tokens-db-data:/var/lib/mysql
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -proot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  redis-data:
+  tokens-db-data:

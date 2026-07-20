@@ -1,0 +1,66 @@
+{
+  "name": "Contrato 176 (datos reales, hoy)",
+  "round_mode": "truncate",
+  "input": {
+    "contract_id": 176,
+    "tasa_del_dia": "709.6935",
+    "rate_origin": "db",
+    "aradial": {
+      "41": { "recurrency": "Si", "rate": "634" }
+    },
+    "notes": [
+      {
+        "id": "4695647",
+        "amount": "50.0000",
+        "remark": "Nota de cobro - 13063272 - 4695647",
+        "type": "payment_note",
+        "start_date": "2026-07-01",
+        "end_date": "2026-07-31",
+        "concepts": [
+          { "concept_id": "1", "concept_name": "VNET 1 GIGA", "motive_name": "VNET 1 GIGA", "concept_motive_id": "41", "amount": "50.00", "quantity": "1", "type": "debit", "currency_id": "840", "tax_id": "13063272" }
+        ]
+      },
+      {
+        "id": "4696255",
+        "amount": "245.0000",
+        "remark": "Nota de cobro - 13063272 - 4696255",
+        "type": "payment_note",
+        "start_date": "2026-08-01",
+        "end_date": "2026-12-31",
+        "concepts": [
+          { "concept_id": "1", "concept_name": "VNET 1 GIGA", "concept_motive_id": "41", "amount": "50.00", "quantity": "1", "type": "debit", "currency_id": "840" },
+          { "concept_id": "2", "concept_name": "VNET 1 GIGA", "concept_motive_id": "41", "amount": "50.00", "quantity": "1", "type": "debit", "currency_id": "840" },
+          { "concept_id": "3", "concept_name": "VNET 1 GIGA", "concept_motive_id": "41", "amount": "50.00", "quantity": "1", "type": "debit", "currency_id": "840" },
+          { "concept_id": "4", "concept_name": "VNET 1 GIGA", "concept_motive_id": "41", "amount": "50.00", "quantity": "1", "type": "debit", "currency_id": "840" }
+        ]
+      }
+    ]
+  },
+  "assertions": [
+    { "path": "tiene_deuda", "equals": true },
+    { "path": "factor.41", "equals": "0.893343" },
+    { "path": "detalles.0.monto_original", "equals": "50.0000" },
+    { "path": "detalles.0.monto_factorizado", "equals": "44.6671" },
+    { "path": "detalles.0.IGTF_original", "equals": "1.5000" },
+    { "path": "detalles.0.IGTF_factorizado", "equals": "1.3400" },
+    { "path": "detalles.0.aplica_factor", "equals": true },
+    { "path": "detalles.0.tasa_del_dia", "equals": "709.6935" },
+    { "path": "detalles.0.tasa_factor", "equals": "634" },
+    { "path": "detalles.0.monto_en_bs", "equals": "31699.9505" },
+    { "path": "detalles.0.monto_en_bs_base", "equals": "31700.0000" },
+    { "path": "detalles.0.concepts.0.monto_factorizado", "equals": "44.6671" },
+    { "path": "detalles.1.monto_factorizado", "equals": "218.8690" },
+    { "path": "detalles.1.IGTF_original", "equals": "7.3500" },
+    { "path": "detalles.1.IGTF_factorizado", "equals": "6.5660" },
+    { "path": "detalles.1.tasa_factor", "equals": "634" },
+    { "path": "detalles.1.monto_en_bs_base", "equals": "155330.0000" },
+    { "path": "totales.total_monto_original", "equals": "295.0000" },
+    { "path": "totales.total_monto_factorizado", "equals": "263.5361" },
+    { "path": "totales.total_IGTF_original", "equals": "8.8500" },
+    { "path": "totales.total_IGTF_factorizado", "equals": "7.9060" },
+    { "path": "totales.tasa_del_dia", "equals": "709.6935" },
+    { "path": "totales.tasa_factor", "equals": "634" },
+    { "path": "totales.total_monto_en_bs", "equals": "187029.8571" },
+    { "path": "totales.total_monto_en_bs_base", "equals": "187030.0000" }
+  ]
+}

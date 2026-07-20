@@ -1,0 +1,28 @@
+{
+  "name": "Mismo caso con ROUND_MODE=round -> 45.2712 (distingue truncate vs round)",
+  "round_mode": "round",
+  "input": {
+    "contract_id": "synthetic",
+    "tasa_del_dia": "40.000000",
+    "rate_origin": "db",
+    "aradial": {
+      "1": { "recurrency": "Si", "rate": "36.216920" }
+    },
+    "notes": [
+      {
+        "id": "synth-1",
+        "amount": "50.0000",
+        "start_date": "2026-07-01",
+        "end_date": "2026-07-31",
+        "concepts": [
+          { "concept_id": "1", "concept_name": "X", "concept_motive_id": "1", "amount": "50.00", "currency_id": "840" }
+        ]
+      }
+    ]
+  },
+  "assertions": [
+    { "path": "factor.1", "equals": "0.905423" },
+    { "path": "detalles.0.monto_factorizado", "equals": "45.2712" },
+    { "path": "detalles.0.IGTF_factorizado", "equals": "1.3581" }
+  ]
+}
