@@ -21,7 +21,22 @@ SpecFounder produce el **qué** (la fundación del spec). Esta skill cierra el c
 
 **generic-sdd / creative-bible** — no hay herramienta: SpecFounder deriva el plan:
 1. Genera `PLAN.md`: fases ordenadas por prioridad (P1 → P2 → P3), cada fase con sus módulos/flujos, sus dependencias y los ADRs que la restringen. En creativo: orden de producción de piezas (capítulos/imágenes/partes) sobre el marco de la Biblia.
-2. Genera `TASKS.md`: checklist por fase — tareas concretas y verificables derivadas de funcionalidades (S3) y flujos (S4), cada una trazable a su sección del SPEC ("cubre S3.Módulo-X / Flujo-Y"). Sin estimaciones inventadas.
+2. Genera `TASKS.md` en el FORMATO LITERAL que consumen `tareas.py` y el gate G7 (`validar_preparacion.py`):
+
+```markdown
+# TASKS — <proyecto>
+
+## Fase 1 — <nombre> (P1)
+
+- [ ] TG-1 · <tarea concreta y verificable> · cubre S3.Módulo-X · prueba: SC-1
+- [ ] TG-2 · <tarea> · cubre S4.Flujo-Y
+- [x] TG-3 · <tarea hecha> · cubre S3.Módulo-X
+
+## Fase 2 — <nombre> (P2)
+…
+```
+
+   Cada tarea: id estable `TG-n`, una sola responsabilidad, y trazabilidad **obligatoria** con `· cubre S{sección}…` (módulo de S3, flujo de S4 o criterio SC de S1). Sin estimaciones inventadas. `tareas.py siguiente TG-n` arma el paquete de trabajo; `validar_preparacion.py` comprueba la trazabilidad antes de permitir implementar.
 3. Regla de trazabilidad: toda tarea apunta a algo del SPEC; si una tarea no traza, o falta en el spec (→ re-spec) o sobra en el plan.
 
 ## Reglas

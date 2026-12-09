@@ -1,7 +1,7 @@
 # Sistema de Prompts — SpecFounder
 
 <!-- VERSION:START -->
-**Versión actual:** `v2.3.0` (2026-12-09) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
+**Versión actual:** `v2.4.0` (2026-12-09) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
 <!-- VERSION:END -->
 
 Repositorio de **especificaciones de agentes** para Spec-Driven Development (SDD). Su objetivo es construir la **capa de fundación del spec** de cualquier proyecto —de **código** (cualquier tecnología) o **creativo** (novela, serie de imágenes, guion…)— con **igualdad semántica**: que los términos del usuario sean exactamente los que la IA asimila como propios.
@@ -50,6 +50,7 @@ Contiene dos generaciones del agente:
 6. **Multi-herramienta.** No está casado con Claude Code: hay guías para Codex, OpenCode, Cursor y Antigravity, además de un **monolito portable** que funciona en cualquier chat/CLI.
 7. **Mapeo agéntico de sistemas existentes (v2.1).** En proyectos con código, `sf-map` inventaría el repo, lanza **exploradores en paralelo** por dimensión y produce un `SYSTEM-MAP.md` con **evidencia** (`archivo:línea`); las inferencias pasan por **verificación adversarial** (`sf-verify`) y la entrevista confirma **por lotes** lo ya respondido — una sesión brownfield baja de ~40 a ~12-15 turnos.
 8. **Arquitectura honesta con el harness.** Lo interactivo (entrevista, visión, glosario) lo conduce el **hilo principal** con "sombreros"; los sub-agentes hacen solo el trabajo batch (explorar, verificar, emitir) — que es donde el aislamiento de contexto ahorra tokens de verdad.
+9. **Ciclo completo post-handoff (v2.4).** El proyecto destino no se queda sin acompañamiento tras la emisión: `sf-plan-corto` (carril corto sin spec), `sf-implementar`/`sf-implementar-fase` (tareas TG-n con gate G7 de trazabilidad), `sf-revisar` (revisión por **riesgo real** del diff: solo los diffs ALTO pagan revisor de seguridad y refutador), `sf-documentar`, `sf-retro` y `sf-crear-regla` cierran el ciclo con aprendizaje que se instala como regla del proyecto en todos los IDEs.
 
 ---
 
@@ -69,6 +70,12 @@ Hilo principal (coordinator — dueño del estado y del checkpoint)
      sf-explorer (×N en paralelo) → sf-map: leen el código por dimensiones → SYSTEM-MAP.md con evidencia
      sf-verifier                  → sf-verify: intenta refutar inferencias y contradicciones del spec
      sf-emitter                   → sf-emit: compila el spec al formato literal del destino + handoff
+     sf-cronista                  → sf-tablero: resume el tablero vivo para quien vuelve tras una pausa
+
+Ciclo destino (post-handoff, en el proyecto a construir — mismo instalador):
+     sf-implementador (por tarea) · sf-depurador (causa raíz, sin edición)
+     sf-evaluador-calidad · sf-revisor-seguridad · sf-refutador (revisión por riesgo)
+     sf-documentador (parches mínimos de docs)      ← los lanza sf-implementar/sf-revisar/sf-documentar
 ```
 
 Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounder-v2/monolith/specfounder-v2.monolith.md` (mismo comportamiento; la exploración corre por etapas en el propio hilo).
@@ -86,23 +93,32 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 ├── scripts/
 │   ├── install-claude-code.sh         ← instalador de comandos+agentes+skills en un proyecto
 │   ├── build-empezar-aqui.sh          ← regenera EMPEZAR-AQUI.md desde el monolito canónico
-│   ├── validar_kit.py                 ← 99 comprobaciones del kit: versión, presupuesto always-on, paridad, topes
+│   ├── validar_kit.py                 ← 162 comprobaciones del kit: versión, presupuesto always-on, paridad, topes
 │   ├── generar_referencia.py          ← genera el catálogo de specfounder-v2/REFERENCIA.md
 │   ├── validar_spec.py                ← gate G1: valida la forma y completitud del SPEC.draft (0 tokens)
+│   ├── validar_preparacion.py         ← gate G7: ¿listo para implementar? G1 + trazabilidad SPEC↔TASKS
+│   ├── tareas.py                      ← cola de tareas sobre TASKS.md (lista/siguiente/hecha/validar)
+│   ├── plan.py                        ← planes cortos por fases del carril sf-plan-corto
+│   ├── clasificar_riesgo.py           ← nivel de riesgo de un diff (ALTO/MEDIO/SIN_RIESGO) + rutas-sensibles.conf
 │   ├── tablero.py                     ← tablero vivo de la sesión (lo alimentan los hooks)
 │   └── medir_sesiones.py              ← costo real en tokens de las sesiones (transcripciones locales)
 ├── evals/                             ← escenarios dorados para evaluar cambios al sistema
 └── specfounder-v2/
     ├── core/coordinator.md            ← núcleo de la sesión (hilo principal)
     ├── agents/                        ← sombreros: vision-generator, interviewer, glossarist, architect-adr
-    │                                    sub-agentes: explorer, verifier, emitter
+    │                                    sub-agentes spec: explorer, verifier, emitter, cronista
+    │                                    sub-agentes ciclo destino: implementador, evaluador-calidad, revisor-seguridad,
+    │                                    refutador, depurador, documentador
     ├── domains/                       ← perfiles: _spine, software, novela, serie-imagenes, guion-video, _custom
     ├── monolith/                      ← prompt portable todo-en-uno (fuente canónica del prompt)
     ├── comandos/                      ← archivos /iniciar listos para copiar por herramienta
     ├── methodologies/                 ← openspec, github-spec-kit, generic-sdd, creative-bible (formatos literales + handoff)
-    ├── skills/                        ← sf-domain, sf-vision, sf-solicitud, sf-map, sf-verify, sf-checkpoint,
+    ├── skills/                        ← fundación: sf-domain, sf-vision, sf-solicitud, sf-map, sf-verify, sf-checkpoint,
     │                                    sf-resume, sf-glossary-sync, sf-explore (alias), sf-emit, sf-validate,
-    │                                    sf-plan, sf-drift, sf-tablero (convención: skills/ANATOMIA.md · catálogo: REFERENCIA.md)
+    │                                    sf-plan, sf-drift, sf-tablero
+    │                                    ciclo destino: sf-plan-corto, sf-implementar, sf-implementar-fase, sf-revisar,
+    │                                    sf-documentar, sf-retro, sf-crear-regla
+    │                                    (convención: skills/ANATOMIA.md · catálogo: REFERENCIA.md)
     ├── persistence/                   ← STATE-SCHEMA.md + templates (session, journal, spec, system-map, context, solicitud)
     ├── gates/                         ← doble barrera de commits para proyectos destino (--con-barrera)
     ├── integrations/                  ← claude-code, codex, opencode, cursor, antigravity
@@ -204,6 +220,7 @@ Cada guía indica exactamente dónde colocar los prompts:
 7. **Si se corta la sesión:** vuelve a activar el agente (o usa la skill `sf-resume`). Verás el resumen y continuarás donde quedaste.
 8. **Cierre:** `sf-verify` hace la pasada anti-contradicciones y revisas SPEC/Biblia + glosario + decisiones.
 9. **Emisión:** el Adaptador genera los artefactos con el **formato literal** del destino, `sf-validate` los comprueba (incluye `openspec validate` si aplica) y entrega el **handoff** con el siguiente paso concreto (`/speckit.plan`, `/opsx:propose`, o `sf-plan` en SDD genérico).
+10. **Construcción en el destino (opcional, v2.4):** si el destino no tiene herramienta propia, el mismo kit acompaña la construcción: `sf-implementar`/`sf-implementar-fase` ejecutan TASKS.md tarea a tarea (gate G7 de trazabilidad primero, un commit por tarea), `sf-revisar` revisa según el riesgo del diff, `sf-documentar` pone los docs al día por fase, y `sf-retro` + `sf-crear-regla` convierten lo aprendido en reglas del proyecto. Para cambios chicos sin spec completo: `sf-plan-corto`.
 
 ### Cómo retomar tras una caída (resumen)
 

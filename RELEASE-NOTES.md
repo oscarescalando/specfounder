@@ -1,18 +1,18 @@
-# Notas de versión — v2.3.0 (2026-12-09)
+# Notas de versión — v2.4.0 (2026-12-09)
 
 ## 📢 Novedades
-- **Entrevista por rondas:** hasta 4 preguntas respondibles por turno, cada una con "Mi recomendación:"; las aprobaciones (gates, lotes, Visión) van SIEMPRE solas. Checkpoint por ronda. 3-4× menos turnos sin agrupar descubrimiento dependiente.
-- **Corte por fase:** cada fase cierra sesión de verdad, con la "Siguiente acción" exacta en `session.md`; nunca se sigue con el contexto saturado (~150k). El resume de la sesión siguiente arranca sin re-preguntar.
-- **Intake registrado (`sf-solicitud`):** tu pedido original queda intocable en `.specfounder/solicitudes/`, se normaliza a prompt SDD y se aprueba contigo antes de la Visión o del mapeo. Lo que el agente proponga sin que lo hayas dicho queda marcado `[inferido]`.
-- **El spec valida solo (G1):** `validar_spec.py` — 0 tokens — comprueba forma y completitud de forma binaria (Visión ≤ 2 párrafos, ≥ 2 criterios medibles, ≥ 1 módulo P1, error path por flujo, sin placeholders ni cabos sueltos, topes de tamaño). `sf-validate` lo corre primero; el checklist en prosa ya no está copiado.
-- **Tablero vivo:** plan, sub-agentes con su costo, consultas y contexto del turno, en `.specfounder/TABLERO.md` — alimentado por hooks, **0 tokens del hilo**. El cronista (haiku) redacta el resumen para quien vuelve tras una pausa.
-- **Doble barrera de commits (opcional `--con-barrera`):** mensajes Conventional Commits sin atribución de IA + escaneo del diff staged por secretos, bloqueados antes de que entren al repo.
+- **El ciclo ya no termina en el handoff:** 7 skills nuevas acompañan la construcción en tu proyecto — `sf-implementar`/`sf-implementar-fase` (ejecutan el plan tarea a tarea o por fases, delegando en sub-agentes), `sf-plan-corto` (carril corto para cambios chicos sin spec completo), `sf-revisar`, `sf-documentar`, `sf-retro` y `sf-crear-regla`.
+- **Cada tarea con su garantía:** antes de implementar, el gate G7 (`validar_preparacion.py`, 0 tokens) comprueba que el TASKS.md traza completo contra el SPEC — cada `cubre S3.Módulo` y cada `prueba: SC-n` apuntan a algo que existe. Sin traza, no se implementa.
+- **Revisión que paga el riesgo, no la costumbre:** `clasificar_riesgo.py` clasifica tu diff en SIN_RIESGO / MEDIO / ALTO (con reglas editables en `rutas-sensibles.conf`). Solo los ALTO pagan revisor de seguridad y refutador adversarial; los docs y tests no consumen sub-agentes.
+- **Seis sub-agentes nuevos del ciclo destino:** implementador (sonnet), evaluador-calidad, revisor-seguridad, refutador, depurador (**sin permiso de editar**: diagnostica la causa raíz, el fix lo aplica otro) y documentador (haiku). Todos con turnos acotados para que el costo no se dispare.
+- **Aprendizaje que se queda en el proyecto:** `sf-retro` destila qué el spec no vio y `sf-crear-regla` instala la convención aprendida como regla del proyecto en todos tus IDEs (CLAUDE.md/AGENTS.md, .cursor/rules) — el mismo texto en todos, para que no diverjan.
 
 ## 🆙 Cómo actualizar
 - `git pull` y revisa los cambios en [CHANGELOG.md](CHANGELOG.md).
-- **Cambios de comportamiento de sesión:** las sesiones v2.2 en curso se retoman igual (los ids de ronda solo aplican a preguntas nuevas). Las reglas inviolables cambiaron: "una pregunta por turno" → rondas + aprobaciones solas.
-- Re-instala en tus proyectos con `./scripts/install-claude-code.sh /ruta` para recibir tablero, cronista y gates; añade `--con-barrera` si quieres la barrera de commits.
-- `python3 scripts/validar_kit.py` debe terminar en `PASS` (ahora 110 comprobaciones).
+- Re-instala en tus proyectos: `./scripts/install-claude-code.sh /ruta` — ahora copia 8 scripts de gates (G1, G7, tareas, plan, riesgo, tablero, medición) y emite los 6 agentes del ciclo destino junto a los 4 de spec. Si ya instalaste antes, el instalador respeta tu `settings.json` y tus skills existentes.
+- Si tu proyecto destino tiene un TASKS.md propio con otro formato, este release no lo toca: el formato literal lo define `sf-plan` al generar el plan. Ajusta tu TASKS.md al formato o usa el carril corto (`sf-plan-corto`).
+- Ajusta `rutas-sensibles.conf` copiado al destino a las rutas de TU proyecto (el conf es un punto de partida genérico, sin dominio).
+- `python3 scripts/validar_kit.py` debe terminar en `PASS` (ahora 162 comprobaciones).
 
 ## 👥 Contribuidores
 - Ing. Oscar Lobo
