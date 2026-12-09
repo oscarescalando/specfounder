@@ -7,19 +7,25 @@ description: Valida el spec y los artefactos emitidos - checklist de completitud
 
 Dos niveles de validación: el **spec neutral** (independiente del destino) y los **artefactos emitidos** (formato literal del destino). `sf-emit` no debe dar por emitido nada que no pase ambos.
 
-## Nivel 1 — Checklist del spec neutral
+## Nivel 0 — Gate determinista G1 (script, 0 tokens)
+
+Corre primero el script (instalado en `.claude/specfounder/scripts/validar_spec.py` o en `scripts/` del repo):
+
+```
+python3 .claude/specfounder/scripts/validar_spec.py
+```
+
+Cubre de forma binaria: placeholders `{{…}}`, cabos sueltos, las 6 secciones numeradas, Visión ≤ 2 párrafos, ≥ 2 criterios SC-n, fuera de alcance, ≥ 1 módulo P1, error path por flujo y topes de tamaño. Si el script falla, **corrige antes de seguir**: este checklist ya no se copia en prosa — el script es su única definición. Si el script no está disponible en tu entorno, ejecuta el checklist de abajo a mano.
+
+## Nivel 1 — Checklist del spec neutral (lo que el script no cubre)
 
 Verifica sobre `.specfounder/` y reporta ✅/❌ por ítem:
 
 - [ ] Las 6 secciones en estado `completa` (salvo modo glosario-urgente).
 - [ ] Sin ramas abiertas en `session.md`.
-- [ ] Visión ≤ 2 párrafos y responde por qué existe / qué problema / esencia única.
-- [ ] Criterios de éxito presentes (≥ 2), medibles y agnósticos de tecnología.
-- [ ] "Fuera de alcance" explícito (≥ 1 exclusión).
-- [ ] Cada módulo de la Sección 3 tiene prioridad (P1/P2/P3); existe al menos un P1 y no todo es P1.
-- [ ] Cada flujo crítico tiene happy path + al menos un error path.
+- [ ] La Visión responde por qué existe / qué problema / esencia única.
+- [ ] Los criterios de éxito son medibles y agnósticos de tecnología.
 - [ ] Glosario: cada término con definición ("qué ES") y lista _Evitar_; ningún sinónimo de _Evitar_ aparece en SPEC.draft.md.
-- [ ] Todo término de dominio usado en el SPEC está definido en CONTEXT (y viceversa: sin términos huérfanos).
 - [ ] ADRs: cada uno cumple los 3 criterios (si uno no, degradarlo a nota del SPEC).
 - [ ] La pasada de sf-verify (modo spec completo) se ejecutó sin hallazgos bloqueantes.
 

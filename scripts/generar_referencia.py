@@ -52,7 +52,7 @@ def agentes(kit: Path) -> list[str]:
     filas = ["| Agente | Rol | Modelos donde se instala | `maxTurns` |", "|---|---|---|:-:|"]
     for f in sorted((kit / "agents").glob("*.md")):
         nombre = f.stem
-        es_batch = nombre in AGENTES_BATCH or f"sf-{nombre}" in AGENTES_BATCH
+        es_batch = nombre in AGENTES_BATCH or f"sf-{nombre}" in inst
         if es_batch:
             a = inst.get(f"sf-{nombre}" if f"sf-{nombre}" in inst else nombre, {})
             modelos, turnos = a.get("model", "—"), a.get("maxTurns", "—")

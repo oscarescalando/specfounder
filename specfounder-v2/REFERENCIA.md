@@ -15,7 +15,7 @@
 <!-- generado:inicio -->
 
 > Generado por `scripts/generar_referencia.py`. No se edita a mano: cambia un skill, un agente o un script y vuelve a generarlo.
-> Inventario: **13 skills · 7 agentes · 3 comandos × 4 herramientas · 6 dominios · 4 metodologías**.
+> Inventario: **15 skills · 8 agentes · 3 comandos × 4 herramientas · 6 dominios · 4 metodologías**.
 
 ## Skills (`specfounder-v2/skills/`)
 
@@ -31,7 +31,9 @@
 | `sf-map` | Mapea un sistema existente de forma agéntica antes de entrevistar. Inventaría el repo, lanza exploradores en paralelo por dimensión, sintetiza un SYSTEM-MAP.md con evidencia (archivo:línea) y prepara la confirmación por lotes. Úsala en modo existente o re-spec-parcial, antes de la entrevista. | 63 | — |
 | `sf-plan` | Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo. | 31 | — |
 | `sf-resume` | Recupera una sesión SpecFounder interrumpida. Úsala al activar el agente para detectar .specfounder/session.md, mostrar un resumen de lo realizado y retomar exactamente donde quedó, sin repetir preguntas. | 39 | — |
-| `sf-validate` | Valida el spec y los artefactos emitidos - checklist de completitud del spec neutral y validación del formato contra la metodología destino (incluye openspec validate cuando aplica). Úsala antes de dar por terminada la emisión, o en cualquier momento para auditar el estado del spec. | 45 | — |
+| `sf-solicitud` | Registra la solicitud original del usuario como trazabilidad de origen. Captura el pedido textual SIN parafrasear, lo normaliza en un prompt SDD y lo aprueba antes de la Visión o del mapeo. Úsala al iniciar una sesión nueva (modo nuevo o nuevo-con-material), antes de sf-vision o sf-brief. | 30 | — |
+| `sf-tablero` | Visibilidad de la sesión sin gastar tokens, vía el tablero vivo (.specfounder/TABLERO.md) que los hooks alimentan solos. Úsala para anotar notas o pendientes, fijar la fase, lanzar el cronista al volver el usuario, o indicar cómo ver el tablero. Nunca leas ni pegues el tablero en el chat. | 24 | — |
+| `sf-validate` | Valida el spec y los artefactos emitidos - checklist de completitud del spec neutral y validación del formato contra la metodología destino (incluye openspec validate cuando aplica). Úsala antes de dar por terminada la emisión, o en cualquier momento para auditar el estado del spec. | 51 | — |
 | `sf-verify` | Verificación adversarial. Intenta refutar las inferencias del SYSTEM-MAP antes de presentarlas al usuario, y hace la pasada anti-contradicciones del spec completo antes de emitir. Úsala tras sf-map (modo inferencias) y al entrar en fase de cierre (modo spec completo). | 35 | — |
 | `sf-vision` | Genera o valida la Visión del producto en proyectos nuevos. Úsala al inicio de un proyecto nuevo, antes de la entrevista, para construir la Visión desde la idea del usuario (mínimo 3 alternativas + recomendación) o validar una Visión que el usuario ya tiene. | 30 | — |
 
@@ -42,6 +44,7 @@ Los sombreros los ejecuta el hilo principal; los 3 batch se instalan como sub-ag
 | Agente | Rol | Modelos donde se instala | `maxTurns` |
 |---|---|---|:-:|
 | `architect-adr` | detectar cuándo una decisión merece un ADR (3 criterios) y proponer arquitectura concreta cuando el usuario responde "a decidir". | hilo principal (sombrero) | — |
+| `cronista` | redacta el resumen (≤ 6 líneas) para quien vuelve al proyecto tras una pausa, leyendo SOLO el tablero. No recibe la conversación — su única fuente es el tablero. | haiku | 6 |
 | `emitter` | al cierre, transformar el SPEC neutral (`SPEC.draft.md` + `CONTEXT.draft.md` + `adr/`) a los artefactos de la metodología elegida, con el **formato literal** que el destino valida, y generar el bloque de handoff. | haiku | 50 |
 | `explorer` | leer UNA dimensión del material existente (dominio/datos, comportamiento, frontend, tests, infra, docs…) y devolver **afirmaciones estructuradas con evidencia**. Varios exploradores corren **en paralelo**, cada uno con su propio contexto. | sonnet | 40 |
 | `glossarist` | mantener `CONTEXT.draft.md` como glosario canónico del dominio. Garantiza la igualdad semántica. | hilo principal (sombrero) | — |
@@ -95,6 +98,23 @@ medir_sesiones.py --dir CARPETA       carpeta de transcripciones ya resuelta
 medir_sesiones.py --self-test
 ```
 
+### `scripts/tablero.py`
+
+Tablero vivo de SpecFounder.
+
+```
+tablero.py hook                  lee el evento del hook por stdin (no imprime nada)
+tablero.py ver [--seguir]        muestra el tablero en la terminal
+tablero.py nota "texto"          agrega una nota
+tablero.py pendiente "texto"     agrega un pendiente
+tablero.py hecho N               marca el pendiente N como resuelto
+tablero.py fase "texto"          fija la fase actual del flujo
+tablero.py datos                 volcado compacto para el agente cronista
+tablero.py resumen "texto"       guarda el resumen narrativo (lo escribe el cronista)
+tablero.py limpiar               archiva lo resuelto y reinicia la actividad
+tablero.py --self-test
+```
+
 ### `scripts/validar_kit.py`
 
 consistencia del propio repo SpecFounder (determinista, sin modelo).
@@ -102,6 +122,16 @@ consistencia del propio repo SpecFounder (determinista, sin modelo).
 ```
 validar_kit.py [RAIZ]     por defecto, la raíz del repo
 validar_kit.py --self-test
+```
+
+### `scripts/validar_spec.py`
+
+gate G1 de SpecFounder: valida la forma y completitud del spec neutral (sin modelo).
+
+```
+validar_spec.py [RUTA_PROYECTO]     lee <ruta>/.specfounder/SPEC.draft.md (+ CONTEXT.draft.md si existe)
+validar_spec.py --spec ARCHIVO      valida un archivo de spec concreto (p. ej. un SPEC.md ya emitido)
+validar_spec.py --self-test
 ```
 
 ### `scripts/build-empezar-aqui.sh`

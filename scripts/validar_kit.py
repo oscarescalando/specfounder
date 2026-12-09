@@ -39,7 +39,8 @@ HERRAMIENTAS = ("claude-code", "codex", "cursor", "opencode")
 # Paridad coordinator ↔ monolito: una regla de comportamiento vive en los dos, con su redacción propia.
 PARIDAD = (
     (r"checkpoint.*inviolable", r"CHECKPOINT \(inviolable\)"),
-    (r"una sola pregunta de descubrimiento", r"Una sola pregunta de descubrimiento"),
+    (r"aprobaciones y confirmaciones van siempre solas", r"aprobaciones y confirmaciones van siempre solas"),
+    (r"corte_por_fase", r"corte_por_fase"),
     (r"IGUALDAD SEMÁNTICA", r"IGUALDAD SEMÁNTICA"),
     (r"máximo 2 párrafos", r"MÁXIMO 2 PÁRRAFOS"),
     (r"archivo:línea", r"archivo:línea"),
@@ -162,7 +163,7 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
     instalador = (raiz / "scripts" / "install-claude-code.sh")
     inst = emit_agent_del_instalador(instalador.read_text(encoding="utf-8")) if instalador.is_file() else {}
     r.append((bool(inst), "install-claude-code.sh define los sub-agentes con emit_agent"))
-    for nombre in AGENTES_BATCH:
+    for nombre in AGENTES_BATCH + ("sf-cronista",):
         a = inst.get(nombre, {})
         r.append((a.get("model") and a.get("tools") and a.get("maxTurns"),
                   f"agente {nombre}: el instalador declara `model`, `tools` y `maxTurns`"))
@@ -232,22 +233,23 @@ def self_test() -> int:
         (kit / "comandos").mkdir()
         (kit / "skills" / "sf-uno" / "SKILL.md").write_text('---\nname: sf-uno\ndescription: "corta"\n---\n\n[ref](references/g.md)\n', encoding="utf-8")
         (kit / "skills" / "sf-uno" / "references" / "g.md").write_text("# g\n", encoding="utf-8")
-        coord = "# Coordinator\n\n> **Versión:** 2.1.0\n\nCHECKPOINT (inviolable). Una sola pregunta de descubrimiento. IGUALDAD SEMÁNTICA. máximo 2 párrafos archivo:línea journal.md\n"
+        coord = "# Coordinator\n\n> **Versión:** 2.1.0\n\nCHECKPOINT (inviolable). Las aprobaciones y confirmaciones van siempre solas. IGUALDAD SEMÁNTICA. máximo 2 párrafos archivo:línea journal.md <corte_por_fase>\n"
         for s in AGENTES_SOMBRERO:
             (kit / "agents" / f"{s}.md").write_text(f"# {s}\n", encoding="utf-8")
             coord += f"\nSombrero: ../agents/{s}.md\n"
         (kit / "core" / "coordinator.md").write_text(coord, encoding="utf-8")
         (kit / "monolith" / "specfounder-v2.monolith.md").write_text(
-            "# Monolito\n\n```\nCHECKPOINT (inviolable). Una sola pregunta de descubrimiento. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md\n```\n", encoding="utf-8")
+            "# Monolito\n\n```\nCHECKPOINT (inviolable). Las aprobaciones y confirmaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase>\n```\n", encoding="utf-8")
         (raiz / "README.md").write_text("<!-- VERSION:START -->\n**Versión actual:** `v2.1.0` (hoy)\n<!-- VERSION:END -->\n", encoding="utf-8")
         (raiz / "CHANGELOG.md").write_text("# CHANGELOG\n\n## v2.1.0 (hoy)\n\n## v2.0.0\n", encoding="utf-8")
         (raiz / "RELEASE-NOTES.md").write_text("# Notas de versión — v2.1.0 (hoy)\n", encoding="utf-8")
-        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Una sola pregunta de descubrimiento. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md\n=== FIN ===\n", encoding="utf-8")
+        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones y confirmaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase>\n=== FIN ===\n", encoding="utf-8")
         (raiz / "scripts").mkdir()
         (raiz / "scripts" / "install-claude-code.sh").write_text(
             'emit_agent "sf-explorer" "sonnet" "Read" "40" "Explora una dimensión con evidencia." "explorer.md"\n'
             'emit_agent "sf-verifier" "inherit" "Read" "40" "Refuta inferencias." "verifier.md"\n'
-            'emit_agent "sf-emitter" "haiku" "Write" "50" "Emite artefactos." "emitter.md"\n', encoding="utf-8")
+            'emit_agent "sf-emitter" "haiku" "Write" "50" "Emite artefactos." "emitter.md"\n'
+            'emit_agent "sf-cronista" "haiku" "Bash" "6" "Resume el tablero." "cronista.md"\n', encoding="utf-8")
         (raiz / "evals" / "scenarios").mkdir(parents=True)
         for s in ("a", "b", "c"):
             (raiz / "evals" / "scenarios" / f"{s}.md").write_text("x", encoding="utf-8")

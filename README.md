@@ -1,7 +1,7 @@
 # Sistema de Prompts — SpecFounder
 
 <!-- VERSION:START -->
-**Versión actual:** `v2.2.0` (2026-12-09) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
+**Versión actual:** `v2.3.0` (2026-12-09) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
 <!-- VERSION:END -->
 
 Repositorio de **especificaciones de agentes** para Spec-Driven Development (SDD). Su objetivo es construir la **capa de fundación del spec** de cualquier proyecto —de **código** (cualquier tecnología) o **creativo** (novela, serie de imágenes, guion…)— con **igualdad semántica**: que los términos del usuario sean exactamente los que la IA asimila como propios.
@@ -88,6 +88,8 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 │   ├── build-empezar-aqui.sh          ← regenera EMPEZAR-AQUI.md desde el monolito canónico
 │   ├── validar_kit.py                 ← 99 comprobaciones del kit: versión, presupuesto always-on, paridad, topes
 │   ├── generar_referencia.py          ← genera el catálogo de specfounder-v2/REFERENCIA.md
+│   ├── validar_spec.py                ← gate G1: valida la forma y completitud del SPEC.draft (0 tokens)
+│   ├── tablero.py                     ← tablero vivo de la sesión (lo alimentan los hooks)
 │   └── medir_sesiones.py              ← costo real en tokens de las sesiones (transcripciones locales)
 ├── evals/                             ← escenarios dorados para evaluar cambios al sistema
 └── specfounder-v2/
@@ -98,10 +100,11 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
     ├── monolith/                      ← prompt portable todo-en-uno (fuente canónica del prompt)
     ├── comandos/                      ← archivos /iniciar listos para copiar por herramienta
     ├── methodologies/                 ← openspec, github-spec-kit, generic-sdd, creative-bible (formatos literales + handoff)
-    ├── skills/                        ← sf-domain, sf-vision, sf-map, sf-verify, sf-checkpoint, sf-resume,
-    │                                    sf-glossary-sync, sf-explore (alias), sf-emit, sf-validate, sf-plan, sf-drift
-    │                                    (convención de anatomía: skills/ANATOMIA.md · catálogo: REFERENCIA.md)
-    ├── persistence/                   ← STATE-SCHEMA.md + templates (session, journal, spec, system-map, context)
+    ├── skills/                        ← sf-domain, sf-vision, sf-solicitud, sf-map, sf-verify, sf-checkpoint,
+    │                                    sf-resume, sf-glossary-sync, sf-explore (alias), sf-emit, sf-validate,
+    │                                    sf-plan, sf-drift, sf-tablero (convención: skills/ANATOMIA.md · catálogo: REFERENCIA.md)
+    ├── persistence/                   ← STATE-SCHEMA.md + templates (session, journal, spec, system-map, context, solicitud)
+    ├── gates/                         ← doble barrera de commits para proyectos destino (--con-barrera)
     ├── integrations/                  ← claude-code, codex, opencode, cursor, antigravity
     └── RENDIMIENTO.md                 ← estrategia de eficiencia de tokens (exploración aislada + lotes + journal)
 ```
@@ -119,6 +122,8 @@ En la raíz del **proyecto objetivo** (no en este repo) se crea:
 ├── SPEC.draft.md       ← spec vivo (se consolida al cerrar cada sección)
 ├── CONTEXT.draft.md    ← glosario vivo (se actualiza al aparecer cada término)
 ├── SYSTEM-MAP.md       ← (modo existente) mapa del sistema con evidencia archivo:línea
+├── solicitudes/        ← registro de solicitud original + normalizada (skill sf-solicitud)
+├── TABLERO.md          ← (opcional, instalado) tablero vivo que alimentan los hooks, 0 tokens
 └── adr/                ← ADRs borrador
 ```
 
@@ -192,6 +197,7 @@ Cada guía indica exactamente dónde colocar los prompts:
    - **Dominio:** código o creativo, y el subtipo (software · novela · serie-imagenes · guion-video · custom).
    - **Metodología** (solo si es código): OpenSpec · Spec-Kit · SDD genérico.
    - **Modo:** proyecto nuevo · **nuevo con material** (ya tienes escrito qué construir — p. ej. un microservicio con sus APIs documentadas; `sf-brief` lo organiza y solo pregunta lo que falte) · existente · re-spec parcial · glosario urgente.
+   - Tras crear `.specfounder/`, el agente ofrece registrar tu **solicitud original** (`sf-solicitud`): tu texto queda intocable, el prompt normalizado se aprueba contigo antes de seguir — trazabilidad entre lo que pediste y lo que el spec dice. La entrevista corre en **rondas** (hasta 4 preguntas respondibles con recomendación; las aprobaciones van solas) y cada fase cierra sesión con la siguiente acción exacta (**corte por fase**).
 4. *(Proyecto existente)* el agente **mapea el material** con `sf-map`: inventario + exploradores en paralelo → `SYSTEM-MAP.md` con evidencia; las inferencias pasan por `sf-verify`. En la entrevista, cada sección arranca **confirmando por lotes** lo ya respondido.
 5. *(Proyecto nuevo)* el agente lanza el **Generador de Visión**: eliges entre construir la Visión (3+ alternativas + recomendación) o aportar la tuya. La Visión final (≤ 2 párrafos) fija la Sección 1.
 6. **Entrevista grill-me** por las secciones restantes (con el vocabulario del dominio). Una pregunta por turno, siempre con recomendación. Captura además **criterios de éxito medibles**, **fuera de alcance** y **prioridades P1/P2/P3**. El glosario/canon y las decisiones irreversibles se construyen en paralelo.
@@ -327,7 +333,9 @@ SpecFounder es eficiente por diseño, con tres palancas en orden de impacto (det
 
 - **Exploración en contexto aislado** — en modo existente, el código crudo lo leen los exploradores de `sf-map` en sus propias ventanas; al hilo de la entrevista solo llega el `SYSTEM-MAP.md` destilado. Sin esto, cada archivo leído se re-procesaría en los ~40 turnos siguientes: es el mayor ahorro del sistema.
 - **Confirmación por lotes** — menos turnos: en brownfield, cada sección arranca con UN turno que confirma lo mapeado (con evidencia) en vez de re-preguntarlo. De ~40 turnos a ~12-15.
-- **Checkpoint estructuralmente barato** — `journal.md` solo-append (una línea por decisión) + `session.md` mínimo que se reescribe entero (~30 líneas) + `SPEC.draft.md` consolidado por sección. Barato por diseño, no por pedirle al modelo que "edite con cuidado".
+- **Rondas de entrevista** — menos turnos también en greenfield: hasta 4 preguntas respondibles por turno, cada una con recomendación; las aprobaciones van solas. Medido en el derivado de este sistema: 3-4× menos turnos de entrevista.
+- **Corte por fase** — el 80% del costo se pagaba en turnos con contexto saturado: cada fase (y cada sección completa) cierra sesión con la "Siguiente acción" exacta para la siguiente.
+- **Checkpoint estructuralmente barato** — `journal.md` solo-append (una línea por decisión/ronda) + `session.md` mínimo que se reescribe entero (~30 líneas) + `SPEC.draft.md` consolidado por sección. Barato por diseño, no por pedirle al modelo que "edite con cuidado".
 
 El **modelo por rol** aplica donde de verdad se puede: los sub-agentes (`sf-explorer` → sonnet, `sf-emitter` → haiku, `/ayuda` → haiku); el hilo de la entrevista usa el modelo de la sesión (elige uno de máximo razonamiento para specs complejos, equilibrio para el resto).
 
@@ -337,7 +345,8 @@ Lo que **nunca** se sacrifica por eficiencia: una pregunta de descubrimiento por
 
 ## Reglas inviolables (heredadas de v1, ampliadas)
 
-- Una sola pregunta de **descubrimiento** por turno. (La confirmación por lotes es UN turno con UNA pregunta sobre hechos ya mapeados con evidencia; no agrupa descubrimiento.)
+- **Rondas de hasta 4 preguntas de descubrimiento** ya respondibles, cada una con recomendación; la que dependa de otra espera a la ronda siguiente. Las **aprobaciones y confirmaciones van SIEMPRE solas** en su turno (gates, lotes `S{n}.LOTE`, validación de Visión).
+- **Corte por fase:** al cerrar cada fase la sesión se cierra de verdad, con la "Siguiente acción" exacta en `session.md`; nunca se continúa con el contexto saturado (~150k).
 - No avanzar de sección con ramas abiertas.
 - No inventar decisiones técnicas: siempre recomendación + confirmación.
 - No usar lenguaje del usuario sin verificarlo contra el glosario.
