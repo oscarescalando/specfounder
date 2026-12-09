@@ -5,6 +5,27 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## v2.3.0 (2026-12-09)
+
+### 🚀 Funcionalidades
+- **Entrevista por rondas:** una ronda = hasta 4 preguntas de descubrimiento ya respondibles, cada una con "Mi recomendación:"; la que dependa de otra espera a la ronda siguiente. Las **aprobaciones van SIEMPRE solas** en su turno (gates, lotes `S{n}.LOTE`, validación de Visión). Checkpoint por ronda, no por pregunta. Reduce los turnos de entrevista 3-4× sin agrupar descubrimiento dependiente.
+- **Corte por fase:** al cerrar cada fase (seleccion · exploracion · vision · entrevista · cierre · emitido) la sesión se cierra de verdad con la "Siguiente acción" exacta en `session.md`; nunca se continúa con contexto saturado (~150k). Protocolo en STATE-SCHEMA + prefijo `CORTE` en el journal.
+- **Intake registrado (`sf-solicitud`):** el pedido original del usuario queda intocable, se normaliza a prompt SDD con registro de ajustes y se aprueba (gate solitaria) antes de Visión/mapeo; todo alcance propuesto por el agente sin pedido explícito se marca `[inferido]`. Nuevos `solicitudes/` en `.specfounder/` + plantilla `solicitud.template.md` + prefijo `SOL`.
+- **Gate G1 como script (`validar_spec.py`, 0 tokens):** forma y completitud del spec de forma binaria — placeholders, cabos sueltos, 6 secciones numeradas (funciona con los perfiles de dominio que renombran etiquetas), Visión ≤ 2 párrafos, ≥ 2 SC, fuera de alcance, ≥ 1 módulo P1, error path por flujo, topes de tamaño, términos huérfanos del glosario. `sf-validate` lo corre como Nivel 0; el checklist en prosa deja de estar copiado.
+- **Tablero vivo (`tablero.py` + hooks + `sf-tablero` + sub-agente `sf-cronista`):** plan, trabajo delegado con su costo, consultas y contexto del último turno visibles en `.specfounder/TABLERO.md` sin gastar un token del hilo. El cronista (haiku, `maxTurns: 6`) redacta el resumen para quien vuelve tras una pausa.
+- **Doble barrera de commits opcional (`--con-barrera`):** hook `commit-msg` (Conventional Commits + sin atribución de IA) + hook `PreToolUse` que escanea el diff staged por secretos (claves privadas, AKIA, tokens, JWT, `.env`). El instalador la deja en verde y documenta la política en el CLAUDE.md del destino.
+
+### ⚡ Rendimiento
+- El instalador copia los gates deterministas al destino (`.claude/specfounder/scripts/`) con `--self-test` verificable.
+
+### 📝 Documentación
+- STATE-SCHEMA: ids de ronda `S{n}.R{m}`, protocolo de corte por fase, directorio `solicitudes/`.
+- `RENDIMIENTO.md` §3 reescrito (lotes + rondas + corte por fase) y reglas inviolables actualizadas en README.
+
+### ⚠️ Cambios de política (adoptados explícitamente)
+- **Rondas de entrevista** sustituyen a "una pregunta de descubrimiento por turno" (medición del derivado: 7 aprobados en 8 minutos y contenido real en volcados libres, vs 3-4× menos turnos con rondas).
+- **Commits sin atribución de IA** en proyectos destino con `--con-barrera` (política del proyecto destino; este repo conserva su convención).
+
 ## v2.2.0 (2026-12-09)
 
 ### 🚀 Funcionalidades

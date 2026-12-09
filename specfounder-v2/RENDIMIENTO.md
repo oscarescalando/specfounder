@@ -11,7 +11,7 @@ El tamaño de los prompts **no** es el cuello de botella: el monolito y el coord
 | # | Fuente | Por qué pesa | Palanca |
 |---|---|---|---|
 | 1 | **Código crudo en el hilo de la entrevista** (modo existente) | Cada archivo leído en la conversación se re-procesa en TODOS los turnos siguientes (~40). Miles de líneas × 40 turnos es el mayor gasto posible. | 🔴 Exploración en contexto aislado (§2) |
-| 2 | **Número de turnos** | Cada turno re-procesa el historial completo. 40 turnos cuestan mucho más del doble que 20. | 🔴 Confirmación por lotes (§3) |
+| 2 | **Número de turnos** | Cada turno re-procesa el historial completo. 40 turnos cuestan mucho más del doble que 20. | 🔴 Lotes + rondas + corte por fase (§3) |
 | 3 | **Checkpoint de cada turno** | La escritura más repetida del sistema (output cuesta ~5× el input). | 🟠 Journal append-only + cursor mínimo (§4) |
 | 4 | **Carga de dominios/metodologías no usados** | Solo se usa un perfil y un adaptador por sesión. | 🟡 Carga perezosa (§5) |
 | 5 | **Modelo sobredimensionado en tareas mecánicas** | Emitir plantillas o explorar no requiere el modelo de máximo razonamiento. | 🟡 Modelo por rol, donde aplica de verdad (§6) |
@@ -24,11 +24,15 @@ Efecto: un repo del que los exploradores leen 50.000 tokens de código aporta al
 
 En el monolito (sin sub-agentes): exploración **por etapas** — se lee una dimensión, se destila a afirmaciones, y solo entonces se pasa a la siguiente; el código crudo no se arrastra.
 
-## 3. Palanca nº2 — Confirmación por lotes (menos turnos)
+## 3. Palanca nº2 — Menos turnos: lotes + rondas + corte por fase
 
-En modo `existente`, cada sección arranca con **UN turno** que presenta todo lo que el `SYSTEM-MAP.md` ya responde (con evidencia) y pregunta "¿corrijo algo?" (`S{n}.LOTE`). El grill-me continúa solo sobre lo `[ausente]`, lo refutado y lo corregido.
+Tres mecanismos atacan la misma fuente (cada turno re-procesa todo el historial):
 
-Una sesión brownfield típica baja de ~40 turnos a ~12-15. No viola "una pregunta por turno": esa regla protege el **descubrimiento** (no agrupar preguntas abiertas); confirmar hechos ya mapeados es otra operación.
+- **Confirmación por lotes** (brownfield): cada sección arranca con **UN turno** que presenta todo lo que el `SYSTEM-MAP.md` ya responde (con evidencia) y pregunta "¿corrijo algo?" (`S{n}.LOTE`). El grill-me continúa solo sobre lo `[ausente]`, lo refutado y lo corregido. Sesión brownfield típica: ~40 → ~12-15 turnos.
+- **Rondas de entrevista** (greenfield también): una RONDA = hasta 4 preguntas de descubrimiento ya respondibles, cada una con "Mi recomendación:"; la que depende de otra espera a la ronda siguiente. Checkpoint por ronda, no por pregunta. Medido: 3-4× menos turnos. **Las aprobaciones (gates, lotes, validación de Visión) van SIEMPRE solas** — nunca se mezclan con descubrimiento.
+- **Corte por fase**: el 80% del costo se pagó en turnos con contexto >150k. Al cerrar una fase (o sección completa), la sesión se cierra de verdad con la "Siguiente acción" exacta en `session.md`; nunca se ofrece "seguimos aquí". Coste de fricción: una sesión nueva por fase; ahorro estimado 5-10× por fase.
+
+Ninguna de las tres rompe el propósito original de "una pregunta por turno": proteger el **descubrimiento** de preguntas abiertas agrupadas por pereza. Las rondas agrupan solo lo ya respondible con recomendación; los lotes confirman hechos mapeados; el corte no agrupa nada.
 
 ## 4. Palanca nº3 — Checkpoint estructuralmente barato
 
@@ -70,8 +74,8 @@ Regla mental: **el modelo de la sesión piensa y conversa; los modelos económic
 
 La eficiencia jamás puede romper estas reglas inviolables:
 
-- **Una pregunta de descubrimiento por turno** con recomendación (grill-me). Los lotes solo confirman hechos ya mapeados con evidencia; no agrupan descubrimiento.
-- **Checkpoint antes de cada pregunta.** Barato sí; omitido no.
+- **Rondas de descubrimiento limpias:** hasta 4 preguntas respondibles por ronda, cada una con recomendación; ninguna pregunta que dependa de otra en la misma ronda. Las aprobaciones van SIEMPRE solas; los lotes solo confirman hechos ya mapeados con evidencia.
+- **Checkpoint antes de cada ronda.** Barato sí; omitido no.
 - **Igualdad semántica** y glosario puro (CONTEXT/ADR se escriben al momento, aunque cueste).
 - **Evidencia en el mapa:** ninguna afirmación `[confirmado]` sin `archivo:línea`; lo `[inferido]` se verifica o se pregunta.
 - La **normativa de Visión** (≤ 2 párrafos) y los **3 criterios de ADR**.

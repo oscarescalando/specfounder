@@ -6,7 +6,7 @@ Esta es la guía general. Si algo no se entiende, escribe `/ayuda` en tu herrami
 
 ## ¿Qué es esto, en simple?
 
-SpecFounder es un asistente que **te entrevista** —una pregunta a la vez, siempre con una recomendación— y con tus respuestas arma la **especificación** (el "plano" o "spec") de lo que quieres crear. Sirve para dos grandes cosas:
+SpecFounder es un asistente que **te entrevista** —en rondas cortas (hasta 4 preguntas respondibles), siempre con una recomendación en cada pregunta— y con tus respuestas arma la **especificación** (el "plano" o "spec") de lo que quieres crear. Sirve para dos grandes cosas:
 
 - **Código:** un sistema, una app, una API, una página web… (cualquier tecnología).
 - **Creativo:** una novela o libro, una serie de imágenes, un guion de video, o casi cualquier estructura.
@@ -40,7 +40,7 @@ Cuando escribes `/iniciar`, el asistente te lleva por estos pasos. **En cada pas
    - **Construirla:** cuentas tu idea con tus palabras y el asistente te propone **3 versiones** para que elijas (y puedes ajustarla o añadir algo).
    - **Aportarla:** si ya la tienes, la pegas.
    - Regla: una buena Visión cabe en **máximo 2 párrafos**.
-5. **La entrevista (6 secciones)** — Te pregunta por las 6 partes de tu spec, una pregunta por turno. Los nombres cambian según el dominio (ver tabla abajo).
+5. **La entrevista (6 secciones)** — Te pregunta por las 6 partes de tu spec en rondas cortas, cada pregunta con su recomendación. Los nombres cambian según el dominio (ver tabla abajo).
 6. **Revisión** — Cuando termina, verifica que nada se contradiga y te muestra todo para que lo revises.
 7. **Resultado (emisión)** — Genera los archivos finales (la metodología que elegiste, o la "Biblia" si es creativo), los valida contra el formato de esa herramienta, y te da un mensaje de "entrega" con el siguiente paso concreto. Si quieres, también te arma un plan de trabajo inicial ordenado por prioridades.
 

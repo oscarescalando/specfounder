@@ -47,4 +47,4 @@ Del resultado esperado del brief, redacta la Visión (≤ 2 párrafos, normativa
 - No inventes lo que el material no dice: `[ausente]` se pregunta, no se rellena.
 - Las estructuras de las APIs se citan como evidencia pero NO se copian enteras al hilo si son extensas: resume (campos clave) y referencia la fuente.
 - El brief original se conserva (si son archivos, no los toques; si fue pegado, guárdalo en `.specfounder/brief/` para trazabilidad).
-- Todo lo demás (checkpoint, journal, una pregunta de descubrimiento por turno, glosario puro) aplica sin cambios.
+- Todo lo demás (checkpoint, journal, rondas grill-me de hasta 4 preguntas respondibles, glosario puro) aplica sin cambios.

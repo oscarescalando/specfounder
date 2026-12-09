@@ -23,6 +23,7 @@ Se crea en la **raíz del proyecto objetivo** (no en este repo). Es la única fu
 ├── SPEC.draft.md         # Spec vivo (6 secciones); se consolida al CERRAR cada sección
 ├── CONTEXT.draft.md      # Glosario/canon vivo; se actualiza al aparecer cada término
 ├── SYSTEM-MAP.md         # (solo modo existente/re-spec) mapa del sistema con evidencia, generado por sf-map
+├── solicitudes/          # registros de solicitud original + normalizada (skill sf-solicitud)
 └── adr/
     ├── 0001-slug.md      # ADRs borrador (solo si aplican los 3 criterios)
     └── ...
@@ -83,7 +84,7 @@ adr_count: 1
 `domain`, `methodology`, `project_mode`, `phase`, `current_section`, `current_question_id`, `sections.*`, `updated_at`. Sin estos, el resume no es fiable. En dominios creativos, `methodology` es siempre `creative-bible` (no se pregunta; se fija al elegir el dominio).
 
 ### IDs de pregunta estables
-Formato `S{sección}.Q{n}` (p. ej. `S4.Q2`). Las preguntas adaptativas (no del guion base) se numeran `S{sección}.Qa{n}` (`a` = ad-hoc). Los turnos de **confirmación por lotes** (modo existente) usan el id `S{sección}.LOTE`.
+Formato `S{sección}.Q{n}` (p. ej. `S4.Q2`). Las preguntas adaptativas (no del guion base) se numeran `S{sección}.Qa{n}` (`a` = ad-hoc). Los turnos de **confirmación por lotes** (modo existente) usan el id `S{sección}.LOTE`. Las **rondas grill-me** (hasta 4 preguntas respondibles) usan el id `S{sección}.R{m}`; `current_question_id` apunta a la ronda en curso (`S2.R1`) o a la pregunta/gate solitaria (`S2.Q3`).
 
 ---
 
@@ -104,23 +105,34 @@ Una línea por evento, con timestamp e id. **Nunca se edita, reordena ni condens
 - 2026-07-09T10:40Z · NOTA · el usuario quiere revisar la Sección 4 con su socio antes de cerrar
 ```
 
-Prefijos de evento: `SEL` (selección) · `MAP` (exploración/mapeo) · `S{n}.Q{m} ✅/❌` (decisión: recomendación aceptada/rechazada) · `S{n}.LOTE` (confirmación por lotes) · `CANON` (término/contradicción) · `ADR-NNNN` · `EMIT` (artefactos emitidos y rutas) · `NOTA` (libre).
+Prefijos de evento: `SEL` (selección) · `SOL` (solicitud registrada/aprobada, skill sf-solicitud) · `MAP` (exploración/mapeo) · `S{n}.R{m}` (ronda grill-me: hasta 4 preguntas con sus respuestas resumidas) · `S{n}.Q{m} ✅/❌` (decisión individual: recomendación aceptada/rechazada) · `S{n}.LOTE` (confirmación por lotes) · `CANON` (término/contradicción) · `ADR-NNNN` · `EMIT` (artefactos emitidos y rutas) · `CORTE` (cierre de sesión por fase, con la siguiente acción) · `NOTA` (libre).
 
 ---
 
 ## Protocolo de CHECKPOINT (regla inviolable del núcleo)
 
-Tras **cada** respuesta del usuario, y **antes** de formular la siguiente pregunta, en este orden:
+Tras **cada** respuesta del usuario, y **antes** de formular la siguiente ronda (o pregunta/gate solitaria), en este orden:
 
-1. **Journal** — *append* de una línea con la decisión/evento del turno.
+1. **Journal** — *append* de una línea con la decisión/evento del turno (en rondas: id de ronda + respuestas resumidas).
 2. **Drafts según el tipo de dato**:
    - `CONTEXT.draft.md`: **inmediato** si apareció o cambió un término (la igualdad semántica no espera).
    - `adr/NNNN-*.md`: **inmediato** si se confirmó una decisión que cumple los 3 criterios.
    - `SPEC.draft.md`: se **consolida al cerrar cada sección** (un solo volcado por sección). Turno a turno, la respuesta ya quedó en el journal — si la sesión cae a mitad de sección, el resume reconstruye la sección en curso desde el journal.
-3. **Reescribir `session.md` entero** (es pequeño): `updated_at`, estado de la sección, `current_question_id`, contadores, el bloque **"Siguiente acción"** con la pregunta exacta que toca y las ramas abiertas vigentes.
-4. **Recién entonces** formular la siguiente pregunta al usuario.
+3. **Reescribir `session.md` entero** (es pequeño): `updated_at`, estado de la sección, `current_question_id` (ronda o pregunta), contadores, el bloque **"Siguiente acción"** con la pregunta/ronda exacta que toca y las ramas abiertas vigentes.
+4. **Recién entonces** formular la siguiente ronda o pregunta al usuario.
 
-> Si el agente formula una pregunta sin haber persistido el turno anterior, está violando el protocolo. El checkpoint es atómico respecto a la pregunta: primero se persiste, luego se pregunta.
+> Si el agente formula una ronda o pregunta sin haber persistido el turno anterior, está violando el protocolo. El checkpoint es atómico respecto a la ronda: primero se persiste, luego se pregunta.
+
+---
+
+## Protocolo de CORTE POR FASE
+
+Al cerrar una fase (`seleccion` · `exploracion` · `vision` · `entrevista` —cada sección completa también permite corte— · `cierre` · `emitido`), la sesión **se cierra de verdad**:
+
+1. Checkpoint normal (journal con prefijo `CORTE`, drafts al día).
+2. `session.md` reescrito con la **"Siguiente acción" como el paso exacto de la sesión siguiente** (p. ej. "Ejecutar sf-map sobre este repo" o "Continuar entrevista en S3.R1") — el resume de la nueva sesión la lee y arranca sin re-preguntar.
+3. Resumen al usuario de lo realizado + indicación explícita de abrir sesión nueva para continuar. **Nunca** se ofrece "seguimos aquí": el 80% del costo de tokens se pagó históricamente en turnos con contexto saturado.
+4. Si el contexto del turno se acerca al límite del modelo (~150k tokens), corta SIEMPRE en la próxima frontera (sección o fase), aunque no sea la ideal.
 
 ### Excepción — chat puro (sin acceso a archivos)
 No hay archivos que escribir: reimprime el **cursor** (equivalente a `session.md`) como bloque de texto tras cada turno y pide al usuario que lo guarde. Cada ~5 turnos, reimprime también el journal acumulado. Avisa de esta limitación al inicio.

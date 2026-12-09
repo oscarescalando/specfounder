@@ -21,10 +21,17 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$REPO_DIR/specfounder-v2"
-TARGET="${1:-}"
+CON_BARRERA=0
+TARGET=""
+for a in "$@"; do
+  case "$a" in
+    --con-barrera) CON_BARRERA=1 ;;
+    *) TARGET="${TARGET:-$a}" ;;
+  esac
+done
 
 if [[ -z "$TARGET" || ! -d "$TARGET" ]]; then
-  echo "Uso: $0 /ruta/al/proyecto-objetivo (el directorio debe existir)" >&2
+  echo "Uso: $0 /ruta/al/proyecto-objetivo [--con-barrera]  (--con-barrera instala la doble barrera de commits)" >&2
   exit 1
 fi
 TARGET="$(cd "$TARGET" && pwd)"
@@ -37,7 +44,12 @@ mkdir -p "$REF"
 cp -R "$SRC/core" "$SRC/agents" "$SRC/monolith" "$SRC/domains" \
       "$SRC/methodologies" "$SRC/persistence" "$REF/"
 cp "$SRC/RENDIMIENTO.md" "$REF/"
-echo "  ✓ Referencia → .claude/specfounder/"
+# Gates deterministas (0 tokens): G1, tablero vivo y medición de sesiones, con self-test verificable.
+mkdir -p "$REF/scripts"
+for s in validar_spec.py medir_sesiones.py tablero.py; do
+  cp "$REPO_DIR/scripts/$s" "$REF/scripts/$s"
+done
+echo "  ✓ Referencia → .claude/specfounder/ (incluye scripts de gates con --self-test)"
 
 # 2. Comandos ------------------------------------------------------------------
 mkdir -p "$TARGET/.claude/commands"
@@ -78,7 +90,11 @@ emit_agent "sf-emitter" "haiku" "Read, Grep, Glob, Write, Edit, Bash" "50" \
   "Adaptador/Emisor de SpecFounder. Compila el spec neutral a la metodología destino con su formato literal y genera el handoff." \
   "emitter.md"
 
-echo "  ✓ Sub-agentes sf-explorer (sonnet, 40T) · sf-verifier (inherit, 40T) · sf-emitter (haiku, 50T) → .claude/agents/"
+emit_agent "sf-cronista" "haiku" "Bash" "6" \
+  "Cronista del tablero de SpecFounder. Redacta el resumen del tablero (≤ 6 líneas) para quien vuelve tras una pausa; no recibe la conversación." \
+  "cronista.md"
+
+echo "  ✓ Sub-agentes sf-explorer (sonnet, 40T) · sf-verifier (inherit, 40T) · sf-emitter (haiku, 50T) · sf-cronista (haiku, 6T) → .claude/agents/"
 
 # 4. Skills ----------------------------------------------------------------------
 mkdir -p "$TARGET/.claude/skills"
@@ -89,6 +105,91 @@ for d in "$SRC"/skills/*/; do
   sed 's|\.\./\.\./|../../specfounder/|g' "$d/SKILL.md" > "$TARGET/.claude/skills/$name/SKILL.md"
 done
 echo "  ✓ Skills sf-* → .claude/skills/"
+
+# 4b. Hooks del tablero vivo + (opcional) barrera de commits -------------------
+# El tablero se alimenta solo desde los hooks (0 tokens del hilo). Si ya hay settings.json,
+# no lo tocamos: instruye qué bloque añadir (mezclar settings del usuario sin leerlo es arriesgado).
+SETTINGS="$TARGET/.claude/settings.json"
+SETTINGS_PREEXISTENTE=0
+[[ -f "$SETTINGS" ]] && SETTINGS_PREEXISTENTE=1
+TABLERO_HOOK=".claude/specfounder/scripts/tablero.py hook"
+if [[ -f "$SETTINGS" ]] && grep -q "tablero.py hook" "$SETTINGS"; then
+  echo "  ↷ Hooks del tablero ya presentes en settings.json (sin cambios)"
+elif [[ -f "$SETTINGS" ]]; then
+  cat <<EOF
+  ⚠ settings.json ya existe y no tiene el tablero. Añade manualmente dentro de "hooks":
+    "SessionStart":       [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+    "UserPromptSubmit":   [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+    "PreToolUse":         [{ "matcher": "Agent|Task|AskUserQuestion", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+    "PostToolUse":        [{ "matcher": "AskUserQuestion|Skill|Write|Edit|NotebookEdit|TodoWrite|TaskCreate|TaskUpdate", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+    "SubagentStop":       [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+    "Stop":               [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+EOF
+else
+  cat > "$SETTINGS" <<EOF
+{
+  "hooks": {
+    "SessionStart":     [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
+    "PreToolUse":       [{ "matcher": "Agent|Task|AskUserQuestion", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
+    "PostToolUse":      [{ "matcher": "AskUserQuestion|Skill|Write|Edit|NotebookEdit|TodoWrite|TaskCreate|TaskUpdate", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
+    "SubagentStop":     [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
+    "Stop":             [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+  }
+}
+EOF
+  echo "  ✓ Hooks del tablero vivo → .claude/settings.json (0 tokens: lo alimentan los hooks)"
+fi
+
+# 4c. Doble barrera de commits (opcional --con-barrera) ------------------------
+# Capa 1: hook git commit-msg (valida el mensaje: Conventional Commits + sin atribución de IA).
+# Capa 2: hook PreToolUse (bloquea git commit con atribución y escanea el diff staged por secretos).
+BARRERA_INSTALADA=0
+if [[ "$CON_BARRERA" == 1 ]]; then
+  if [[ ! -d "$TARGET/.git" ]]; then
+    echo "  ⚠ --con-barrera: $TARGET no es un repo git; salta la barrera (ejecuta git init antes si la quieres)"
+  else
+    mkdir -p "$TARGET/.githooks" "$TARGET/.claude/hooks"
+    cp "$SRC/gates/validar_commits.py" "$TARGET/.githooks/validar_commits.py"
+    cat > "$TARGET/.githooks/commit-msg" <<'EOF'
+#!/usr/bin/env bash
+python3 "$(dirname "$0")/validar_commits.py" "$1"
+EOF
+    chmod +x "$TARGET/.githooks/commit-msg"
+    (cd "$TARGET" && git config core.hooksPath .githooks)
+    cp "$SRC/gates/validate-commit.sh" "$TARGET/.claude/hooks/validate-commit.sh"
+    chmod +x "$TARGET/.claude/hooks/validate-commit.sh"
+    if [[ -f "$SETTINGS" ]] && grep -q "validate-commit.sh" "$SETTINGS"; then
+      echo "  ↷ Hook de barrera ya presente en settings.json (sin cambios)"
+    elif [[ -f "$SETTINGS" && "$SETTINGS_PREEXISTENTE" == 0 ]]; then
+      # settings.json lo creó este instalador hace un momento: fusiona el hook de barrera
+      python3 - "$SETTINGS" <<'PYEOF'
+import json, sys
+s = json.loads(open(sys.argv[1], encoding="utf-8").read())
+s.setdefault("hooks", {}).setdefault("PreToolUse", []).append(
+    {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash .claude/hooks/validate-commit.sh"}]})
+open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(s, indent=2, ensure_ascii=False))
+PYEOF
+      echo "  ✓ Hook PreToolUse de barrera añadido a settings.json"
+    elif [[ -f "$SETTINGS" ]]; then
+      echo "  ⚠ settings.json preexistente: añade manualmente a hooks → PreToolUse:"
+      echo '    { "matcher": "Bash", "hooks": [{ "type": "command", "command": "bash .claude/hooks/validate-commit.sh" }] }'
+    else
+      python3 - "$SETTINGS" <<'PYEOF'
+import json, sys
+s = json.loads(open(sys.argv[1], encoding="utf-8").read())
+s.setdefault("hooks", {}).setdefault("PreToolUse", []).append(
+    {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash .claude/hooks/validate-commit.sh"}]})
+open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(s, indent=2, ensure_ascii=False))
+PYEOF
+      echo "  ✓ Hook PreToolUse de barrera añadido a settings.json"
+    fi
+    python3 "$TARGET/.githooks/validar_commits.py" --self-test >/dev/null && \
+      echo "  ✓ Doble barrera de commits instalada (commit-msg + PreToolUse; self-test en verde)"
+    BARRERA_INSTALADA=1
+    echo "    Política de commits del proyecto: Conventional Commits en español, SIN atribución de IA."
+  fi
+fi
 
 # 5. Puntero en CLAUDE.md --------------------------------------------------------
 CLAUDE_MD="$TARGET/CLAUDE.md"
@@ -104,6 +205,16 @@ EOF
   echo "  ✓ Puntero añadido a CLAUDE.md"
 else
   echo "  ↷ CLAUDE.md ya tiene el puntero (sin cambios)"
+fi
+if [[ "$BARRERA_INSTALADA" == 1 && -f "$CLAUDE_MD" ]] && ! grep -q "sin atribución de IA" "$CLAUDE_MD"; then
+  cat >> "$CLAUDE_MD" <<'EOF'
+
+### Commits (política con doble barrera instalada)
+Conventional Commits en español (`tipo(alcance)?: descripción`), **sin atribución de IA**
+(ni `Co-Authored-By` ni «Generated with»). La barrera instalada (`.githooks/commit-msg` + hook
+PreToolUse) bloquea el mensaje inválido y escanea el diff staged por secretos.
+EOF
+  echo "  ✓ Política de commits añadida a CLAUDE.md"
 fi
 
 echo "✅ Listo. Abre Claude Code en $TARGET y escribe /iniciar"
