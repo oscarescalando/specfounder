@@ -44,11 +44,13 @@ mkdir -p "$REF"
 cp -R "$SRC/core" "$SRC/agents" "$SRC/monolith" "$SRC/domains" \
       "$SRC/methodologies" "$SRC/persistence" "$REF/"
 cp "$SRC/RENDIMIENTO.md" "$REF/"
-# Gates deterministas (0 tokens): G1, tablero vivo y medición de sesiones, con self-test verificable.
+# Gates deterministas (0 tokens): G1, tablero vivo, medición de sesiones y ciclo destino
+# (tareas/plan/riesgo/G7), con self-test verificable. El conf de rutas sensibles es editable.
 mkdir -p "$REF/scripts"
-for s in validar_spec.py medir_sesiones.py tablero.py; do
+for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py; do
   cp "$REPO_DIR/scripts/$s" "$REF/scripts/$s"
 done
+cp "$REPO_DIR/scripts/rutas-sensibles.conf" "$REF/scripts/rutas-sensibles.conf"
 echo "  ✓ Referencia → .claude/specfounder/ (incluye scripts de gates con --self-test)"
 
 # 2. Comandos ------------------------------------------------------------------
@@ -94,7 +96,33 @@ emit_agent "sf-cronista" "haiku" "Bash" "6" \
   "Cronista del tablero de SpecFounder. Redacta el resumen del tablero (≤ 6 líneas) para quien vuelve tras una pausa; no recibe la conversación." \
   "cronista.md"
 
+# Agentes del ciclo destino (post-handoff): los lanza sf-implementar/sf-revisar/sf-documentar.
+emit_agent "sf-implementador" "sonnet" "Read, Grep, Glob, Write, Edit, Bash" "45" \
+  "Implementador del ciclo destino: ejecuta UNA tarea TG-n con su verificación y devuelve informe; no marca ni commitea. Lo lanzan sf-implementar y sf-implementar-fase." \
+  "implementador.md"
+
+emit_agent "sf-evaluador-calidad" "inherit" "Read, Grep, Glob, Bash" "30" \
+  "Evaluador de calidad del ciclo destino (solo lectura): revisa un diff contra los criterios SC y devuelve hallazgos con evidencia archivo:línea. Lo lanza sf-revisar." \
+  "evaluador-calidad.md"
+
+emit_agent "sf-revisor-seguridad" "inherit" "Read, Grep, Glob, Bash" "30" \
+  "Revisor de seguridad del ciclo destino (solo lectura): secretos, inyección, autorización y validación de entrada, cada hallazgo con su escenario de explotación. Lo lanza sf-revisar en nivel ALTO." \
+  "revisor-seguridad.md"
+
+emit_agent "sf-refutador" "sonnet" "Read, Grep, Glob, Bash" "20" \
+  "Refutador adversarial del ciclo destino (solo lectura): intenta romper un cambio ya revisado con máximo 3 ataques desarrollados. Lo lanza sf-revisar en nivel ALTO." \
+  "refutador.md"
+
+emit_agent "sf-depurador" "sonnet" "Read, Grep, Glob, Bash" "40" \
+  "Depurador del ciclo destino (sin Write/Edit): llega a la causa raíz de un fallo y propone el fix mínimo; el fix lo aplica otro. Lo lanzan sf-implementar y sf-implementar-fase." \
+  "depurador.md"
+
+emit_agent "sf-documentador" "haiku" "Read, Grep, Glob, Bash" "25" \
+  "Documentador del ciclo destino: propone parches mínimos de docs para el alcance de una fase/release; nada inventado fuera del diff. Lo lanza sf-documentar." \
+  "documentador.md"
+
 echo "  ✓ Sub-agentes sf-explorer (sonnet, 40T) · sf-verifier (inherit, 40T) · sf-emitter (haiku, 50T) · sf-cronista (haiku, 6T) → .claude/agents/"
+echo "  ✓ Ciclo destino: sf-implementador (sonnet, 45T) · sf-evaluador-calidad (inherit, 30T) · sf-revisor-seguridad (inherit, 30T) · sf-refutador (sonnet, 20T) · sf-depurador (sonnet, 40T) · sf-documentador (haiku, 25T) → .claude/agents/"
 
 # 4. Skills ----------------------------------------------------------------------
 mkdir -p "$TARGET/.claude/skills"

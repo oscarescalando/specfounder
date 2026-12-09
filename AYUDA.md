@@ -42,7 +42,7 @@ Cuando escribes `/iniciar`, el asistente te lleva por estos pasos. **En cada pas
    - Regla: una buena Visión cabe en **máximo 2 párrafos**.
 5. **La entrevista (6 secciones)** — Te pregunta por las 6 partes de tu spec en rondas cortas, cada pregunta con su recomendación. Los nombres cambian según el dominio (ver tabla abajo).
 6. **Revisión** — Cuando termina, verifica que nada se contradiga y te muestra todo para que lo revises.
-7. **Resultado (emisión)** — Genera los archivos finales (la metodología que elegiste, o la "Biblia" si es creativo), los valida contra el formato de esa herramienta, y te da un mensaje de "entrega" con el siguiente paso concreto. Si quieres, también te arma un plan de trabajo inicial ordenado por prioridades.
+7. **Resultado (emisión)** — Genera los archivos finales (la metodología que elegiste, o la "Biblia" si es creativo), los valida contra el formato de esa herramienta, y te da un mensaje de "entrega" con el siguiente paso concreto. Si quieres, también te arma un plan de trabajo inicial ordenado por prioridades. Y si tu proyecto no usa ninguna de esas herramientas, el mismo kit puede **acompañarte mientras construyes**: ejecuta el plan tarea a tarea (verificando cada una), revisa los cambios según su riesgo real, actualiza la documentación por fase y convierte lo aprendido en reglas de tu proyecto. Para un cambio chico que no necesita spec completo, existe el **carril corto**: un plan de 1-3 fases y directo a construir.
 
 ---
 
@@ -87,7 +87,7 @@ Cada pregunta trae una recomendación. Puedes aceptarla, o decir "no sé" y el a
 Si dudas, elige **SDD genérico**. Después se puede convertir a otra sin reescribir nada.
 
 **¿Esto escribe el código / la novela por mí?**
-No directamente. Crea el **spec** (el plano). Luego ese spec se usa para generar el código u obra con la herramienta que prefieras, con mucha menos confusión.
+El trabajo principal es el **spec** (el plano): ese spec se usa para generar el código u obra con la herramienta que prefieras, con mucha menos confusión. Y si quieres, el mismo kit sigue ahí durante la construcción: te acompaña tarea a tarea (implementando y verificando cada una), revisa los cambios según su riesgo, mantiene la documentación al día y deja lo aprendido como reglas de tu proyecto para las próximas sesiones.
 
 **¿Dónde quedan mis archivos?**
 En tu proyecto: el avance en `.specfounder/` y, al final, los archivos del resultado (spec o Biblia) en la raíz.

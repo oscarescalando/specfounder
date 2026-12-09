@@ -33,6 +33,8 @@ MAX_DESC_SKILL, MAX_DESC_AGENTE, MAX_LINEAS_SKILL, MAX_SIEMPRE_KB = 300, 350, 12
 MAX_KB_ARCHIVO, MAX_CHARS_LINEA = 150, 1500
 ENLACE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 AGENTES_BATCH = ("sf-explorer", "sf-verifier", "sf-emitter")
+AGENTE_CICLO = ("sf-implementador", "sf-evaluador-calidad", "sf-revisor-seguridad",
+                "sf-refutador", "sf-depurador", "sf-documentador")
 AGENTES_SOMBRERO = ("vision-generator", "interviewer", "glossarist", "architect-adr")
 COMANDOS = ("iniciar", "retomar", "ayuda")
 HERRAMIENTAS = ("claude-code", "codex", "cursor", "opencode")
@@ -163,13 +165,20 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
     instalador = (raiz / "scripts" / "install-claude-code.sh")
     inst = emit_agent_del_instalador(instalador.read_text(encoding="utf-8")) if instalador.is_file() else {}
     r.append((bool(inst), "install-claude-code.sh define los sub-agentes con emit_agent"))
-    for nombre in AGENTES_BATCH + ("sf-cronista",):
+    requeridos = AGENTES_BATCH + ("sf-cronista",) + AGENTE_CICLO
+    for nombre in requeridos:
         a = inst.get(nombre, {})
+        r.append((bool(a), f"agente {nombre}: el instalador lo define con emit_agent"))
         r.append((a.get("model") and a.get("tools") and a.get("maxTurns"),
                   f"agente {nombre}: el instalador declara `model`, `tools` y `maxTurns`"))
         r.append((0 < len(a.get("desc", "")) <= MAX_DESC_AGENTE,
                   f"agente {nombre}: descripción de {len(a.get('desc', ''))} caracteres (máximo {MAX_DESC_AGENTE})"))
         siempre += len(a.get("desc", "").encode("utf-8"))
+    dep = inst.get("sf-depurador", {}).get("tools", "")
+    r.append(("Write" not in dep and "Edit" not in dep,
+              f"agente sf-depurador: diagnostica sin Write/Edit (tools: {dep or 'sin tools'})"))
+    sobran = [n for n in inst if n not in requeridos]
+    r.append((not sobran, f"todos los emit_agent del instalador son agentes conocidos (sobran: {', '.join(sobran) or 'ninguno'})"))
     for nombre in AGENTES_SOMBRERO:
         r.append(((kit / "agents" / f"{nombre}.md").is_file(), f"sombrero {nombre}: existe agents/{nombre}.md"))
         r.append((f"{nombre}.md" in coord, f"sombrero {nombre}: referenciado por coordinator.md"))
@@ -249,7 +258,13 @@ def self_test() -> int:
             'emit_agent "sf-explorer" "sonnet" "Read" "40" "Explora una dimensión con evidencia." "explorer.md"\n'
             'emit_agent "sf-verifier" "inherit" "Read" "40" "Refuta inferencias." "verifier.md"\n'
             'emit_agent "sf-emitter" "haiku" "Write" "50" "Emite artefactos." "emitter.md"\n'
-            'emit_agent "sf-cronista" "haiku" "Bash" "6" "Resume el tablero." "cronista.md"\n', encoding="utf-8")
+            'emit_agent "sf-cronista" "haiku" "Bash" "6" "Resume el tablero." "cronista.md"\n'
+            'emit_agent "sf-implementador" "sonnet" "Write, Edit" "45" "Implementa una tarea TG-n." "implementador.md"\n'
+            'emit_agent "sf-evaluador-calidad" "inherit" "Read" "30" "Revisa un diff contra los SC." "evaluador-calidad.md"\n'
+            'emit_agent "sf-revisor-seguridad" "inherit" "Read" "30" "Busca lo explotable." "revisor-seguridad.md"\n'
+            'emit_agent "sf-refutador" "sonnet" "Read" "20" "Intenta romper el cambio." "refutador.md"\n'
+            'emit_agent "sf-depurador" "sonnet" "Read, Bash" "40" "Diagnostica la causa raíz." "depurador.md"\n'
+            'emit_agent "sf-documentador" "haiku" "Read" "25" "Propone parches mínimos de docs." "documentador.md"\n', encoding="utf-8")
         (raiz / "evals" / "scenarios").mkdir(parents=True)
         for s in ("a", "b", "c"):
             (raiz / "evals" / "scenarios" / f"{s}.md").write_text("x", encoding="utf-8")

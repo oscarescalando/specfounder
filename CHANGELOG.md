@@ -5,6 +5,21 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## v2.4.0 (2026-12-09)
+
+### 🚀 Funcionalidades
+- **Ciclo completo post-handoff:** 7 skills nuevas para el proyecto destino — `sf-implementar` / `sf-implementar-fase` (ejecución de TASKS.md tarea a tarea o por fases en lote, con delegación al sub-agente `sf-implementador`), `sf-plan-corto` (carril corto: plan de 1-3 fases sin spec completo para cambios chicos), `sf-revisar` (revisión por capas según el riesgo real del diff), `sf-documentar` (parches mínimos de docs por fase/release), `sf-retro` (3 preguntas → regla o re-spec) y `sf-crear-regla` (destila la convención aprendida e instálala en CLAUDE.md/AGENTS.md/.cursorrules — mismo texto en todos los IDEs).
+- **6 sub-agentes del ciclo destino:** `sf-implementador` (sonnet, 45T), `sf-evaluador-calidad` (inherit, 30T), `sf-revisor-seguridad` (inherit, 30T), `sf-refutador` (sonnet, 20T — máximo 3 ataques desarrollados), `sf-depurador` (sonnet, 40T, **sin Write/Edit**: diagnostica, el fix lo aplica otro) y `sf-documentador` (haiku, 25T). Todos con `maxTurns` acotado (RENDIMIENTO §8) y salida estructurada.
+- **Gate G7 (`validar_preparacion.py`, 0 tokens):** ¿el proyecto está listo para implementar? Encadena G1 + forma del TASKS.md + trazabilidad completa: cada `cubre S<n>.X` existe en esa sección del SPEC y cada `prueba: SC-n` corresponde a un criterio real. `sf-implementar` no implementa sobre una traza rota.
+- **Cola de tareas (`tareas.py`, 0 tokens):** `lista/siguiente TG-n/hecha TG-n/validar` sobre el formato literal de TASKS.md que `sf-plan` define; `siguiente` arma el paquete de trabajo (fase + tarea + cubre + prueba).
+- **Carril corto (`plan.py`, 0 tokens):** `validar/siguiente/estado` sobre `docs/planes/<slug>/plan.md` — fases como cortes verticales demostrables, no capas.
+- **Revisión por riesgo (`clasificar_riesgo.py` + `rutas-sensibles.conf`, 0 tokens):** clasifica un diff en SIN_RIESGO (docs/tests) / MEDIO (diff grande o ruta de riesgo) / ALTO (ruta o contenido sensible). Solo ALTO paga `sf-revisor-seguridad` y `sf-refutador`; el conf neutro es editable por proyecto.
+
+### ⚡ Rendimiento
+- El hilo principal del destino nunca implementa ni lee el código base entero: arma paquetes acotados y delega; la revisión con sub-agentes solo se dispara cuando el clasificador la pide.
+- `validar_kit.py` pasa a 162 comprobaciones: valida los 10 `emit_agent` del instalador (modelo/tools/maxTurns), exige que `sf-depurador` no lleve Write/Edit y cuenta el presupuesto always-on sobre todos los agentes (6,9/9,5 KB).
+- El instalador copia los 4 scripts nuevos + `rutas-sensibles.conf` al destino (`.claude/specfounder/scripts/`).
+
 ## v2.3.0 (2026-12-09)
 
 ### 🚀 Funcionalidades
