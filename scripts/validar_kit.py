@@ -38,6 +38,9 @@ AGENTE_CICLO = ("sf-implementador", "sf-evaluador-calidad", "sf-revisor-segurida
 AGENTES_SOMBRERO = ("vision-generator", "interviewer", "glossarist", "architect-adr")
 COMANDOS = ("iniciar", "retomar", "ayuda")
 HERRAMIENTAS = ("claude-code", "codex", "cursor", "opencode")
+# Piezas del kit que las skills referencian con ../ — al emitir skills a destino (instalador o plugin)
+# esos enlaces se reapuntan a la copia del kit (../../specfounder/<pieza>). Los ../ a OTRA skill no se tocan.
+REAPUNTAR = ("persistence", "domains", "methodologies", "agents", "RENDIMIENTO.md")
 # Paridad coordinator ↔ monolito: una regla de comportamiento vive en los dos, con su redacción propia.
 PARIDAD = (
     (r"checkpoint.*inviolable", r"CHECKPOINT \(inviolable\)"),
@@ -65,8 +68,8 @@ def emit_agent_del_instalador(instalador: str) -> dict[str, dict[str, str]]:
     out: dict[str, dict[str, str]] = {}
     limpio = instalador.replace("\\\n", " ")  # continuación de línea de shell
     for m in re.finditer(r'emit_agent\s+"([^"]+)"\s+"([^"]*)"\s+"([^"]*)"\s+"([^"]*)"\s+"((?:[^"\\]|\\.)*)"\s+"([^"]+)"', limpio, flags=re.DOTALL):
-        nombre, modelo, tools, turnos, desc, _fuente = m.groups()
-        out[nombre] = {"model": modelo, "tools": tools, "maxTurns": turnos, "desc": desc.replace('\\"', '"')}
+        nombre, modelo, tools, turnos, desc, fuente = m.groups()
+        out[nombre] = {"model": modelo, "tools": tools, "maxTurns": turnos, "desc": desc.replace('\\"', '"'), "src": fuente}
     return out
 
 
@@ -77,6 +80,12 @@ def anatomia(carpeta: Path, etiqueta: str) -> list[tuple[bool, str]]:
     rotos = [e for e in ENLACE.findall(texto)
              if not e.startswith(("http", "/", "mailto:")) and not (carpeta / e).exists()]
     r.append((not rotos, f"{etiqueta}: los enlaces de SKILL.md existen (rotos: {', '.join(rotos[:4]) or 'ninguno'})"))
+    # Los ../ (simples o dobles) que salen de la skill apuntan a una skill hermana o a una pieza
+    # del kit (REAPUNTAR): si apuntan a otra cosa, el instalador/plugin no sabrán reapuntarlos.
+    habilidades = {d.name for d in carpeta.parent.iterdir() if d.is_dir()}
+    fuera = sorted({e for e in ENLACE.findall(texto) if e.startswith("..")
+                    and e.lstrip("./").split("/")[0] not in habilidades | set(REAPUNTAR)})
+    r.append((not fuera, f"{etiqueta}: los ../ apuntan a skills hermanas o al kit (fuera: {', '.join(fuera[:3]) or 'ninguno'})"))
     refs = [f for f in (carpeta / "references").rglob("*") if f.is_file()] if (carpeta / "references").is_dir() else []
     sueltas = [f.name for f in refs if f.name not in texto]
     if refs:
@@ -194,6 +203,20 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
             else:
                 r.append((bool(texto.strip()), f"comando {cmd}.{h}: existe y no está vacío"))
 
+    # Superficies: la tabla de IDEs (superficies.py) y los comandos por herramienta cuentan la
+    # misma historia — fail-closed: un host sin comandos declarados no tiene archivos que mantener.
+    import superficies as sup
+    hosts_cmd = {ide for ide, h in sup.SUPERFICIES.items() if h["comandos"]}
+    r.append((hosts_cmd == set(HERRAMIENTAS),
+              f"la tabla de superficies declara comandos exactamente para {', '.join(HERRAMIENTAS)} (declara: {', '.join(sorted(hosts_cmd)) or 'ninguno'})"))
+    r.append((set(sup.SUPERFICIES) >= set(HERRAMIENTAS) | {"antigravity"},
+              f"la tabla de superficies cubre todos los hosts (faltan: {', '.join((set(HERRAMIENTAS) | {'antigravity'}) - set(sup.SUPERFICIES)) or 'ninguno'})"))
+    doc = kit / "integrations" / "SUPERFICIES.md"
+    if doc.is_file():
+        m = re.search(r"<!-- generado:inicio -->\n(.*?)\n<!-- generado:fin -->", doc.read_text(encoding="utf-8"), flags=re.DOTALL)
+        r.append((m is not None and m.group(1).strip() == sup.tabla_md().strip(),
+                  "integrations/SUPERFICIES.md tiene su tabla al día (si no: python3 scripts/superficies.py tabla)"))
+
     # Presupuesto de lo que se carga siempre en un proyecto destino.
     r.append((siempre <= MAX_SIEMPRE_KB * 1024,
               f"contexto que se carga siempre: {siempre / 1024:.1f} KB (máximo {MAX_SIEMPRE_KB})"))
@@ -217,7 +240,8 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
     r.append((len(escenarios) >= 3, f"evals/scenarios tiene escenarios dorados (encontrados {len(escenarios)})"))
 
     if correr_scripts:
-        for script in ("medir_sesiones.py", "generar_referencia.py", "validar_kit.py"):
+        for script in ("medir_sesiones.py", "superficies.py", "instalar.py", "capacidad.py",
+                       "construir_plugin.py", "generar_referencia.py", "validar_kit.py"):
             ruta = raiz / "scripts" / script
             if ruta.is_file():
                 p = subprocess.run([sys.executable, str(ruta), "--self-test"], capture_output=True, text=True)
@@ -226,6 +250,10 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
         if g.is_file():
             p = subprocess.run([sys.executable, str(g), "--comprobar"], capture_output=True, text=True)
             r.append((p.returncode == 0, "specfounder-v2/REFERENCIA.md tiene su catálogo al día (si no: generar_referencia.py)"))
+        c = raiz / "scripts" / "construir_plugin.py"
+        if c.is_file() and (raiz / "plugin").is_dir():
+            p = subprocess.run([sys.executable, str(c), "--comprobar"], capture_output=True, text=True)
+            r.append((p.returncode == 0, "plugin/ está al día con las fuentes (si no: construir_plugin.py)"))
     return r
 
 

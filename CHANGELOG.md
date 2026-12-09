@@ -5,6 +5,21 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## v2.5.0 (2026-12-09)
+
+### 🚀 Funcionalidades
+- **SurfaceSpec fail-closed (`superficies.py` + `integrations/SUPERFICIES.md`):** una sola tabla declara qué soporta cada IDE (sub-agentes, skills, comandos, hooks, regla siempre-on, presupuesto). Lo no declarado NO existe: el instalador no lo asume aunque el host "quizá" lo tenga. La tabla del doc está generada entre marcadores y `validar_kit.py` vigila su drift.
+- **Instalador genérico (`instalar.py`):** `python3 scripts/instalar.py opencode|codex|cursor|antigravity <proyecto>`. Lleva a cada host solo lo que declara: kit mínimo (monolith + persistence) y gates python3 SIEMPRE; comandos y regla según superficie. Modo **puntero** por defecto — la regla del host (~0,4 KB) ordena LEER el monolito: ~0 tokens siempre-on; `--siempre` lo incrusta y avisa si rebasa el presupuesto del host. Idempotente, respeta contenido preexistente de AGENTS.md/.mdc, y `--comprobar` hace drift check del monolito vendido y de la regla.
+- **Distribución como plugin de Claude Code (`construir_plugin.py` → `plugin/`):** comandos, 10 agentes con su frontmatter, 22 skills, hooks del tablero y gates — todo generado desde las fuentes canónicas. `plugin/` es un artefacto generado como EMPEZAR-AQUI o REFERENCIA: `validar_kit.py` lo vigila con `--comprobar`.
+- **Inventario de capacidad (`capacidad.py` + skill `sf-capacidad`):** detecta git, runners de test, typecheck, lint y CI por sus manifiestos — sin ejecutar nada — y fija el comando de verificación único que consumen `sf-implementar`/`sf-implementar-fase`/`sf-revisar` (`.specfounder/CAPACIDAD.md`). Sin capacidad declarada, sf-implementar no delega: se pacta el modo de verificación contigo.
+
+### 🐛 Correcciones
+- **Enlaces de skills rotos en destino (latente):** los `../persistence/…` de las SKILL.md funcionaban en el repo pero quedaban apuntando a nada en `.claude/skills/` instaladas. Ahora el instalador y el plugin los reapuntan a la copia del kit (`../../specfounder/…`), con regla nueva en `validar_kit.py` que exige que todo `../` salga hacia una skill hermana o una pieza declarada del kit.
+
+### ⚡ Rendimiento
+- Presupuestos físicos por host en la tabla de superficies: claude-code 9,5 KB (lo vigila `validar_kit.py`); los hosts sin skills arrancan en ~0 tokens siempre-on (modo puntero), y si se elige `--siempre` se avisa al rebasar 4 KB.
+- `validar_kit.py` pasa a **197 comprobaciones**: superficies↔comandos↔HERRAMIENTAS consistentes, tabla de SUPERFICIES.md al día, plugin/ al día, enlaces de skills reapuntables, self-tests de los 7 scripts nuevos.
+
 ## v2.4.0 (2026-12-09)
 
 ### 🚀 Funcionalidades
