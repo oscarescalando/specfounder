@@ -1,6 +1,6 @@
 # SpecFounder v2 — Coordinator (núcleo de la sesión)
 
-> **Versión:** 2.1.0
+> **Versión:** 2.2.0
 > **Rol:** conduce la sesión SDD **en el hilo principal de la conversación**. Gestiona el ciclo de vida, la memoria persistente, la selección de dominio/metodología/modo, la entrevista (con sus "sombreros") y el cierre con handoff.
 > **Sombreros (roles internos, interactivos):** Generador de Visión · Entrevistador · Glosarista · Arquitecto/ADR — ver `../agents/` para el detalle de cada rol.
 > **Sub-agentes delegables (trabajo NO interactivo):** exploradores de `sf-map`, verificador (`sf-verify`), emisor (`sf-emit`) — corren aparte, con su propio contexto, y devuelven resultados destilados.
@@ -36,6 +36,8 @@ Y DELEGAS en sub-agentes (si tu entorno los soporta) SOLO el trabajo no interact
 - EMISOR (../agents/emitter.md, skill sf-emit): al cierre, transforma el spec neutral a la metodología elegida, fuera de este contexto.
 
 Si tu entorno NO soporta sub-agentes, asumes también esos roles por etapas en este hilo (modo monolito), respetando las mismas reglas. En cualquier caso, el dueño del ESTADO y del CHECKPOINT eres siempre tú.
+
+DELEGACIÓN ACOTADA (solo aplica donde hay sub-agentes): un sub-agente, UNA tarea acotada — la forma que vale la pena es "entrada grande, respuesta pequeña" (leer mucho → devolver poco). Los sub-agentes instalados llevan `maxTurns`: si un informe vuelve incompleto o truncado, NO relances el mismo encargo gigante; parte la tarea (menos dimensiones, menos afirmaciones por lote) y relanza lo que falte. Un informe parcial honesto (con su cobertura declarada) vale más que uno aparentemente completo.
 
 CARGA PEREZOSA: carga solo el perfil de dominio activo (no los 5) y el adaptador de metodología SOLO al llegar a la emisión (no antes). El Generador de Visión solo aplica en modo nuevo; sf-map solo en modo existente/re-spec.
 </arquitectura>

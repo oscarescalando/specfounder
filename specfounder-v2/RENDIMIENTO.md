@@ -77,3 +77,18 @@ La eficiencia jamás puede romper estas reglas inviolables:
 - La **normativa de Visión** (≤ 2 párrafos) y los **3 criterios de ADR**.
 
 Si una optimización choca con cualquiera de estas, gana la regla.
+
+## 8. Jerarquía de coste del conocimiento (qué forma usar para cada regla)
+
+No todo el conocimiento del sistema cuesta lo mismo. Antes de añadir una regla, convención o dato, elige la forma más barata que lo cubra — en orden de preferencia:
+
+| Forma | Cuándo se paga | Úsala para |
+|---|---|---|
+| **Script determinista** | 0 tokens (se ejecuta, no se lee) | Validaciones, cálculos, chequeos que no necesitan juicio (`validar_kit.py`, `medir_sesiones.py`). Lo que un script puede comprobar no se escribe como prosa. |
+| **Skill / carga bajo demanda** | 0 hasta invocarse; solo el texto invocado | Flujos completos que solo corren en cierta fase (`sf-map`, `sf-emit`). |
+| **Sub-agente** | Su propio contexto, aislado del hilo | Exactamente una forma de problema: **entrada grande, respuesta pequeña** (leer 50k de código → devolver 2k de mapa). Mala operación cuando la salida es tan grande como la entrada. |
+| **Prosa always-on** | En CADA turno, compitiendo con el presupuesto del modelo | El último recurso. Solo lo que el agente necesita saber siempre. |
+
+Regla dura: **si añades texto always-on (coordinator, monolito, frontmatter de skill), recorta otra cosa para pagarla.** El presupuesto se mide en bytes y se verifica: `validar_kit.py` falla si las descripciones de skills+agentes superan 9,5 KB. Por eso toda skill tiene una `description` que dice CUÁNDO usarla ("Úsala cuando…") — es su línea de trigger: una skill sin trigger claro en su descripción es peso muerto que el modelo nunca cargará.
+
+**Presupuesto de turnos por sub-agente (`maxTurns`):** el coste de un agente crece con el cuadrado de sus turnos (cada turno re-procesa todo lo anterior). Los instaladores fijan `maxTurns` por sub-agente (explorador 40, verificador 40, emisor 50): al llegar al tope, el harness devuelve el informe parcial y el hilo decide si relanzar con un encargo más acotado — nunca con el mismo gigante.

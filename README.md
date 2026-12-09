@@ -1,7 +1,7 @@
 # Sistema de Prompts — SpecFounder
 
 <!-- VERSION:START -->
-**Versión actual:** `v2.1.0` (2026-07-09) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
+**Versión actual:** `v2.2.0` (2026-12-09) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
 <!-- VERSION:END -->
 
 Repositorio de **especificaciones de agentes** para Spec-Driven Development (SDD). Su objetivo es construir la **capa de fundación del spec** de cualquier proyecto —de **código** (cualquier tecnología) o **creativo** (novela, serie de imágenes, guion…)— con **igualdad semántica**: que los términos del usuario sean exactamente los que la IA asimila como propios.
@@ -85,7 +85,10 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 ├── SPEC-FOUNDER-AGENT.md              ← v1 (legacy)
 ├── scripts/
 │   ├── install-claude-code.sh         ← instalador de comandos+agentes+skills en un proyecto
-│   └── build-empezar-aqui.sh          ← regenera EMPEZAR-AQUI.md desde el monolito canónico
+│   ├── build-empezar-aqui.sh          ← regenera EMPEZAR-AQUI.md desde el monolito canónico
+│   ├── validar_kit.py                 ← 99 comprobaciones del kit: versión, presupuesto always-on, paridad, topes
+│   ├── generar_referencia.py          ← genera el catálogo de specfounder-v2/REFERENCIA.md
+│   └── medir_sesiones.py              ← costo real en tokens de las sesiones (transcripciones locales)
 ├── evals/                             ← escenarios dorados para evaluar cambios al sistema
 └── specfounder-v2/
     ├── core/coordinator.md            ← núcleo de la sesión (hilo principal)
@@ -97,6 +100,7 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
     ├── methodologies/                 ← openspec, github-spec-kit, generic-sdd, creative-bible (formatos literales + handoff)
     ├── skills/                        ← sf-domain, sf-vision, sf-map, sf-verify, sf-checkpoint, sf-resume,
     │                                    sf-glossary-sync, sf-explore (alias), sf-emit, sf-validate, sf-plan, sf-drift
+    │                                    (convención de anatomía: skills/ANATOMIA.md · catálogo: REFERENCIA.md)
     ├── persistence/                   ← STATE-SCHEMA.md + templates (session, journal, spec, system-map, context)
     ├── integrations/                  ← claude-code, codex, opencode, cursor, antigravity
     └── RENDIMIENTO.md                 ← estrategia de eficiencia de tokens (exploración aislada + lotes + journal)

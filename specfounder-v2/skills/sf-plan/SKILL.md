@@ -1,6 +1,6 @@
 ---
 name: sf-plan
-description: Puente del spec al plan de trabajo. Según la metodología, prepara y encadena el paso de planificación nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md desde el spec en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo.
+description: Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo.
 ---
 
 # sf-plan — Del spec al plan, sin duplicar la herramienta destino
