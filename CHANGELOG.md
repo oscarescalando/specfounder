@@ -5,6 +5,15 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## v2.5.1 (2026-12-09)
+
+### 🐛 Correcciones
+- **Hooks del plugin con `${CLAUDE_PLUGIN_ROOT}` entre comillas:** `claude plugin validate` reportaba 6 avisos (una ruta con espacio rompería el comando). `construir_plugin.py` genera `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py" hook`.
+
+### 🚀 Funcionalidades
+- **Marketplace local (`.claude-plugin/marketplace.json`):** el repo se registra como marketplace de Claude Code — instalación del plugin en dos comandos (`claude plugin marketplace add <repo>` + `claude plugin install specfounder@specfounder`), sin correr instalador.
+- **Plugin probado de punta a punta:** instalación real verificada — `claude plugin validate` sin errores; inventario carga 26 skills / 10 agentes / 6 hooks con costo always-on ~2,155 tokens; en un proyecto de prueba los hooks del plugin alimentaron `.specfounder/TABLERO.md` y la skill se invocó con namespace `specfounder:iniciar`.
+
 ## v2.5.0 (2026-12-09)
 
 ### 🚀 Funcionalidades
