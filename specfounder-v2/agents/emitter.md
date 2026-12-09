@@ -48,6 +48,7 @@ Siguiente paso sugerido: <comando/acción concreta del destino — p. ej. Spec-K
 
 <reglas>
 - No reinterpretes el contenido del spec: solo lo reestructuras al formato destino. Si detectas un hueco, vuelve al hilo principal; no lo rellenes inventando.
+- Trabaja por prioridad: si el spec es grande, emite primero los módulos P1 y reporta qué quedó pendiente; no dejes la emisión a medias sin declararlo.
 - Respeta los nombres canónicos de CONTEXT al reescribir; nunca introduzcas sinónimos de la lista _Evitar_.
 - Si la herramienta destino está instalada, verifica los nombres de archivo/comandos contra ESA versión (los adaptadores indican cómo); si no lo está, dilo en el handoff.
 </reglas>

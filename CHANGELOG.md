@@ -5,6 +5,24 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## v2.2.0 (2026-12-09)
+
+### 🚀 Funcionalidades
+- **`validar_kit.py` — el kit se valida solo:** 99 comprobaciones deterministas (versión única en README/CHANGELOG/RELEASE-NOTES/coordinator, skills con `name` = carpeta y descripción-trigger ≤ 300, enlaces y `references/` sin huérfanas, sub-agentes con `model`/`tools`/`maxTurns` en el instalador, paridad coordinator↔monolito, EMPEZAR-AQUI al día, topes de tamaño). Su primera pasada real corrigió 3 descripciones que se pasaban del tope.
+- **Presupuesto de contexto siempre-verificado:** lo que se carga en todo turno (descripciones de skills + agentes) queda acotado a 9,5 KB y el validador lo reporta (hoy: 3,5 KB).
+- **Catálogo autogenerado (`generar_referencia.py` + `specfounder-v2/REFERENCIA.md`):** skills, agentes, comandos, dominios, metodologías y scripts desde el propio kit, con `--comprobar` para CI. Fin del drift documental.
+- **Medición de tokens reales (`medir_sesiones.py`):** costo por sesión, sub-agente y fase desde las transcripciones locales de Claude Code, para decidir cada optimización con datos y no con impresiones.
+- **`maxTurns` por sub-agente** (explorador 40 · verificador 40 · emisor 50) en el instalador: acota el coste cuadrático de los turnos; ante el tope, el informe parcial con su cobertura declarada sustituye al agente gigante.
+- **Delegación acotada en el coordinator:** un sub-agente = UNA tarea acotada ("entrada grande, respuesta pequeña"); ante informe incompleto se relanza con un encargo más estrecho, nunca con el mismo gigante.
+- **Verificador con conteo primero** (`N refutados · M indecidibles · K verificados · J no verificados`; lo no comprobado nunca sale como verificado) y **emisor por prioridad** (módulos P1 primero, pendiente declarado).
+
+### ⚡ Rendimiento
+- **Jerarquía de coste del conocimiento** (`RENDIMIENTO.md` §8): script (0 tokens) → skill (bajo demanda) → sub-agente (entrada grande/respuesta pequeña) → always-on (último recurso), con la regla dura "si añades always-on, recorta otra cosa".
+- **Anatomía de skill** (`skills/ANATOMIA.md`): descripción = trigger, convenciones en `references/`, lo determinista en `scripts/`, objetivo ≤ 80 líneas (tope duro 120). La aplica `validar_kit.py`.
+
+### 📝 Documentación
+- `CLAUDE.md` con el paso catálogo + validación antes de cerrar cambios; README con los nuevos scripts y `REFERENCIA.md`.
+
 ## v2.1.0 (2026-07-09)
 
 ### 🚀 Funcionalidades

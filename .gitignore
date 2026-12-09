@@ -6,5 +6,8 @@
 # macOS
 .DS_Store
 
-# SpecFounder — estado de sesión (local, no se versiona; los artefactos finales sí)
+# Sesión SpecFounder (progreso local, no se versiona)
 /.specfounder/
+
+# Python
+__pycache__/

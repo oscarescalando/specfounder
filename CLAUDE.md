@@ -1,6 +1,6 @@
 # CLAUDE.md — Guía para trabajar en este repo
 
-Este repositorio es **SpecFounder**: un sistema de prompts/agentes para construir la capa de fundación del spec (SDD). No hay código ejecutable de producto — el "código" son archivos markdown de prompts, skills y adaptadores, más dos scripts de soporte en `scripts/`.
+Este repositorio es **SpecFounder**: un sistema de prompts/agentes para construir la capa de fundación del spec (SDD). No hay código ejecutable de producto — el "código" son archivos markdown de prompts, skills y adaptadores, más los scripts de soporte en `scripts/` (todos con `--self-test`).
 
 ## Regla nº1 — Fuente canónica y copias generadas
 
@@ -20,6 +20,8 @@ Este repositorio es **SpecFounder**: un sistema de prompts/agentes para construi
 - Commits en formato [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…) — el changelog se agrupa por tipo.
 - Versionado SemVer; la versión vigente se marca en README (bloque `VERSION:START/END`), CHANGELOG.md y RELEASE-NOTES.md.
 - Los comandos de `specfounder-v2/comandos/*.md` para Claude Code/OpenCode llevan **frontmatter como lo primero del archivo** (los comentarios HTML van después del frontmatter, nunca antes).
+- **Anatomía de skill** (`specfounder-v2/skills/ANATOMIA.md`): `name` = carpeta, descripción ≤ 300 caracteres con su trigger ("Úsala cuando…"), objetivo ≤ 80 líneas (tope duro 120), convenciones en `references/` enlazadas, lo determinista en `scripts/`. La aplica `validar_kit.py`.
+- **Catálogo autogenerado:** `specfounder-v2/REFERENCIA.md` se genera con `python3 scripts/generar_referencia.py` (bloque `<!-- generado:inicio/fin -->`; el índice manual no se toca). No lo edites a mano.
 
 ## Al cambiar el comportamiento del agente
 
@@ -28,3 +30,4 @@ Este repositorio es **SpecFounder**: un sistema de prompts/agentes para construi
 3. Si el cambio toca persistencia, actualiza `persistence/STATE-SCHEMA.md` + plantillas + skills `sf-checkpoint`/`sf-resume`.
 4. Revisa los escenarios de `evals/` y ajústalos si el comportamiento esperado cambió.
 5. Actualiza README si cambia algo visible para el usuario.
+6. Si tocaste skills, agentes, comandos o scripts: `python3 scripts/generar_referencia.py` (catálogo) y `python3 scripts/validar_kit.py` (versión, presupuesto always-on ≤ 9,5 KB, paridad coordinator↔monolito, EMPEZAR-AQUI al día, topes de tamaño). Debe terminar en `PASS`.

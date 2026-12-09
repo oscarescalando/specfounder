@@ -57,26 +57,28 @@ echo "  ✓ Comandos /iniciar /retomar /ayuda → .claude/commands/"
 # 3. Sub-agentes no interactivos ----------------------------------------------
 mkdir -p "$TARGET/.claude/agents"
 
-emit_agent() { # $1=name $2=model $3=tools $4=description $5=source-file
+emit_agent() { # $1=name $2=model $3=tools $4=maxTurns $5=description $6=source-file
   {
-    printf -- '---\nname: %s\ndescription: %s\nmodel: %s\ntools: %s\n---\n\n' "$1" "$4" "$2" "$3"
-    cat "$SRC/agents/$5"
+    printf -- '---\nname: %s\ndescription: %s\nmodel: %s\ntools: %s\nmaxTurns: %s\n---\n\n' "$1" "$5" "$2" "$3" "$4"
+    cat "$SRC/agents/$6"
   } > "$TARGET/.claude/agents/$1.md"
 }
 
-emit_agent "sf-explorer" "sonnet" "Read, Grep, Glob, Bash" \
+# maxTurns acota el coste cuadrático de un sub-agente (RENDIMIENTO.md §8): al llegar al tope,
+# el harness devuelve el informe parcial y el hilo decide si relanzar con un encargo más acotado.
+emit_agent "sf-explorer" "sonnet" "Read, Grep, Glob, Bash" "40" \
   "Explorador de dimensión de SpecFounder (solo lectura). Lo lanza sf-map en paralelo; devuelve afirmaciones con evidencia archivo:línea." \
   "explorer.md"
 
-emit_agent "sf-verifier" "inherit" "Read, Grep, Glob, Bash" \
+emit_agent "sf-verifier" "inherit" "Read, Grep, Glob, Bash" "40" \
   "Verificador adversarial de SpecFounder (solo lectura). Intenta refutar inferencias del SYSTEM-MAP y hace la pasada anti-contradicciones del spec." \
   "verifier.md"
 
-emit_agent "sf-emitter" "haiku" "Read, Grep, Glob, Write, Edit, Bash" \
+emit_agent "sf-emitter" "haiku" "Read, Grep, Glob, Write, Edit, Bash" "50" \
   "Adaptador/Emisor de SpecFounder. Compila el spec neutral a la metodología destino con su formato literal y genera el handoff." \
   "emitter.md"
 
-echo "  ✓ Sub-agentes sf-explorer (sonnet) · sf-verifier (inherit) · sf-emitter (haiku) → .claude/agents/"
+echo "  ✓ Sub-agentes sf-explorer (sonnet, 40T) · sf-verifier (inherit, 40T) · sf-emitter (haiku, 50T) → .claude/agents/"
 
 # 4. Skills ----------------------------------------------------------------------
 mkdir -p "$TARGET/.claude/skills"

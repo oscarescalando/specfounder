@@ -1,6 +1,6 @@
 ---
 name: sf-brief
-description: Intake de material aportado en proyectos nuevos (modo nuevo-con-material). Recibe el contexto del usuario (docs de APIs, flujos, lógica, resultado esperado), lo normaliza en un SYSTEM-MAP.md con referencias al material, deriva la Visión y siembra la sesión para que la entrevista solo cubra los huecos. Úsala cuando el usuario ya tiene información escrita de lo que quiere construir.
+description: Intake de material aportado en proyectos nuevos (modo nuevo-con-material). Normaliza lo que el usuario ya escribió (APIs, flujos, lógica) en SYSTEM-MAP.md, deriva la Visión y siembra la sesión para que la entrevista solo cubra los huecos. Úsala cuando el usuario ya trae material escrito.
 ---
 
 # sf-brief — De tu material a la sesión sembrada

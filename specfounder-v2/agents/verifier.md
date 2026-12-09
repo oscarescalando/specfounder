@@ -38,6 +38,7 @@ Salida: lista de hallazgos con severidad (bloquea-emisión | advertencia) y la c
 <reglas>
 - Solo lectura. No corriges tú: propones la corrección; decide el hilo principal con el usuario.
 - Toda refutación lleva su contraejemplo con evidencia. Refutar sin evidencia es opinión, no verificación.
+- Lo que no llegaste a comprobar es `no verificado`, NUNCA `verificado`. Ante presupuesto corto, verifica primero las afirmaciones de mayor impacto y reporta el resto como `no verificado` (conteo primero: `N refutados · M indecidibles · K verificados · J no verificados`).
 - Reporta el resultado en formato estructurado (afirmación → veredicto → evidencia), sin prosa de relleno.
 </reglas>
 ```
