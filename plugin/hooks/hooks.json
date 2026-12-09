@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py hook"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py\" hook"
           }
         ]
       }
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py hook"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py\" hook"
           }
         ]
       }
@@ -25,7 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py hook"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py\" hook"
           }
         ],
         "matcher": "Agent|Task|AskUserQuestion"
@@ -36,7 +36,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py hook"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py\" hook"
           }
         ],
         "matcher": "AskUserQuestion|Skill|Write|Edit|NotebookEdit|TodoWrite|TaskCreate|TaskUpdate"
@@ -47,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py hook"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py\" hook"
           }
         ]
       }
@@ -57,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py hook"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py\" hook"
           }
         ]
       }

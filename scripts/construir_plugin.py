@@ -113,7 +113,7 @@ def construir(destino: Path) -> list[str]:
 
     # 5. Hooks del tablero + scripts de gates (los comandos usan ${CLAUDE_PLUGIN_ROOT})
     raiz_plugin = "${CLAUDE_PLUGIN_ROOT}"
-    hook_cmd = f"python3 {raiz_plugin}/scripts/tablero.py hook"
+    hook_cmd = f'python3 "{raiz_plugin}/scripts/tablero.py" hook'
     (destino / "hooks").mkdir(parents=True, exist_ok=True)
     hooks = {"hooks": {ev: [{"hooks": [{"type": "command", "command": hook_cmd}], **({"matcher": m["matcher"]} if m.get("matcher") else {})}]
                        for ev, m in EVENTOS_TABLERO.items()}}
