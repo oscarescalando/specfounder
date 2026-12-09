@@ -1,7 +1,7 @@
 # Sistema de Prompts — SpecFounder
 
 <!-- VERSION:START -->
-**Versión actual:** `v2.5.0` (2026-12-09) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
+**Versión actual:** `v2.5.1` (2026-12-09) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
 <!-- VERSION:END -->
 
 Repositorio de **especificaciones de agentes** para Spec-Driven Development (SDD). Su objetivo es construir la **capa de fundación del spec** de cualquier proyecto —de **código** (cualquier tecnología) o **creativo** (novela, serie de imágenes, guion…)— con **igualdad semántica**: que los términos del usuario sean exactamente los que la IA asimila como propios.
@@ -51,7 +51,14 @@ Contiene dos generaciones del agente:
 7. **Mapeo agéntico de sistemas existentes (v2.1).** En proyectos con código, `sf-map` inventaría el repo, lanza **exploradores en paralelo** por dimensión y produce un `SYSTEM-MAP.md` con **evidencia** (`archivo:línea`); las inferencias pasan por **verificación adversarial** (`sf-verify`) y la entrevista confirma **por lotes** lo ya respondido — una sesión brownfield baja de ~40 a ~12-15 turnos.
 8. **Arquitectura honesta con el harness.** Lo interactivo (entrevista, visión, glosario) lo conduce el **hilo principal** con "sombreros"; los sub-agentes hacen solo el trabajo batch (explorar, verificar, emitir) — que es donde el aislamiento de contexto ahorra tokens de verdad.
 9. **Ciclo completo post-handoff (v2.4).** El proyecto destino no se queda sin acompañamiento tras la emisión: `sf-plan-corto` (carril corto sin spec), `sf-implementar`/`sf-implementar-fase` (tareas TG-n con gate G7 de trazabilidad), `sf-revisar` (revisión por **riesgo real** del diff: solo los diffs ALTO pagan revisor de seguridad y refutador), `sf-documentar`, `sf-retro` y `sf-crear-regla` cierran el ciclo con aprendizaje que se instala como regla del proyecto en todos los IDEs.
-10. **Multi-IDE fail-closed (v2.5).** La tabla de superficies (`scripts/superficies.py` + `integrations/SUPERFICIES.md`) declara qué soporta cada IDE — lo no declarado NO existe. El instalador genérico (`scripts/instalar.py opencode|codex|cursor|antigravity <proyecto>`) lleva a cada host solo lo que declara: kit mínimo + gates python3 siempre; comandos y regla según superficie. Modo puntero por defecto (la regla ordena LEER el monolito: ~0 tokens siempre-on) o `--siempre` incrustándolo con aviso de presupuesto. `--comprobar` detecta drift contra el monolito canónico. Y para Claude Code hay distribución como **plugin** (`plugin/`, generado y vigilado por `validar_kit`).
+10. **Multi-IDE fail-closed (v2.5).** La tabla de superficies (`scripts/superficies.py` + `integrations/SUPERFICIES.md`) declara qué soporta cada IDE — lo no declarado NO existe. El instalador genérico (`scripts/instalar.py opencode|codex|cursor|antigravity <proyecto>`) lleva a cada host solo lo que declara: kit mínimo + gates python3 siempre; comandos y regla según superficie. Modo puntero por defecto (la regla ordena LEER el monolito: ~0 tokens siempre-on) o `--siempre` incrustándolo con aviso de presupuesto. `--comprobar` detecta drift contra el monolito canónico. Y para Claude Code hay distribución como **plugin** (`plugin/`, generado y vigilado por `validar_kit`):
+
+    ```bash
+    # Instalación del plugin (probada de punta a punta en v2.5.1)
+    claude plugin marketplace add <ruta-o-repo-de-specfounder>   # registra este repo como marketplace
+    claude plugin install specfounder@specfounder                # comandos, 10 agentes, 22 skills, 6 hooks
+    claude plugin details specfounder                            # inventario + costo always-on (~2,1k tokens)
+    ```
 
 ---
 
@@ -107,6 +114,8 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 │   ├── clasificar_riesgo.py           ← nivel de riesgo de un diff (ALTO/MEDIO/SIN_RIESGO) + rutas-sensibles.conf
 │   ├── tablero.py                     ← tablero vivo de la sesión (lo alimentan los hooks)
 │   └── medir_sesiones.py              ← costo real en tokens de las sesiones (transcripciones locales)
+├── .claude-plugin/
+│   └── marketplace.json               ← registra este repo como marketplace de Claude Code (plugin: ./plugin)
 ├── plugin/                            ← 📦 plugin de Claude Code, GENERADO (construir_plugin.py; no editar)
 ├── evals/                             ← escenarios dorados para evaluar cambios al sistema
 └── specfounder-v2/
