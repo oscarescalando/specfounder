@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""validar_preparacion.py — gate G7: ¿el proyecto está listo para implementar? (0 tokens)
+
+Encadena G1 (validar_spec) + trazabilidad del TASKS.md:
+  1. SPEC.draft.md pasa el gate G1 completo.
+  2. TASKS.md existe y tiene la forma de sf-plan (`- [ ] TG-1 · … · cubre S3.X · prueba: SC-n`).
+  3. Cada `cubre S<n>.algo` apunta a la sección <n> del SPEC y `algo` aparece en ella.
+  4. Cada `prueba: SC-n` corresponde a un criterio `**SC-n` del SPEC.
+  5. Todas las tareas tienen cubre y prueba.
+
+Uso:
+  validar_preparacion.py [RUTA]     RUTA = proyecto (busca .specfounder/, ./docs/, ./TASKS.md)
+  validar_preparacion.py --json [RUTA]
+  validar_preparacion.py --self-test
+
+Exit 0 PASS · 1 FAIL · 2 uso incorrecto.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tareas as tareas_mod  # noqa: E402
+import validar_spec  # noqa: E402
+
+CUBRE = re.compile(r"cubre\s+(S\d+)\.([^\s·]+)")
+PRUEBA = re.compile(r"prueba:\s*(SC-\d+)")
+
+
+def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
+    r: list[tuple[bool, str]] = []
+    sf = ruta_proyecto / ".specfounder"
+
+    spec_f = sf / "SPEC.draft.md"
+    if not spec_f.is_file():
+        return [(False, f"no existe {spec_f}: corre G1/sf-validate antes de G7")], {}
+    spec = spec_f.read_text(encoding="utf-8")
+    contexto = ""
+    ctx_f = sf / "CONTEXT.draft.md"
+    if ctx_f.is_file():
+        contexto = ctx_f.read_text(encoding="utf-8")
+
+    g1 = validar_spec.validar(spec, contexto)
+    fallos_g1 = [m for ok, m in g1 if not ok]
+    r.append((not fallos_g1,
+              f"G1: spec válido ({sum(1 for ok, _ in g1 if ok)}/{len(g1)})" if not fallos_g1
+              else f"G1: spec con fallos → {fallos_g1[0]}{' …' if len(fallos_g1) > 1 else ''}"))
+
+    tasks_f = tareas_mod.buscar_tasks(ruta_proyecto)
+    if not tasks_f:
+        r.append((False, "no encontré TASKS.md (./, ./docs/, .specfounder/)"))
+        return r, {}
+    tasks_texto = tasks_f.read_text(encoding="utf-8")
+    ts = tareas_mod.tareas(tasks_texto)
+    forma = tareas_mod.validar_forma(tasks_texto)
+    fallos_forma = [m for ok, m in forma if not ok]
+    r.append((not fallos_forma, f"TASKS.md ({tasks_f}): forma correcta ({len(ts)} tareas)" if not fallos_forma
+              else f"TASKS.md: {fallos_forma[0]}"))
+    if not ts:
+        return r, {}
+
+    secciones = {n: validar_spec.seccion(spec, n) for n in range(1, 7)}
+    scs = set(re.findall(r"\*\*(SC-\d+)", spec))
+    mal_cubre, mal_prueba, sin_traza = [], [], []
+    for t in ts:
+        c = CUBRE.search(t["texto"])
+        p = PRUEBA.search(t["texto"])
+        if not c or not p:
+            sin_traza.append(t["id"])
+            continue
+        n = int(c.group(1)[1:])
+        modulo = c.group(2).strip(".,;")
+        if not secciones.get(n) or modulo not in secciones[n]:
+            mal_cubre.append(f"{t['id']}→{c.group(1)}.{modulo}")
+        if p.group(1) not in scs:
+            mal_prueba.append(f"{t['id']}→{p.group(1)}")
+    r.append((not sin_traza, f"tareas con cubre+prueba: {len(ts) - len(sin_traza)}/{len(ts)}"
+              + (f" (sin traza: {', '.join(sin_traza[:4])})" if sin_traza else "")))
+    r.append((not mal_cubre, "cada «cubre S<n>.X» existe en el SPEC" if not mal_cubre
+              else f"«cubre» sin destino en el SPEC: {', '.join(mal_cubre[:4])}"))
+    r.append((not mal_prueba, "cada «prueba: SC-n» existe en el SPEC" if not mal_prueba
+              else f"«prueba» sin SC en el SPEC: {', '.join(mal_prueba[:4])}"))
+
+    pendientes = [t["id"] for t in ts if not t["hecha"]]
+    return r, {"tareas": len(ts), "pendientes": len(pendientes), "tasks": str(tasks_f)}
+
+
+def self_test() -> int:
+    import tempfile
+    spec = """# SPEC
+
+## 1. Visión y alcance
+**Visión:**
+Exporta reportes en CSV desde la aplicación, sin paso manual.
+
+### Fuera de alcance
+- PDF
+
+## 2. Usuarios y casos de uso
+### Caso de uso: exportar
+**Actor:** analista
+
+## 3. Arquitectura funcional
+### Módulo: Exportador
+Prioridad: P1
+
+### Flujo: exportar
+1. Pide rango. 2. Genera CSV.
+**Error:** sin datos → 404 con mensaje.
+
+## 4. Modelo de datos
+## 5. Requisitos no funcionales
+## 6. Riesgos y decisiones abiertas
+**SC-1:** exporta en < 2 s. **SC-2:** el CSV abre en Excel.
+"""
+    tasks = """# TASKS
+
+## Fase 1 — exportación (P1)
+- [ ] TG-1 · endpoint CSV · cubre S3.Exportador · prueba: SC-1
+- [ ] TG-2 · mensaje de error · cubre S3.Exportador · prueba: SC-9
+- [ ] TG-3 · botón · cubre S8.Bótón · prueba: SC-1
+"""
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d)
+        (p / ".specfounder").mkdir()
+        (p / ".specfounder" / "SPEC.draft.md").write_text(spec, encoding="utf-8")
+        r, _ = comprobar(p)
+        assert all(ok for ok, m in r if m.startswith("G1")), [m for ok, m in r if not ok]
+        assert any("no encontré TASKS.md" in m for ok, m in r if not ok)
+        (p / "TASKS.md").write_text(tasks, encoding="utf-8")
+        r, info = comprobar(p)
+        msgs = [m for ok, m in r if not ok]
+        assert info["tareas"] == 3, info
+        assert any("SC-9" in m for m in msgs), msgs
+        assert any("TG-3" in m for m in msgs), msgs
+        assert any("TG-3" in m and "S8" in m for m in msgs), msgs
+        (p / "TASKS.md").write_text("- [ ] TG-1 · sin traza\n", encoding="utf-8")
+        r, _ = comprobar(p)
+        assert any("sin traza" in m for ok, m in r if not ok)
+    print("✓ self-test OK")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    args = [a for a in argv[1:]]
+    json_out = "--json" in args
+    args = [a for a in args if a != "--json"]
+    if "--self-test" in args:
+        return self_test()
+    ruta = Path(args[0] if args else ".").expanduser().resolve()
+    if not ruta.is_dir():
+        print(f"✗ {ruta} no es un directorio", file=sys.stderr)
+        return 2
+    resultados, info = comprobar(ruta)
+    if json_out:
+        print(json.dumps({"pass": all(ok for ok, _ in resultados), "info": info,
+                          "comprobaciones": [{"ok": ok, "msg": m} for ok, m in resultados]},
+                         ensure_ascii=False, indent=2))
+    else:
+        for ok, m in resultados:
+            print(f"{'✓' if ok else '✗'} {m}")
+    fallos = [m for ok, m in resultados if not ok]
+    if json_out:
+        return 0
+    print(f"FAIL: preparación ({len(fallos)} en rojo)" if fallos
+          else f"PASS: preparación — {info.get('pendientes', '?')} tareas pendientes, todo trazado")
+    return 1 if fallos else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

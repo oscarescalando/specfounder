@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+"""tablero.py — Tablero vivo de SpecFounder.
+
+Mantiene .specfounder/TABLERO.md: plan, trabajo delegado, consultas,
+pendientes y notas de la sesión en curso. Lo alimentan los hooks de
+Claude Code (subcomando `hook`), así que no consume tokens ni entra al
+contexto del hilo principal. Solo biblioteca estándar. Instalado por
+scripts/install-claude-code.sh junto con el cableado de hooks.
+
+Uso:
+  tablero.py hook                  lee el evento del hook por stdin (no imprime nada)
+  tablero.py ver [--seguir]        muestra el tablero en la terminal
+  tablero.py nota "texto"          agrega una nota
+  tablero.py pendiente "texto"     agrega un pendiente
+  tablero.py hecho N               marca el pendiente N como resuelto
+  tablero.py fase "texto"          fija la fase actual del flujo
+  tablero.py datos                 volcado compacto para el agente cronista
+  tablero.py resumen "texto"       guarda el resumen narrativo (lo escribe el cronista)
+  tablero.py limpiar               archiva lo resuelto y reinicia la actividad
+  tablero.py --self-test
+"""
+import fcntl
+import hashlib
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+MAX_CONSULTAS = 15
+MAX_EVENTOS = 12
+MAX_ARCHIVOS = 8
+MAX_AGENTES = 12
+MAX_NOTAS = 30
+MAX_TURNOS_AGENTE, MAX_TOKENS_AGENTE = 60, 10_000_000
+UMBRAL_CONTEXTO = 150_000  # a partir de aquí conviene el corte por fase (<corte_por_fase> del coordinator)
+
+ESTADOS_PLAN = {
+    "pending": "pendiente",
+    "in_progress": "en_curso",
+    "completed": "hecho",
+    "pendiente": "pendiente",
+    "en_curso": "en_curso",
+    "hecho": "hecho",
+}
+
+
+def raiz(payload=None):
+    base = os.environ.get("CLAUDE_PROJECT_DIR") or (payload or {}).get("cwd")
+    if base and Path(base).is_dir():
+        return Path(base)
+    return Path.cwd()
+
+
+def rutas(payload=None):
+    memoria = raiz(payload) / ".specfounder"
+    return memoria, memoria / ".tablero.json", memoria / "TABLERO.md"
+
+
+def ahora():
+    return time.strftime("%H:%M")
+
+
+def corto(texto, n=140):
+    texto = " ".join(str(texto or "").split())
+    return texto if len(texto) <= n else texto[: n - 1] + "…"
+
+
+def estado_vacio():
+    return {
+        "sesion": "",
+        "inicio": ahora(),
+        "actualizado": ahora(),
+        "fase": "",
+        "solicitud": "",
+        "estado": "en pausa",
+        "plan": [],
+        "agentes": [],
+        "consultas": [],
+        "pendientes": [],
+        "notas": [],
+        "archivos": [],
+        "eventos": [],
+        "resumen": None,
+        "contexto": 0,
+        "seq": 0,
+    }
+
+
+def mutar(fn, payload=None):
+    """Lee, modifica y vuelve a escribir el estado bajo candado de archivo."""
+    memoria, f_estado, f_md = rutas(payload)
+    memoria.mkdir(parents=True, exist_ok=True)
+    with open(memoria / ".tablero.lock", "w") as candado:
+        fcntl.flock(candado, fcntl.LOCK_EX)
+        try:
+            estado = json.loads(f_estado.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            estado = estado_vacio()
+        for clave, valor in estado_vacio().items():
+            estado.setdefault(clave, valor)
+        resultado = fn(estado)
+        estado["actualizado"] = ahora()
+        for f, contenido in (
+            (f_estado, json.dumps(estado, ensure_ascii=False, indent=1)),
+            (f_md, render(estado, raiz(payload).name)),
+        ):
+            tmp = f.with_suffix(f.suffix + ".tmp")
+            tmp.write_text(contenido, encoding="utf-8")
+            os.replace(tmp, f)
+        return resultado
+
+
+def contexto_actual(ruta):
+    """Tokens de contexto del último turno, leídos de la cola de la transcripción."""
+    try:
+        with open(ruta, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 600_000))
+            cola = f.read().decode("utf-8", errors="replace").splitlines()
+    except (OSError, TypeError):
+        return 0
+    for linea in reversed(cola):
+        if '"usage"' not in linea:
+            continue
+        try:
+            d = json.loads(linea)
+        except ValueError:
+            continue
+        uso = (d.get("message") or {}).get("usage") if isinstance(d.get("message"), dict) else None
+        if d.get("type") == "assistant" and uso and not d.get("isSidechain"):
+            return sum(int(uso.get(k) or 0) for k in
+                       ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+    return 0
+
+
+def costo_agente(ruta):
+    """(turnos, tokens de entrada sumados) de la transcripción de un sub-agente."""
+    vistos = {}
+    try:
+        with open(ruta, encoding="utf-8", errors="replace") as f:
+            for linea in f:
+                if '"usage"' not in linea:
+                    continue
+                try:
+                    msg = json.loads(linea).get("message") or {}
+                except ValueError:
+                    continue
+                uso = msg.get("usage") or {}
+                ctx = sum(int(uso.get(k) or 0) for k in
+                          ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+                vistos[msg.get("id")] = max(vistos.get(msg.get("id"), 0), ctx)
+    except (OSError, TypeError):
+        return 0, 0
+    return len(vistos), sum(vistos.values())
+
+
+def evento(estado, texto):
+    estado["eventos"].append({"ts": ahora(), "texto": corto(texto, 110)})
+    del estado["eventos"][:-MAX_EVENTOS]
+
+
+# ---------- render ----------
+
+ICONO_ESTADO = {
+    "trabajando": "🟢 trabajando",
+    "esperando tu respuesta": "🟡 esperando tu respuesta",
+    "turno terminado": "⚪ turno terminado — te toca",
+    "en pausa": "⚪ en pausa",
+}
+
+
+def render(e, proyecto):
+    s = [f"# Tablero — {proyecto}", ""]
+    s.append(f"_Actualizado {e['actualizado']} · sesión desde {e['inicio']}_")
+    s += ["", "## Ahora", ""]
+    s.append(f"- **Estado:** {ICONO_ESTADO.get(e['estado'], e['estado'])}")
+    if e["fase"]:
+        s.append(f"- **Fase:** {e['fase']}")
+    if e["solicitud"]:
+        s.append(f"- **Última solicitud:** {e['solicitud']}")
+    if e.get("contexto"):
+        miles = round(e["contexto"] / 1000)
+        if e["contexto"] > UMBRAL_CONTEXTO:
+            s.append(f"- **Contexto:** ⚠ {miles}k tokens — conviene el corte por fase: cierra la sesión y sigue en una nueva")
+        else:
+            s.append(f"- **Contexto:** {miles}k tokens")
+
+    if e["plan"]:
+        hechos = sum(1 for p in e["plan"] if p["estado"] == "hecho")
+        s += ["", f"## Plan ({hechos}/{len(e['plan'])})", ""]
+        for p in e["plan"]:
+            if p["estado"] == "hecho":
+                s.append(f"- [x] {p['texto']}")
+            elif p["estado"] == "en_curso":
+                s.append(f"- [ ] **▶ {p['texto']}**")
+            else:
+                s.append(f"- [ ] {p['texto']}")
+
+    if e["agentes"]:
+        s += ["", "## Trabajo delegado", "", "| Agente | Tarea | Estado | Costo |", "|---|---|---|---|"]
+        for a in e["agentes"]:
+            marca = {"en_curso": "⏳ en curso", "hecho": "✅ listo"}.get(a["estado"], a["estado"])
+            hora = a.get("fin") or a.get("inicio", "")
+            tarea = a["desc"].replace("|", "/")
+            s.append(f"| {a['tipo']} | {tarea} | {marca} {hora} | {a.get('costo', '')} |")
+
+    if e["consultas"]:
+        s += ["", "## Consultas", ""]
+        for c in e["consultas"]:
+            resp = c["respuesta"] if c.get("respuesta") else "⏳ sin responder"
+            s.append(f"- {c['ts']} **{c['pregunta']}** → {resp}")
+
+    abiertos = [p for p in e["pendientes"] if not p["hecho"]]
+    cerrados = [p for p in e["pendientes"] if p["hecho"]]
+    if e["pendientes"]:
+        s += ["", f"## Pendientes ({len(abiertos)} sin resolver)", ""]
+        for p in abiertos:
+            s.append(f"- [ ] **P{p['n']}** · {p['texto']}")
+        for p in cerrados:
+            s.append(f"- [x] P{p['n']} · {p['texto']}")
+
+    if e["notas"]:
+        s += ["", "## Notas", ""]
+        for n in e["notas"]:
+            s.append(f"- {n['ts']} {n['texto']}")
+
+    if e["archivos"]:
+        s += ["", "## Archivos tocados", ""]
+        s += [f"- `{a}`" for a in e["archivos"]]
+
+    if e["eventos"]:
+        s += ["", "## Actividad reciente", ""]
+        s += [f"- {v['ts']} {v['texto']}" for v in reversed(e["eventos"])]
+
+    if e.get("resumen"):
+        s += ["", f"## Resumen ({e['resumen']['ts']})", "", e["resumen"]["texto"]]
+
+    return "\n".join(s) + "\n"
+
+
+# ---------- hooks ----------
+
+
+def aplicar_plan(estado, nombre, entrada, respuesta):
+    plan = estado["plan"]
+    if nombre == "TodoWrite":
+        estado["plan"] = [
+            {"id": str(i + 1), "texto": corto(t.get("content"), 90),
+             "estado": ESTADOS_PLAN.get(t.get("status"), "pendiente")}
+            for i, t in enumerate(entrada.get("todos") or [])
+        ]
+    elif nombre.endswith("update_plan"):
+        if entrada.get("items"):
+            estado["plan"] = [
+                {"id": str(i + 1), "texto": corto(t.get("content"), 90),
+                 "estado": ESTADOS_PLAN.get(t.get("status"), "pendiente")}
+                for i, t in enumerate(entrada["items"])
+            ]
+            return
+        for n in entrada.get("done") or []:
+            if 1 <= int(n) <= len(plan):
+                plan[int(n) - 1]["estado"] = "hecho"
+        if entrada.get("advance"):
+            for p in plan:
+                if p["estado"] == "en_curso":
+                    p["estado"] = "hecho"
+            for p in plan:
+                if p["estado"] == "pendiente":
+                    p["estado"] = "en_curso"
+                    break
+        inicio = entrada.get("start")
+        if inicio and 1 <= int(inicio) <= len(plan):
+            plan[int(inicio) - 1]["estado"] = "en_curso"
+    elif nombre == "TaskCreate":
+        ident = ""
+        if isinstance(respuesta, dict):
+            ident = str((respuesta.get("task") or {}).get("id") or respuesta.get("id") or "")
+        plan.append({"id": ident or str(len(plan) + 1),
+                     "texto": corto(entrada.get("subject") or entrada.get("description"), 90),
+                     "estado": "pendiente"})
+    elif nombre == "TaskUpdate":
+        ident = str(entrada.get("taskId") or entrada.get("id") or "")
+        for p in list(plan):
+            if p["id"] == ident:
+                if entrada.get("status") == "deleted":
+                    plan.remove(p)
+                elif entrada.get("status"):
+                    p["estado"] = ESTADOS_PLAN.get(entrada["status"], p["estado"])
+                if entrada.get("subject"):
+                    p["texto"] = corto(entrada["subject"], 90)
+
+
+def texto_respuesta(respuesta):
+    if isinstance(respuesta, dict):
+        r = respuesta.get("answers")
+        if isinstance(r, dict) and r:
+            return corto(" · ".join(str(v) for v in r.values()), 160)
+        for clave in ("answer", "result", "content"):
+            if respuesta.get(clave):
+                return corto(respuesta[clave], 160)
+    return corto(respuesta, 160) if respuesta else "respondida"
+
+
+def procesar_hook(payload):
+    ev = payload.get("hook_event_name", "")
+    nombre = payload.get("tool_name", "")
+    entrada = payload.get("tool_input") or {}
+    respuesta = payload.get("tool_response")
+
+    huella = hashlib.sha1(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+
+    def fn(e):
+        # El mismo evento puede llegar dos veces (hooks del proyecto + los del plugin): se cuenta una.
+        previo = e.get("_hook") or {}
+        if previo.get("h") == huella and time.time() - previo.get("t", 0) < 3:
+            return
+        e["_hook"] = {"h": huella, "t": time.time()}
+        if ev == "SessionStart":
+            if payload.get("source") in ("startup", "clear") or not e["sesion"]:
+                e["sesion"] = payload.get("session_id", "")
+                e["inicio"] = ahora()
+                e["plan"], e["archivos"], e["eventos"] = [], [], []
+                e["consultas"] = [c for c in e["consultas"] if not c.get("respuesta")]
+                e["agentes"] = []
+                e["solicitud"] = ""
+                e["contexto"] = 0
+            e["estado"] = "en pausa"
+            evento(e, "sesión iniciada" if payload.get("source") != "resume" else "sesión retomada")
+        elif ev == "UserPromptSubmit":
+            e["estado"] = "trabajando"
+            e["solicitud"] = corto(payload.get("prompt"), 160)
+            evento(e, "nueva solicitud del usuario")
+        elif ev == "Stop":
+            e["contexto"] = contexto_actual(payload.get("transcript_path")) or e.get("contexto", 0)
+            if e["estado"] != "esperando tu respuesta":
+                e["estado"] = "turno terminado"
+        elif ev == "SubagentStop":
+            tipo = payload.get("agent_type") or payload.get("subagent_type")
+            vivos = [a for a in e["agentes"] if a["estado"] == "en_curso"]
+            elegido = next((a for a in vivos if a["tipo"] == tipo), vivos[0] if vivos else None)
+            if elegido:
+                elegido["estado"], elegido["fin"] = "hecho", ahora()
+                turnos, tokens = costo_agente(payload.get("agent_transcript_path"))
+                if turnos:
+                    cuanto = f"{tokens / 1e6:.1f}M" if tokens >= 1e6 else f"{tokens / 1e3:.0f}k"
+                    elegido["costo"] = f"{turnos} turnos · {cuanto}"
+                    if turnos > MAX_TURNOS_AGENTE or tokens > MAX_TOKENS_AGENTE:
+                        elegido["costo"] = "⚠ " + elegido["costo"] + " (tarea demasiado grande: partirla)"
+                evento(e, f"terminó {elegido['tipo']}: {elegido['desc']}")
+        elif ev == "PreToolUse":
+            e["estado"] = "trabajando"
+            if nombre in ("Agent", "Task"):
+                e["agentes"].append({
+                    "tipo": entrada.get("subagent_type") or "general",
+                    "desc": corto(entrada.get("description") or entrada.get("prompt"), 70),
+                    "estado": "en_curso", "inicio": ahora(),
+                })
+                del e["agentes"][:-MAX_AGENTES]
+                evento(e, f"delegado a {e['agentes'][-1]['tipo']}: {e['agentes'][-1]['desc']}")
+            elif nombre == "AskUserQuestion":
+                for q in entrada.get("questions") or []:
+                    e["consultas"].append({"ts": ahora(), "pregunta": corto(q.get("question"), 160),
+                                           "respuesta": ""})
+                del e["consultas"][:-MAX_CONSULTAS]
+                e["estado"] = "esperando tu respuesta"
+        elif ev == "PostToolUse":
+            if nombre == "AskUserQuestion":
+                r = texto_respuesta(respuesta)
+                for c in e["consultas"]:
+                    if not c.get("respuesta"):
+                        c["respuesta"] = r
+                e["estado"] = "trabajando"
+                evento(e, "consulta respondida")
+            elif nombre == "Skill":
+                evento(e, f"skill {entrada.get('skill', '?')}")
+            elif nombre in ("Write", "Edit", "NotebookEdit"):
+                ruta = entrada.get("file_path") or entrada.get("notebook_path") or ""
+                try:
+                    ruta = str(Path(ruta).resolve().relative_to(raiz(payload).resolve()))
+                except ValueError:
+                    pass
+                if ruta and not ruta.endswith(("TABLERO.md", ".tablero.json")):
+                    if ruta in e["archivos"]:
+                        e["archivos"].remove(ruta)
+                    e["archivos"].append(ruta)
+                    del e["archivos"][:-MAX_ARCHIVOS]
+            elif nombre in ("TodoWrite", "TaskCreate", "TaskUpdate") or nombre.endswith("update_plan"):
+                aplicar_plan(e, nombre, entrada, respuesta)
+
+    mutar(fn, payload)
+
+
+# ---------- CLI ----------
+
+
+def cmd_ver(seguir):
+    _, _, f_md = rutas()
+    while True:
+        texto = f_md.read_text(encoding="utf-8") if f_md.exists() else "Tablero vacío: aún no hay actividad.\n"
+        if seguir:
+            sys.stdout.write("\033[2J\033[H")
+        sys.stdout.write(texto)
+        sys.stdout.flush()
+        if not seguir:
+            return
+        time.sleep(2)
+
+
+def cmd_datos():
+    _, f_estado, _ = rutas()
+    try:
+        e = json.loads(f_estado.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        print("{}")
+        return
+    e.pop("resumen", None)
+    e.pop("seq", None)
+    e.pop("_hook", None)
+    e.pop("sesion", None)
+    print(json.dumps(e, ensure_ascii=False, separators=(",", ":")))
+
+
+def self_test() -> int:
+    import io
+    import tempfile
+
+    viejo_dir = os.environ.get("CLAUDE_PROJECT_DIR")
+    viejo_stdin = sys.stdin
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["CLAUDE_PROJECT_DIR"] = d
+        try:
+            consultas = [{"question": "¿Dominio código o creativo?"}]
+            procesar_hook({"hook_event_name": "UserPromptSubmit", "prompt": "especifica un sistema de gastos", "cwd": d})
+            procesar_hook({"hook_event_name": "PreToolUse", "tool_name": "Task",
+                           "tool_input": {"subagent_type": "general-purpose", "description": "explora el repo"}, "cwd": d})
+            # El mismo evento dos veces (hooks del proyecto + repetidos) se cuenta una sola vez.
+            for _ in range(2):
+                procesar_hook({"hook_event_name": "PreToolUse", "tool_name": "AskUserQuestion",
+                               "tool_input": {"questions": consultas}, "cwd": d})
+            _, f_estado, f_md = rutas()
+            e = json.loads(f_estado.read_text(encoding="utf-8"))
+            assert e["estado"] == "esperando tu respuesta", e
+            assert e["agentes"][0]["tipo"] == "general-purpose", e
+            assert len(e["consultas"]) == 1 and "gastos" in e["solicitud"], e
+            procesar_hook({"hook_event_name": "PostToolUse", "tool_name": "AskUserQuestion",
+                           "tool_input": {}, "tool_response": {"answers": {"Dominio": "Código"}}, "cwd": d})
+            e = json.loads(f_estado.read_text(encoding="utf-8"))
+            assert e["consultas"][0]["respuesta"] == "Código", e
+            sub = Path(d) / "sub.jsonl"
+            sub.write_text(json.dumps({"type": "assistant", "message": {
+                "id": "m1", "usage": {"input_tokens": 100, "cache_read_input_tokens": 900, "output_tokens": 10}}}), encoding="utf-8")
+            procesar_hook({"hook_event_name": "SubagentStop", "agent_type": "general-purpose",
+                           "agent_transcript_path": str(sub), "cwd": d})
+            e = json.loads(f_estado.read_text(encoding="utf-8"))
+            assert e["agentes"][0]["estado"] == "hecho" and "1 turnos" in e["agentes"][0]["costo"], e
+            for argv in (["tablero.py", "nota", "recordar X"], ["tablero.py", "pendiente", "cerrar rama"],
+                         ["tablero.py", "hecho", "1"], ["tablero.py", "fase", "entrevista"],
+                         ["tablero.py", "resumen", "avance: dominio elegido"]):
+                assert main(argv) == 0, argv
+            md = f_md.read_text(encoding="utf-8")
+            for esperado in ("# Tablero —", "recordar X", "entrevista", "avance: dominio elegido"):
+                assert esperado in md, (esperado, md[:400])
+            assert main(["tablero.py", "limpiar"]) == 0
+            sys.stdin = io.StringIO("esto no es json")  # un hook malformado nunca rompe la sesión
+            assert main(["tablero.py", "hook"]) == 0
+        finally:
+            sys.stdin = viejo_stdin
+            if viejo_dir is None:
+                os.environ.pop("CLAUDE_PROJECT_DIR", None)
+            else:
+                os.environ["CLAUDE_PROJECT_DIR"] = viejo_dir
+    print("✓ self-test OK")
+    return 0
+
+
+def main(argv):
+    if "--self-test" in argv:
+        return self_test()
+    if len(argv) < 2:
+        print(__doc__)
+        return 0
+    cmd, args = argv[1], argv[2:]
+    if cmd == "hook":
+        try:
+            procesar_hook(json.load(sys.stdin))
+        except Exception:  # un fallo del tablero nunca debe frenar la sesión
+            pass
+        return 0
+    if cmd == "ver":
+        try:
+            cmd_ver("--seguir" in args)
+        except KeyboardInterrupt:
+            pass
+        return 0
+    if cmd == "datos":
+        cmd_datos()
+        return 0
+    texto = " ".join(args).strip()
+    if cmd in ("nota", "pendiente", "fase", "resumen", "hecho") and not texto:
+        print(f"Falta el argumento de '{cmd}'.", file=sys.stderr)
+        return 2
+    if cmd == "nota":
+        def fn(e):
+            e["notas"].append({"ts": ahora(), "texto": corto(texto, 300)})
+            del e["notas"][:-MAX_NOTAS]
+        mutar(fn)
+        print("nota guardada")
+    elif cmd == "pendiente":
+        def fn(e):
+            e["seq"] += 1
+            e["pendientes"].append({"n": e["seq"], "texto": corto(texto, 300), "hecho": False, "ts": ahora()})
+            return e["seq"]
+        print(f"pendiente P{mutar(fn)} guardado")
+    elif cmd == "hecho":
+        try:
+            n = int(texto.lstrip("Pp"))
+        except ValueError:
+            print("Indica el número del pendiente, p. ej. `hecho 3`.", file=sys.stderr)
+            return 2
+
+        def fn(e):
+            for p in e["pendientes"]:
+                if p["n"] == n:
+                    p["hecho"] = True
+                    return True
+            return False
+        if not mutar(fn):
+            print(f"No existe el pendiente P{n}.", file=sys.stderr)
+            return 1
+        print(f"P{n} resuelto")
+    elif cmd == "fase":
+        def fn(e):
+            e["fase"] = corto(texto, 120)
+            evento(e, f"fase: {e['fase']}")
+        mutar(fn)
+        print("fase actualizada")
+    elif cmd == "resumen":
+        mutar(lambda e: e.update(resumen={"ts": ahora(), "texto": texto[:1200]}))
+        print("resumen guardado")
+    elif cmd == "limpiar":
+        def fn(e):
+            e["pendientes"] = [p for p in e["pendientes"] if not p["hecho"]]
+            e["consultas"] = [c for c in e["consultas"] if not c.get("respuesta")]
+            e["agentes"] = [a for a in e["agentes"] if a["estado"] == "en_curso"]
+            e["plan"] = [p for p in e["plan"] if p["estado"] != "hecho"]
+            e["eventos"], e["archivos"], e["resumen"] = [], [], None
+        mutar(fn)
+        print("tablero limpiado")
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -47,7 +47,7 @@ cp "$SRC/RENDIMIENTO.md" "$REF/"
 # Gates deterministas (0 tokens): G1, tablero vivo, medición de sesiones y ciclo destino
 # (tareas/plan/riesgo/G7), con self-test verificable. El conf de rutas sensibles es editable.
 mkdir -p "$REF/scripts"
-for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py; do
+for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py capacidad.py; do
   cp "$REPO_DIR/scripts/$s" "$REF/scripts/$s"
 done
 cp "$REPO_DIR/scripts/rutas-sensibles.conf" "$REF/scripts/rutas-sensibles.conf"
@@ -129,8 +129,13 @@ mkdir -p "$TARGET/.claude/skills"
 for d in "$SRC"/skills/*/; do
   name="$(basename "$d")"
   mkdir -p "$TARGET/.claude/skills/$name"
-  # Reapunta ../../ (raíz de specfounder-v2) a ../../specfounder/ (desde .claude/skills/<skill>/)
-  sed 's|\.\./\.\./|../../specfounder/|g' "$d/SKILL.md" > "$TARGET/.claude/skills/$name/SKILL.md"
+  # Reapunta los ../ y ../../ a piezas del kit (persistence, domains, methodologies, agents,
+  # RENDIMIENTO.md) a la copia en .claude/specfounder/ (desde .claude/skills/<skill>/).
+  # Los ../ a otra skill hermana no se tocan (las skills viajan juntas). El 1er regla va ANTES:
+  # resuelve ../../pieza; la 2ª los ../ simples, sin tocar el resultado de la 1ª.
+  sed -E -e 's,\.\./\.\./(persistence|domains|methodologies|agents|RENDIMIENTO\.md),../../specfounder/\1,g' \
+         -e 's,\.\./(persistence|domains|methodologies|agents|RENDIMIENTO\.md),../../specfounder/\1,g' \
+         "$d/SKILL.md" > "$TARGET/.claude/skills/$name/SKILL.md"
 done
 echo "  ✓ Skills sf-* → .claude/skills/"
 

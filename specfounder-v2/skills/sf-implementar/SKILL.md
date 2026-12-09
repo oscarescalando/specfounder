@@ -9,11 +9,12 @@ El hilo principal **no implementa**: arma paquetes pequeños, delega en el sub-a
 
 ## Pasos (en orden)
 1. **Gate G7 (solo la primera vuelta de la sesión):** `python3 .claude/specfounder/scripts/validar_preparacion.py`. FAIL → paras y lo dices: el spec o el TASKS tienen trazabilidad rota (arreglar con sf-plan / re-spec), no se implementa encima.
-2. **Paquete:** `python3 .claude/specfounder/scripts/tareas.py siguiente` (o `siguiente TG-n` si la persona pide una concreta). Devuelve fase + tarea + `cubre` + `prueba`.
-3. **Delegación acotada:** lanza el sub-agente `sf-implementador` con: el paquete, el fragmento del SPEC que cubre (solo la sección alcanzada por `cubre`), los ADRs que restringen y 2-3 rutas de arranque. Nada más.
-4. **Verificación:** al volver el informe, comprueba la prueba declarada (corre el test/comando o evalúa el criterio SC). Si falla y la causa no es obvia → sub-agente `sf-depurador` (diagnostica, no edita) y aplica el fix propuesto en el hilo.
-5. **Cierre de tarea:** `tareas.py hecha TG-n` + commit de la tarea (Conventional Commits, sin atribución de IA — la barrera del instalador lo guarda).
-6. Repite desde el paso 2. Si la tarea marcada completa la fase → corte por fase (`sf-checkpoint` + journal CORTE).
+2. **Capacidad (solo la primera vuelta, si no existe `CAPACIDAD.md`):** `sf-capacidad` — sin saber cómo se verifica aquí, no se delega nada.
+3. **Paquete:** `python3 .claude/specfounder/scripts/tareas.py siguiente` (o `siguiente TG-n` si la persona pide una concreta). Devuelve fase + tarea + `cubre` + `prueba`.
+4. **Delegación acotada:** lanza el sub-agente `sf-implementador` con: el paquete, el fragmento del SPEC que cubre (solo la sección alcanzada por `cubre`), los ADRs que restringen y 2-3 rutas de arranque. Nada más.
+5. **Verificación:** al volver el informe, comprueba la prueba declarada (corre el test/comando de CAPACIDAD.md o evalúa el criterio SC). Si falla y la causa no es obvia → sub-agente `sf-depurador` (diagnostica, no edita) y aplica el fix propuesto en el hilo.
+6. **Cierre de tarea:** `tareas.py hecha TG-n` + commit de la tarea (Conventional Commits, sin atribución de IA — la barrera del instalador lo guarda).
+7. Repite desde el paso 3. Si la tarea marcada completa la fase → corte por fase (`sf-checkpoint` + journal CORTE).
 
 ## Salida
 Por vuelta, una línea para la persona: `TG-n hecha — <qué cambió> — <cómo se verificó>`. El detalle vive en el informe del sub-agente y en el commit.

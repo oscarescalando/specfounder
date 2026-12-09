@@ -1,0 +1,8 @@
+{
+  "name": "specfounder",
+  "description": "SpecFounder v2 — fundación del spec (SDD) con memoria persistente + ciclo completo de implementación.",
+  "version": "2.5.0",
+  "author": {
+    "name": "Ing. Oscar Lobo"
+  }
+}

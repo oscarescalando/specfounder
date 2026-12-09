@@ -15,13 +15,14 @@
 <!-- generado:inicio -->
 
 > Generado por `scripts/generar_referencia.py`. No se edita a mano: cambia un skill, un agente o un script y vuelve a generarlo.
-> Inventario: **22 skills · 14 agentes · 3 comandos × 4 herramientas · 6 dominios · 4 metodologías**.
+> Inventario: **23 skills · 14 agentes · 3 comandos × 4 herramientas · 6 dominios · 4 metodologías**.
 
 ## Skills (`specfounder-v2/skills/`)
 
 | Skill | Qué hace y cuándo | Líneas | Referencias |
 |---|---|:-:|---|
 | `sf-brief` | Intake de material aportado en proyectos nuevos (modo nuevo-con-material). Normaliza lo que el usuario ya escribió (APIs, flujos, lógica) en SYSTEM-MAP.md, deriva la Visión y siembra la sesión para que la entrevista solo cubra los huecos. Úsala cuando el usuario ya trae material escrito. | 50 | — |
+| `sf-capacidad` | Inventaría la capacidad de verificación del proyecto destino — tests, typecheck, lint, CI — con capacidad.py y fija con qué comando se verificará cada tarea. Úsala al empezar a implementar o cuando cambia el stack; sin capacidad declarada, sf-implementar no sabe cuándo una tarea está hecha. | 21 | — |
 | `sf-checkpoint` | Persiste el estado de la sesión SpecFounder tras cada respuesta. Úsala SIEMPRE antes de formular la siguiente pregunta, para que la sesión sobreviva a caídas. Append al journal + reescritura del session.md mínimo. | 27 | — |
 | `sf-crear-regla` | Destila una convención aprendida en UNA regla del proyecto destino y la instala donde cada IDE la lee (CLAUDE.md/AGENTS.md, .cursor/rules, .cursorrules). Úsala cuando sf-retro o una revisión detecta un patrón que debe valer siempre, no solo esta vez. | 24 | — |
 | `sf-documentar` | Actualiza la documentación del proyecto destino tras una fase o un release — delega en el sub-agente sf-documentador (haiku, turnos acotados) para proponer parches mínimos. Úsala al cerrar fase o release, no por cada tarea. | 21 | — |
@@ -30,7 +31,7 @@
 | `sf-emit` | Emite los artefactos finales del spec en la metodología elegida (OpenSpec, GitHub Spec-Kit, SDD genérico o Biblia creativa) con el formato literal del destino, los valida y genera el handoff. Úsala al cierre, tras la pasada de sf-verify. | 28 | — |
 | `sf-explore` | Alias de compatibilidad: la exploración de proyectos existentes ahora la orquesta sf-map (inventario + exploradores paralelos + SYSTEM-MAP con evidencia). Úsala igual que antes en modo proyecto-existente; delega en sf-map. | 15 | — |
 | `sf-glossary-sync` | Reconcilia el glosario CONTEXT con el resto del spec. Úsala cuando un término aparezca con dos significados, o periódicamente para detectar términos del SPEC que no estén canonizados en CONTEXT. | 25 | — |
-| `sf-implementar` | Ejecuta TASKS.md tarea a tarea con delegación al sub-agente sf-implementador: gate G7 primero, paquete con tareas.py, verificación contra el SC y `hecha` + commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino. | 25 | — |
+| `sf-implementar` | Ejecuta TASKS.md tarea a tarea con delegación al sub-agente sf-implementador: gate G7 primero, paquete con tareas.py, verificación contra el SC y `hecha` + commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino. | 26 | — |
 | `sf-implementar-fase` | Implementa una fase completa de TASKS.md en lote — agrupa tareas independientes en implementadores paralelos, verifica cada una contra su SC, cierra con corte por fase y aprobación. Úsala para avanzar por fases enteras en lugar de tarea a tarea. | 23 | — |
 | `sf-map` | Mapea un sistema existente de forma agéntica antes de entrevistar. Inventaría el repo, lanza exploradores en paralelo por dimensión, sintetiza un SYSTEM-MAP.md con evidencia (archivo:línea) y prepara la confirmación por lotes. Úsala en modo existente o re-spec-parcial, antes de la entrevista. | 63 | — |
 | `sf-plan` | Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo. | 46 | — |
@@ -91,6 +92,18 @@ Los sombreros los ejecuta el hilo principal; los 3 batch se instalan como sub-ag
 
 ## Scripts (`scripts/`)
 
+### `scripts/capacidad.py`
+
+inventario de capacidad de verificación del proyecto destino (0 tokens).
+
+```
+capacidad.py inventario [RUTA]    lo que hay y el comando de verificación de cada cosa
+capacidad.py verificar [RUTA]     SOLO el comando único sugerido para "todo verde" (o nada)
+capacidad.py guardar [RUTA]       escribe el inventario en .specfounder/CAPACIDAD.md
+capacidad.py --json [RUTA]
+capacidad.py --self-test
+```
+
 ### `scripts/clasificar_riesgo.py`
 
 nivel de riesgo de un diff para decidir la revisión, sin modelo.
@@ -101,6 +114,16 @@ clasificar_riesgo.py --json [...]  mismo análisis, salida JSON
 clasificar_riesgo.py --self-test
 ```
 
+### `scripts/construir_plugin.py`
+
+genera el plugin de Claude Code desde las fuentes canónicas del kit.
+
+```
+construir_plugin.py            (re)genera plugin/ desde las fuentes
+construir_plugin.py --comprobar  regenera en temporal y compara: exit 1 si hay drift
+construir_plugin.py --self-test
+```
+
 ### `scripts/generar_referencia.py`
 
 escribe el catálogo de specfounder-v2/REFERENCIA.md a partir del propio kit, sin modelo.
@@ -109,6 +132,16 @@ escribe el catálogo de specfounder-v2/REFERENCIA.md a partir del propio kit, si
 generar_referencia.py              reescribe el bloque generado de specfounder-v2/REFERENCIA.md
 generar_referencia.py --comprobar  exit 1 si el bloque no está al día
 generar_referencia.py --self-test
+```
+
+### `scripts/instalar.py`
+
+instalador genérico de SpecFounder para hosts que NO son Claude Code, fail-closed.
+
+```
+instalar.py <ide> <proyecto> [--siempre]     ide: opencode | codex | cursor | antigravity
+instalar.py <ide> --comprobar <proyecto>     ¿lo instalado sigue al día con el monolito canónico?
+instalar.py --self-test
 ```
 
 ### `scripts/medir_sesiones.py`
@@ -131,6 +164,19 @@ plan.py siguiente [RUTA]    el paso que toca: primer `- [ ]` de la primera fase 
 plan.py estado [RUTA]       avance por fase (hechos/total)
 plan.py validar [RUTA]      forma del plan: ≥ 1 fase, ≥ 1 paso, sin fase vacía
 plan.py --self-test
+```
+
+### `scripts/superficies.py`
+
+SurfaceSpec: qué soporta cada IDE y qué degrada SpecFounder en él (0 tokens).
+
+```
+superficies.py mostrar [IDE]    la tabla completa, o el detalle de un IDE
+superficies.py capaz IDE CAP    ¿soporta IDE esa capacidad? (exit 0 sí · 1 no · 2 desconocido)
+superficies.py degradar IDE     qué pierde ese IDE y qué hace SpecFounder en su lugar
+superficies.py tabla            la tabla en markdown (para SUPERFICIES.md, entre marcadores)
+superficies.py --json
+superficies.py --self-test
 ```
 
 ### `scripts/tablero.py`
