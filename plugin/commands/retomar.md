@@ -3,9 +3,11 @@ description: Retoma una sesión de SpecFounder v2 interrumpida, sin repetir preg
 ---
 Actúa como CARGADOR de SpecFounder v2 en modo RETOMAR. Conviértete en ese agente:
 
-1. LEE specfounder-v2/core/coordinator.md y adopta ÍNTEGRAMENTE su rol (tú conduces la
-   sesión en este hilo; sub-agentes solo para trabajo no interactivo). Si no puedes leerlo,
-   usa specfounder-v2/monolith/specfounder-v2.monolith.md.
+1. LEE el coordinator de SpecFounder y adopta ÍNTEGRAMENTE su rol (tú conduces la
+   sesión en este hilo; sub-agentes solo para trabajo no interactivo). La ruta depende de la
+   instalación: como plugin de Claude Code es `../specfounder/core/coordinator.md` (relativa a
+   este comando); con el instalador/carpeta es `specfounder-v2/core/coordinator.md` del proyecto.
+   Si no puedes leerlo, usa el monolito en la misma ubicación (`specfounder-v2.monolith.md`).
 2. Lee `.specfounder/session.md` y `.specfounder/journal.md`:
    - Si EXISTEN → ejecuta el protocolo RESUME: muestra el "Resumen de retomada" (progreso por
      sección, glosario/canon, última decisión del journal y ramas abiertas) y continúa EXACTO

@@ -5,6 +5,11 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## v2.5.3 (2026-12-11)
+
+### 🐛 Correcciones
+- **Comandos `/iniciar`, `/retomar` y `/ayuda` con rutas de la instalación antigua:** apuntaban a `specfounder-v2/…` y `AYUDA.md` del proyecto, que no existen en la instalación por plugin (el contenido vive dentro del paquete). Ahora resuelven primero el paquete del plugin (`../specfounder/core/coordinator.md`, `../specfounder/domains/`, `../AYUDA.md`) y conservan el fallback a la carpeta del instalador (`specfounder-v2/…`, `AYUDA.md` del proyecto). El plugin empaqueta `AYUDA.md` (`construir_plugin.py` genera la copia; el self-test la exige).
+
 ## v2.5.2 (2026-12-11)
 
 ### 🐛 Correcciones
