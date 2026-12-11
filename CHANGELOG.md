@@ -5,6 +5,11 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## v2.5.2 (2026-12-11)
+
+### 🐛 Correcciones
+- **Umbral de corte por fase desacoplado del "límite del modelo":** la regla de corte (`<corte_por_fase>` en coordinator y monolito, `STATE-SCHEMA.md`, skill `sf-tablero`) ya no presenta ~150k tokens como el límite del modelo — ahora apunta al umbral de corte del entorno, que el tablero marca con ⚠. `tablero.py` lo hace configurable con `SPECFOUNDER_UMBRAL_CONTEXTO` (por defecto 150k, el de modelos de contexto 200k; súbelo en hosts de 1M).
+
 ## v2.5.1 (2026-12-09)
 
 ### 🐛 Correcciones

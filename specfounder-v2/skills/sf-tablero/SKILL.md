@@ -16,7 +16,7 @@ El tablero (`TABLERO.md` + `.tablero.json` en `.specfounder/`) lo actualizan los
 - **Fase:** al cambiar de fase, `tablero.py fase "entrevista — S2"` (y en el corte por fase, `fase "cerrada — retomar con S3.R1"`).
 - **Notas y pendientes** que los hooks no ven: `tablero.py nota "..."`, `tablero.py pendiente "..."`, `tablero.py hecho N`.
 - **Al volver el usuario tras una pausa:** lanza el sub-agente `sf-cronista` para que redacte el resumen (≤ 6 líneas, leyendo solo el tablero).
-- **Contexto alto (el tablero muestra ⚠ >150k):** ejecuta el corte por fase — no lo negocies.
+- **Contexto alto (el tablero muestra ⚠, umbral del corte por fase superado):** ejecuta el corte por fase — no lo negocies. El umbral por defecto es 150k tokens; ajústalo con `SPECFOUNDER_UMBRAL_CONTEXTO`.
 - Si un hook falla o el tablero no existe, continúa normal: un fallo del tablero nunca frena la sesión.
 
 ## Paradas
