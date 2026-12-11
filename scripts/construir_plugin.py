@@ -111,6 +111,10 @@ def construir(destino: Path) -> list[str]:
     shutil.copy(kit / "RENDIMIENTO.md", destino / "specfounder" / "RENDIMIENTO.md")
     escritos.append("specfounder/")
 
+    # 4c. Guía de usuario: la /ayuda la lee relativa al paquete (../AYUDA.md)
+    shutil.copy(RAIZ / "AYUDA.md", destino / "AYUDA.md")
+    escritos.append("AYUDA.md")
+
     # 5. Hooks del tablero + scripts de gates (los comandos usan ${CLAUDE_PLUGIN_ROOT})
     raiz_plugin = "${CLAUDE_PLUGIN_ROOT}"
     hook_cmd = f'python3 "{raiz_plugin}/scripts/tablero.py" hook'
@@ -179,6 +183,7 @@ def self_test() -> int:
         assert set(hooks["hooks"]) == set(EVENTOS_TABLERO)
         assert "${CLAUDE_PLUGIN_ROOT}" in hooks["hooks"]["Stop"][0]["hooks"][0]["command"]
         assert (destino / "scripts" / "tareas.py").is_file()
+        assert (destino / "AYUDA.md").is_file()
         # determinismo: dos construcciones son idénticas
         with tempfile.TemporaryDirectory() as d2:
             otro = Path(d2) / "plugin"

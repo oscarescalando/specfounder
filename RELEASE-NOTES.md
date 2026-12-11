@@ -1,8 +1,7 @@
-# Notas de versión — v2.5.2 (2026-12-11)
+# Notas de versión — v2.5.3 (2026-12-11)
 
 ## 📢 Novedades
-- **Umbral de corte por fase desacoplado del modelo:** la regla de corte ya no dice "el límite del modelo (~150k tokens)" — ahora apunta al umbral de corte del entorno (el ⚠ del tablero lo marca). `tablero.py` acepta `SPECFOUNDER_UMBRAL_CONTEXTO` para ajustarlo; el defecto sigue siendo 150k tokens (modelos de contexto 200k).
-- **En hosts de 1M de contexto** (Claude Fable 5.2, Opus 5.5, Sonnet 5.5), exporta `SPECFOUNDER_UMBRAL_CONTEXTO` con el valor que prefieras para que el corte por fase no dispare antes de tiempo.
+- **Comandos `/iniciar`, `/retomar` y `/ayuda` arreglados para la instalación por plugin:** apuntaban a `specfounder-v2/…` y `AYUDA.md` del proyecto (instalación antigua por carpeta), que no existen en el paquete del plugin. Ahora leen primero del paquete (`../specfounder/…`, `../AYUDA.md`) y mantienen el fallback a la carpeta del instalador. El plugin empaqueta `AYUDA.md`.
 
 ## 🆙 Cómo actualizar
 - `git pull` y revisa los cambios en [CHANGELOG.md](CHANGELOG.md).

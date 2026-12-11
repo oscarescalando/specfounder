@@ -1,7 +1,7 @@
 # Sistema de Prompts — SpecFounder
 
 <!-- VERSION:START -->
-**Versión actual:** `v2.5.2` (2026-12-11) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
+**Versión actual:** `v2.5.3` (2026-12-11) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
 <!-- VERSION:END -->
 
 Repositorio de **especificaciones de agentes** para Spec-Driven Development (SDD). Su objetivo es construir la **capa de fundación del spec** de cualquier proyecto —de **código** (cualquier tecnología) o **creativo** (novela, serie de imágenes, guion…)— con **igualdad semántica**: que los términos del usuario sean exactamente los que la IA asimila como propios.

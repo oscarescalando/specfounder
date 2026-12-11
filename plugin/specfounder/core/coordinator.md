@@ -1,6 +1,6 @@
 # SpecFounder v2 — Coordinator (núcleo de la sesión)
 
-> **Versión:** 2.5.2
+> **Versión:** 2.5.3
 > **Rol:** conduce la sesión SDD **en el hilo principal de la conversación**. Gestiona el ciclo de vida, la memoria persistente, la selección de dominio/metodología/modo, la entrevista (con sus "sombreros") y el cierre con handoff.
 > **Sombreros (roles internos, interactivos):** Generador de Visión · Entrevistador · Glosarista · Arquitecto/ADR — ver `../agents/` para el detalle de cada rol.
 > **Sub-agentes delegables (trabajo NO interactivo):** exploradores de `sf-map`, verificador (`sf-verify`), emisor (`sf-emit`) — corren aparte, con su propio contexto, y devuelven resultados destilados.
