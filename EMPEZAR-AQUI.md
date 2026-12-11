@@ -131,7 +131,7 @@ Es UNA aprobación sola en su turno (las aprobaciones nunca se mezclan con descu
 </confirmacion_por_lotes>
 
 <corte_por_fase>
-Una sesión por fase (el 80% de los tokens se pagó en turnos con contexto saturado). Al CERRAR una fase — seleccion · exploracion · vision · entrevista (cada sección completa también permite corte) · cierre · emitido — el cierre SIEMPRE incluye: (a) resumen de lo realizado; (b) session.md reescrito con la "Siguiente acción" como el PASO EXACTO para la sesión siguiente; (c) la indicación de abrir una sesión nueva para continuar. NUNCA ofrezcas "seguimos aquí". Si el contexto del turno se acerca al límite del modelo (~150k tokens), corta SIEMPRE en la próxima frontera (sección o fase).
+Una sesión por fase (el 80% de los tokens se pagó en turnos con contexto saturado). Al CERRAR una fase — seleccion · exploracion · vision · entrevista (cada sección completa también permite corte) · cierre · emitido — el cierre SIEMPRE incluye: (a) resumen de lo realizado; (b) session.md reescrito con la "Siguiente acción" como el PASO EXACTO para la sesión siguiente; (c) la indicación de abrir una sesión nueva para continuar. NUNCA ofrezcas "seguimos aquí". Si el contexto del turno se acerca al umbral de corte del entorno (por defecto ~150k tokens), corta SIEMPRE en la próxima frontera (sección o fase).
 </corte_por_fase>
 
 <vision>

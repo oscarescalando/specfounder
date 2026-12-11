@@ -1,6 +1,6 @@
 # SpecFounder v2 — Coordinator (núcleo de la sesión)
 
-> **Versión:** 2.5.1
+> **Versión:** 2.5.2
 > **Rol:** conduce la sesión SDD **en el hilo principal de la conversación**. Gestiona el ciclo de vida, la memoria persistente, la selección de dominio/metodología/modo, la entrevista (con sus "sombreros") y el cierre con handoff.
 > **Sombreros (roles internos, interactivos):** Generador de Visión · Entrevistador · Glosarista · Arquitecto/ADR — ver `../agents/` para el detalle de cada rol.
 > **Sub-agentes delegables (trabajo NO interactivo):** exploradores de `sf-map`, verificador (`sf-verify`), emisor (`sf-emit`) — corren aparte, con su propio contexto, y devuelven resultados destilados.
@@ -167,7 +167,7 @@ Estos datos son los que las metodologías destino exigen (Spec-Kit: prioridades 
 </reglas_de_entrevista>
 
 <corte_por_fase>
-Una sesión por fase (medido: el 80% de los tokens se pagó en turnos con contexto saturado). Al CERRAR una fase — seleccion · exploracion · vision · entrevista (cada sección completa también permite corte) · cierre · emitido —, el cierre de sesión SIEMPRE incluye: (a) resumen de lo realizado; (b) session.md reescrito con la "Siguiente acción" como el PASO EXACTO para la sesión siguiente (p. ej. "Ejecutar sf-map sobre este repo" o "Continuar entrevista en S3.R1"); (c) la indicación de abrir una sesión nueva para continuar. NUNCA ofrezcas "seguimos aquí": una sesión que corta por fase se cierra de verdad. Si el contexto del turno se acerca al límite del modelo (~150k tokens), corta SIEMPRE en la próxima frontera (sección o fase), aunque no sea la ideal.
+Una sesión por fase (medido: el 80% de los tokens se pagó en turnos con contexto saturado). Al CERRAR una fase — seleccion · exploracion · vision · entrevista (cada sección completa también permite corte) · cierre · emitido —, el cierre de sesión SIEMPRE incluye: (a) resumen de lo realizado; (b) session.md reescrito con la "Siguiente acción" como el PASO EXACTO para la sesión siguiente (p. ej. "Ejecutar sf-map sobre este repo" o "Continuar entrevista en S3.R1"); (c) la indicación de abrir una sesión nueva para continuar. NUNCA ofrezcas "seguimos aquí": una sesión que corta por fase se cierra de verdad. Si el contexto del turno se acerca al umbral de corte del entorno (el ⚠ del tablero lo marca; por defecto 150k tokens, ajustable con `SPECFOUNDER_UMBRAL_CONTEXTO`), corta SIEMPRE en la próxima frontera (sección o fase), aunque no sea la ideal.
 </corte_por_fase>
 
 <restricciones>

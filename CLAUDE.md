@@ -8,10 +8,10 @@ Este repositorio es **SpecFounder**: un sistema de prompts/agentes para construi
 - `EMPEZAR-AQUI.md` contiene una **copia generada** de ese prompt: **no la edites a mano**. Edita el monolito y ejecuta `./scripts/build-empezar-aqui.sh`.
 - El comportamiento multi-agente vive en `specfounder-v2/core/coordinator.md` + `specfounder-v2/agents/`. Si cambias una regla de comportamiento, cámbiala en **coordinator + monolito** (y regenera EMPEZAR-AQUI); son paridad deliberada.
 
-## Arquitectura (v2.1)
+## Arquitectura
 
 - **Hilo principal** (coordinator/monolito): conduce la sesión con "sombreros" interactivos — Entrevistador, Generador de Visión, Glosarista, Arquitecto/ADR. Estos NO son sub-agentes (un sub-agente no puede conversar con el usuario).
-- **Sub-agentes batch**: `explorer` (×N en paralelo, orquestados por la skill `sf-map`), `verifier` (`sf-verify`), `emitter` (`sf-emit`).
+- **Sub-agentes batch** (definiciones en `specfounder-v2/agents/` y `plugin/agents/`): `explorer` (×N en paralelo, orquestados por la skill `sf-map`), `verifier` (`sf-verify`), `emitter` (`sf-emit`) y, desde v2.4, los del ciclo destino: `implementador`, `depurador`, `evaluador-calidad`, `refutador`, `revisor-seguridad`, `documentador`, `cronista`.
 - **Memoria persistente** (`specfounder-v2/persistence/STATE-SCHEMA.md`): `session.md` = cursor mínimo que se reescribe entero; `journal.md` = histórico solo-append; `SYSTEM-MAP.md` = mapa brownfield con evidencia `archivo:línea`.
 
 ## Convenciones
@@ -19,7 +19,7 @@ Este repositorio es **SpecFounder**: un sistema de prompts/agentes para construi
 - Todo el contenido en **español**.
 - Commits en formato [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…) — el changelog se agrupa por tipo.
 - Versionado SemVer; la versión vigente se marca en README (bloque `VERSION:START/END`), CHANGELOG.md y RELEASE-NOTES.md.
-- Los comandos de `specfounder-v2/comandos/*.md` para Claude Code/OpenCode llevan **frontmatter como lo primero del archivo** (los comentarios HTML van después del frontmatter, nunca antes).
+- Los comandos de `specfounder-v2/comandos/*.md` (variantes por IDE: claude-code, opencode, codex, cursor) llevan **frontmatter como lo primero del archivo** (los comentarios HTML van después del frontmatter, nunca antes).
 - **Anatomía de skill** (`specfounder-v2/skills/ANATOMIA.md`): `name` = carpeta, descripción ≤ 300 caracteres con su trigger ("Úsala cuando…"), objetivo ≤ 80 líneas (tope duro 120), convenciones en `references/` enlazadas, lo determinista en `scripts/`. La aplica `validar_kit.py`.
 - **Catálogo autogenerado:** `specfounder-v2/REFERENCIA.md` se genera con `python3 scripts/generar_referencia.py` (bloque `<!-- generado:inicio/fin -->`; el índice manual no se toca). No lo edites a mano.
 

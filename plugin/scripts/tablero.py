@@ -33,7 +33,7 @@ MAX_ARCHIVOS = 8
 MAX_AGENTES = 12
 MAX_NOTAS = 30
 MAX_TURNOS_AGENTE, MAX_TOKENS_AGENTE = 60, 10_000_000
-UMBRAL_CONTEXTO = 150_000  # a partir de aquí conviene el corte por fase (<corte_por_fase> del coordinator)
+UMBRAL_CONTEXTO = int(os.environ.get("SPECFOUNDER_UMBRAL_CONTEXTO", "150000"))  # umbral del corte por fase (<corte_por_fase> del coordinator); por defecto el de modelos de contexto 200k, súbelo en hosts de 1M
 
 ESTADOS_PLAN = {
     "pending": "pendiente",

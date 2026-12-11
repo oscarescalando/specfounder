@@ -132,7 +132,7 @@ Al cerrar una fase (`seleccion` · `exploracion` · `vision` · `entrevista` —
 1. Checkpoint normal (journal con prefijo `CORTE`, drafts al día).
 2. `session.md` reescrito con la **"Siguiente acción" como el paso exacto de la sesión siguiente** (p. ej. "Ejecutar sf-map sobre este repo" o "Continuar entrevista en S3.R1") — el resume de la nueva sesión la lee y arranca sin re-preguntar.
 3. Resumen al usuario de lo realizado + indicación explícita de abrir sesión nueva para continuar. **Nunca** se ofrece "seguimos aquí": el 80% del costo de tokens se pagó históricamente en turnos con contexto saturado.
-4. Si el contexto del turno se acerca al límite del modelo (~150k tokens), corta SIEMPRE en la próxima frontera (sección o fase), aunque no sea la ideal.
+4. Si el contexto del turno se acerca al umbral de corte del entorno (el ⚠ del tablero lo marca; por defecto 150k tokens, ajustable con `SPECFOUNDER_UMBRAL_CONTEXTO`), corta SIEMPRE en la próxima frontera (sección o fase), aunque no sea la ideal.
 
 ### Excepción — chat puro (sin acceso a archivos)
 No hay archivos que escribir: reimprime el **cursor** (equivalente a `session.md`) como bloque de texto tras cada turno y pide al usuario que lo guarde. Cada ~5 turnos, reimprime también el journal acumulado. Avisa de esta limitación al inicio.
