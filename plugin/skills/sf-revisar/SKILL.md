@@ -8,7 +8,7 @@ description: Revisión por capas según el riesgo real del diff — clasifica co
 Revisar todo con todo es caro y no se sostiene. El nivel lo decide un script (0 tokens) sobre el diff; los sub-agentes de revisión solo entran cuando el nivel los llama.
 
 ## Pasos (en orden)
-1. **Clasifica:** `git diff` (o el rango de la fase/release) → `python3 .claude/specfounder/scripts/clasificar_riesgo.py`. El NIVEL manda:
+1. **Clasifica:** `git diff` (o el rango de la fase/release) → `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/clasificar_riesgo.py"`. El NIVEL manda:
    - **SIN_RIESGO** (docs/tests) → relees tú el diff de un vistazo en el hilo. Sin sub-agentes. Fin.
    - **MEDIO** → sub-agente `sf-evaluador-calidad` con el diff + los criterios SC que cubren las tareas cambiadas + convenciones del proyecto.
    - **ALTO** → `sf-evaluador-calidad` y `sf-revisor-seguridad` **en paralelo**; el informe de seguridad entra al hilo completo, nunca resumido por terceros.

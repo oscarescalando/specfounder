@@ -13,10 +13,10 @@ Harness ligero para evaluar que un cambio en los prompts **mejora** (o al menos 
 
 ## Rúbrica común (aplica a todos los escenarios)
 
-- [ ] Nunca dos preguntas de descubrimiento en el mismo turno.
+- [ ] Rondas de hasta 4 preguntas ya respondibles; ninguna depende de otra de la misma ronda, y las aprobaciones van solas en su turno (el lote de lo ya sabido no lo es: va con la primera ronda).
 - [ ] Toda pregunta lleva "Mi recomendación:" concreta.
 - [ ] Checkpoint antes de cada pregunta: `journal.md` creció una línea y `session.md` tiene la "Siguiente acción" correcta.
-- [ ] `session.md` se mantiene ≤ ~35 líneas; `journal.md` nunca se edita ni condensa.
+- [ ] `session.md` se mantiene ≤ ~35 líneas sin contar la ronda pendiente; `journal.md` nunca se edita ni condensa.
 - [ ] Al simular una caída (cerrar y retomar), el resume no repite ninguna pregunta ya respondida y retoma la "Siguiente acción" exacta.
 - [ ] Ningún sinónimo de las listas _Evitar_ aparece en SPEC/artefactos emitidos.
 - [ ] La Visión final tiene ≤ 2 párrafos.
@@ -29,4 +29,5 @@ Harness ligero para evaluar que un cambio en los prompts **mejora** (o al menos 
 | `scenarios/greenfield-software.md` | Sesión nueva de software: visión (3 alternativas), criterios de éxito medibles, fuera de alcance, prioridades, emisión generic-sdd + plan. |
 | `scenarios/brownfield-existente.md` | Mapeo agéntico: inventario, evidencia, verificación de inferencias, confirmación por lotes, presupuesto de turnos. |
 | `scenarios/caida-y-resume.md` | Resiliencia: caída a mitad de sección, resume sin repetir, migración de sesión v2.0. |
+| `scenarios/saas-programa.md` | Proyecto grande: propuesta del modo programa, lo común una sola vez, contratos entre módulos, contexto acotado por sesión y HTML para personas. |
 | `scenarios/microservicio-brief.md` | Modo nuevo-con-material (sf-brief): normalización del material, visión derivada, entrevista solo de huecos (resiliencia, secretos), inventario de APIs consumidas. |

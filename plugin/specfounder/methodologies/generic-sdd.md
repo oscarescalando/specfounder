@@ -26,7 +26,20 @@ proyecto/
     └── 0002-slug.md
 ```
 
+### Proyecto grande (modo programa)
+
+| Origen (`.specfounder/`) | Destino |
+|---|---|
+| `PROGRAMA.md` | `docs/spec/PROGRAMA.md` |
+| `CONTEXT.draft.md` · `adr/` | `CONTEXT.md` · `docs/adr/` (comunes a todos) |
+| `modulos/<id>/SPEC.draft.md` | `docs/spec/<id>/SPEC.md` |
+| `modulos/<id>/MODULO.md` | `docs/spec/<id>/CONTRATO.md` |
+
+Lo hace `programa.py emitir <id>`: lo común y ese módulo, sin las ayudas de las plantillas.
+
 ## Handoff
+
+En modo programa, donde dice SPEC.md pon `docs/spec/PROGRAMA.md` y `docs/spec/<id>/`.
 
 ```
 ### Handoff — SpecFounder v2 → SDD genérico

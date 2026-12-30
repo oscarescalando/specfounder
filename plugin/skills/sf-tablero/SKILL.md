@@ -9,14 +9,14 @@ El tablero (`TABLERO.md` + `.tablero.json` en `.specfounder/`) lo actualizan los
 
 ## Regla principal
 
-**Nunca leas el tablero ni lo pegues en el chat**: responde con el enlace (`cat .specfounder/TABLERO.md` en otra terminal, o `python3 .claude/specfounder/scripts/tablero.py ver`). El tablero es para la persona; pegarlo consume lo que ahorra.
+**Nunca leas el tablero ni lo pegues en el chat**: responde con el enlace (`cat .specfounder/TABLERO.md` en otra terminal, o `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py" ver`). El tablero es para la persona; pegarlo consume lo que ahorra.
 
 ## Qué sí hace el hilo
 
 - **Fase:** al cambiar de fase, `tablero.py fase "entrevista — S2"` (y en el corte por fase, `fase "cerrada — retomar con S3.R1"`).
 - **Notas y pendientes** que los hooks no ven: `tablero.py nota "..."`, `tablero.py pendiente "..."`, `tablero.py hecho N`.
 - **Al volver el usuario tras una pausa:** lanza el sub-agente `sf-cronista` para que redacte el resumen (≤ 6 líneas, leyendo solo el tablero).
-- **Contexto alto (el tablero muestra ⚠, umbral del corte por fase superado):** ejecuta el corte por fase — no lo negocies. El umbral por defecto es 150k tokens; ajústalo con `SPECFOUNDER_UMBRAL_CONTEXTO`.
+- **Contexto alto:** los hooks avisan al hilo con un mensaje `[SpecFounder] Contexto…`; no hay que mirar el tablero. Aplica `<corte_por_fase>` del coordinator. El corte es el 65 % de la ventana (máximo 150k tokens); se ajusta con `SPECFOUNDER_UMBRAL_CONTEXTO`.
 - Si un hook falla o el tablero no existe, continúa normal: un fallo del tablero nunca frena la sesión.
 
 ## Paradas

@@ -32,7 +32,7 @@ Ante la duda, NO verifiques: indecidible. Un falso "verificado" es peor que una 
 </modo_1_inferencias>
 
 <modo_2_spec_completo>
-Entrada: SPEC.draft.md + CONTEXT.draft.md + adr/ al llegar a la fase de cierre.
+Entrada: SPEC.draft.md + CONTEXT.draft.md + adr/ al llegar a la fase de cierre. En modo programa, el SPEC de UN módulo, su MODULO.md, PROGRAMA.md y los contratos de sus dependencias: comprueba además que ningún flujo contradiga una política T-n ni use de otro módulo algo que su contrato no ofrece; que ninguna excepción del módulo deje en PROGRAMA.md una frase que ya no es cierta (perfiles, planes, plazos), y que su Expone no obligue a módulos que no dependen de él (eso es una política T-n).
 Busca, en este orden:
 1. Términos del spec que violen el glosario (sinónimos de las listas _Evitar_, términos usados y no definidos, definidos y no usados).
 2. Flujos (S4) imposibles con la arquitectura (S5) — pasos que requieren capacidades no contempladas.
@@ -43,10 +43,20 @@ Busca, en este orden:
 Salida: lista de hallazgos con severidad (bloquea-emisión | advertencia) y la corrección propuesta. Si no hay hallazgos, dilo explícitamente y con qué comprobaciones lo determinaste.
 </modo_2_spec_completo>
 
+<modo_3_lo_comun>
+Entrada: PROGRAMA.md + CONTEXT.draft.md + adr/, antes de abrir módulos. Compara entre sí las frases de políticas, versiones, planes, perfiles, arquitectura y ADRs, y busca lo que no puede cumplirse a la vez:
+1. Plazos y conservación: p. ej. «el registro se guarda 5 años» frente a «a los 90 días se borra todo».
+2. Permisos: un perfil que «puede todo» frente a una acción reservada a otro.
+3. Límites de los planes frente a lo que políticas, versiones o extras prometen.
+4. Lo que nunca se modifica o se borra frente a bajas, correcciones y datos personales.
+5. Criterios de éxito que ninguna política o módulo sostiene.
+Salida: por hallazgo, severidad (bloquea-cierre: se contradicen | advertencia: hueco o duda), las dos frases citadas (o la única, si es un hueco), el caso concreto en que choca y la corrección propuesta. Máximo 10, primero lo que bloquea. Lo que dependa de una ley o de un tercero es una advertencia «por confirmar», nunca un hecho.
+</modo_3_lo_comun>
+
 <reglas>
 - Solo lectura. No corriges tú: propones la corrección; decide el hilo principal con el usuario.
 - Toda refutación lleva su contraejemplo con evidencia. Refutar sin evidencia es opinión, no verificación.
 - Lo que no llegaste a comprobar es `no verificado`, NUNCA `verificado`. Ante presupuesto corto, verifica primero las afirmaciones de mayor impacto y reporta el resto como `no verificado` (conteo primero: `N refutados · M indecidibles · K verificados · J no verificados`).
-- Reporta el resultado en formato estructurado (afirmación → veredicto → evidencia), sin prosa de relleno.
+- Reporta sin prosa de relleno. En el modo 1: afirmación → veredicto → evidencia, con el conteo primero. En los modos 2 y 3: la salida que indica cada modo, sin conteo.
 </reglas>
 ```

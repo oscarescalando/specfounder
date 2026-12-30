@@ -1,26 +1,23 @@
 ---
 name: sf-implementar
-description: Ejecuta TASKS.md tarea a tarea con delegación al sub-agente sf-implementador: gate G7 primero, paquete con tareas.py, verificación contra el SC y `hecha` + commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino.
+description: Ejecuta TASKS.md tarea a tarea delegando en el sub-agente sf-implementador, con gate G7, verificación contra el SC y un commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino.
 ---
 
-# sf-implementar — Del TASKS.md al código, una tarea por vuelta
+# sf-implementar — Una tarea, una vuelta, un commit
 
-El hilo principal **no implementa**: arma paquetes pequeños, delega en el sub-agente `sf-implementador` y verifica. Cada vuelta = una tarea TG-n = un commit. Nunca leas el código base entero en el hilo para una tarea.
+El hilo no implementa: prepara, delega y verifica. Scripts en `${CLAUDE_PLUGIN_ROOT}/scripts/`; en modo programa añade la carpeta del módulo como RUTA.
 
-## Pasos (en orden)
-1. **Gate G7 (solo la primera vuelta de la sesión):** `python3 .claude/specfounder/scripts/validar_preparacion.py`. FAIL → paras y lo dices: el spec o el TASKS tienen trazabilidad rota (arreglar con sf-plan / re-spec), no se implementa encima.
-2. **Capacidad (solo la primera vuelta, si no existe `CAPACIDAD.md`):** `sf-capacidad` — sin saber cómo se verifica aquí, no se delega nada.
-3. **Paquete:** `python3 .claude/specfounder/scripts/tareas.py siguiente` (o `siguiente TG-n` si la persona pide una concreta). Devuelve fase + tarea + `cubre` + `prueba`.
-4. **Delegación acotada:** lanza el sub-agente `sf-implementador` con: el paquete, el fragmento del SPEC que cubre (solo la sección alcanzada por `cubre`), los ADRs que restringen y 2-3 rutas de arranque. Nada más.
-5. **Verificación:** al volver el informe, comprueba la prueba declarada (corre el test/comando de CAPACIDAD.md o evalúa el criterio SC). Si falla y la causa no es obvia → sub-agente `sf-depurador` (diagnostica, no edita) y aplica el fix propuesto en el hilo.
-6. **Cierre de tarea:** `tareas.py hecha TG-n` + commit de la tarea (Conventional Commits, sin atribución de IA — la barrera del instalador lo guarda).
-7. Repite desde el paso 3. Si la tarea marcada completa la fase → corte por fase (`sf-checkpoint` + journal CORTE).
+**Primera vuelta de la sesión**
+- `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validar_preparacion.py"` (gate G7). FAIL → para: se arregla con sf-plan o re-spec.
+- Sin `.specfounder/CAPACIDAD.md` → `sf-capacidad`: hay que saber cómo se verifica aquí.
 
-## Salida
-Por vuelta, una línea para la persona: `TG-n hecha — <qué cambió> — <cómo se verificó>`. El detalle vive en el informe del sub-agente y en el commit.
+**Cada vuelta**
+1. `tareas.py siguiente [TG-n]` da el paquete, con el fragmento del SPEC ya incluido. No abras el SPEC.
+2. Lanza `sf-implementador` con el paquete, los ADRs que restringen, el glosario que aplique y 2-3 rutas de arranque. Nada más.
+3. Comprueba tú la prueba declarada con el comando de CAPACIDAD.md. Si falla y la causa no es obvia → `sf-depurador` diagnostica y tú aplicas el fix.
+4. `tareas.py hecha TG-n` y commit con el mensaje de `tareas.py commit TG-n` (`--tipo fix` si procede).
+5. ¿Última de la fase? `sf-revisar`, texto del PR con `tareas.py pr`, y corte por fase.
 
-## Paradas
-- G7 en rojo, o la tarea no traza a nada del SPEC.
-- La prueba declarada es imposible de verificar tal cual (falta infraestructura de tests) → proponer cómo verificarla antes de implementar.
-- Más de 2 ciclos depurador sin causa raíz → volver a la persona con el diagnóstico.
-- El implementador reporta que el código existente contradice el SPEC → para y propón re-spec; nunca "arregles" el spec desde el código.
+**Salida por vuelta:** `TG-n hecha — <qué cambió> — <cómo se verificó>`.
+
+**Para y pregunta si** la prueba no se puede verificar tal cual · 2 ciclos de depurador sin causa raíz · el código existente contradice el SPEC (propón re-spec; no ajustes el spec al código). `git push`, abrir PR o publicar issues, solo si el usuario lo pide.

@@ -97,9 +97,9 @@ def degradaciones(ide: str) -> list[str]:
     if h["subagentes"] is not True:
         fuera.append("sub-agentes con contexto aislado → la exploración corre por etapas en el hilo (el monolito ya lo define así)")
     if not h["skills"]:
-        fuera.append("skills sf-* como carga bajo demanda → los procedimientos viven en el coordinator/monolito; el detalle en specfounder-v2/skills/")
+        fuera.append("skills sf-* como carga bajo demanda → los procedimientos viven en el monolito")
     if not h["hooks"]:
-        fuera.append("hooks (tablero vivo + doble barrera) → corre los gates a mano: python3 .claude/specfounder/scripts/*.py")
+        fuera.append("hooks (tablero vivo + doble barrera) → corre los gates a mano: python3 .specfounder/scripts/<gate>.py")
     if h["comandos"] is None:
         fuera.append("comandos /iniciar /retomar /ayuda → pide «Crea el spec de este proyecto con SpecFounder v2»")
     if not fuera:

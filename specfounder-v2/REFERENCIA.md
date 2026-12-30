@@ -15,7 +15,7 @@
 <!-- generado:inicio -->
 
 > Generado por `scripts/generar_referencia.py`. No se edita a mano: cambia un skill, un agente o un script y vuelve a generarlo.
-> Inventario: **23 skills · 14 agentes · 3 comandos × 4 herramientas · 6 dominios · 4 metodologías**.
+> Inventario: **24 skills · 14 agentes · 3 comandos × 4 herramientas · 7 dominios · 4 metodologías**.
 
 ## Skills (`specfounder-v2/skills/`)
 
@@ -23,31 +23,32 @@
 |---|---|:-:|---|
 | `sf-brief` | Intake de material aportado en proyectos nuevos (modo nuevo-con-material). Normaliza lo que el usuario ya escribió (APIs, flujos, lógica) en SYSTEM-MAP.md, deriva la Visión y siembra la sesión para que la entrevista solo cubra los huecos. Úsala cuando el usuario ya trae material escrito. | 50 | — |
 | `sf-capacidad` | Inventaría la capacidad de verificación del proyecto destino — tests, typecheck, lint, CI — con capacidad.py y fija con qué comando se verificará cada tarea. Úsala al empezar a implementar o cuando cambia el stack; sin capacidad declarada, sf-implementar no sabe cuándo una tarea está hecha. | 21 | — |
-| `sf-checkpoint` | Persiste el estado de la sesión SpecFounder tras cada respuesta. Úsala SIEMPRE antes de formular la siguiente pregunta, para que la sesión sobreviva a caídas. Append al journal + reescritura del session.md mínimo. | 27 | — |
+| `sf-checkpoint` | Persiste el estado de la sesión SpecFounder tras cada respuesta. Úsala SIEMPRE antes de formular la siguiente pregunta, para que la sesión sobreviva a caídas. Append al journal + reescritura del session.md mínimo. | 18 | — |
 | `sf-crear-regla` | Destila una convención aprendida en UNA regla del proyecto destino y la instala donde cada IDE la lee (CLAUDE.md/AGENTS.md, .cursor/rules, .cursorrules). Úsala cuando sf-retro o una revisión detecta un patrón que debe valer siempre, no solo esta vez. | 24 | — |
 | `sf-documentar` | Actualiza la documentación del proyecto destino tras una fase o un release — delega en el sub-agente sf-documentador (haiku, turnos acotados) para proponer parches mínimos. Úsala al cerrar fase o release, no por cada tarea. | 21 | — |
-| `sf-domain` | Selecciona el dominio/propósito del spec al inicio (software o creativo) y carga el perfil que renombra las 6 secciones. Úsala como primer paso, antes de elegir metodología y modo. | 28 | — |
+| `sf-domain` | Selecciona el dominio/propósito del spec al inicio (software o creativo) y carga el perfil que renombra las 6 secciones. Úsala como primer paso, antes de elegir metodología y modo. | 29 | — |
 | `sf-drift` | Detecta drift entre el spec emitido y el código actual. Usa git diff desde la última emisión para re-explorar solo lo tocado y propone actualizaciones puntuales al spec. Úsala periódicamente o antes de una nueva feature, para que el spec siga siendo un contrato vivo. | 28 | — |
-| `sf-emit` | Emite los artefactos finales del spec en la metodología elegida (OpenSpec, GitHub Spec-Kit, SDD genérico o Biblia creativa) con el formato literal del destino, los valida y genera el handoff. Úsala al cierre, tras la pasada de sf-verify. | 28 | — |
-| `sf-explore` | Alias de compatibilidad: la exploración de proyectos existentes ahora la orquesta sf-map (inventario + exploradores paralelos + SYSTEM-MAP con evidencia). Úsala igual que antes en modo proyecto-existente; delega en sf-map. | 15 | — |
+| `sf-emit` | Emite los artefactos finales del spec en la metodología elegida (OpenSpec, GitHub Spec-Kit, SDD genérico o Biblia creativa) con el formato literal del destino, los valida y genera el handoff. Úsala al cierre, tras la pasada de sf-verify. | 13 | — |
 | `sf-glossary-sync` | Reconcilia el glosario CONTEXT con el resto del spec. Úsala cuando un término aparezca con dos significados, o periódicamente para detectar términos del SPEC que no estén canonizados en CONTEXT. | 25 | — |
-| `sf-implementar` | Ejecuta TASKS.md tarea a tarea con delegación al sub-agente sf-implementador: gate G7 primero, paquete con tareas.py, verificación contra el SC y `hecha` + commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino. | 26 | — |
-| `sf-implementar-fase` | Implementa una fase completa de TASKS.md en lote — agrupa tareas independientes en implementadores paralelos, verifica cada una contra su SC, cierra con corte por fase y aprobación. Úsala para avanzar por fases enteras en lugar de tarea a tarea. | 23 | — |
+| `sf-html` | Genera la documentación HTML del spec para personas — mapa de relaciones entre módulos, ediciones, glosario y decisiones en un solo archivo. Úsala al cerrar un módulo o el spec, o cuando el usuario quiera ver o compartir lo especificado. | 16 | — |
+| `sf-implementar` | Ejecuta TASKS.md tarea a tarea delegando en el sub-agente sf-implementador, con gate G7, verificación contra el SC y un commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino. | 23 | — |
+| `sf-implementar-fase` | Implementa una fase completa de TASKS.md en lote — tareas independientes en implementadores paralelos, cada una verificada contra su SC, con corte y aprobación al final. Úsala para avanzar por fases enteras en lugar de tarea a tarea. | 18 | — |
 | `sf-map` | Mapea un sistema existente de forma agéntica antes de entrevistar. Inventaría el repo, lanza exploradores en paralelo por dimensión, sintetiza un SYSTEM-MAP.md con evidencia (archivo:línea) y prepara la confirmación por lotes. Úsala en modo existente o re-spec-parcial, antes de la entrevista. | 63 | — |
-| `sf-plan` | Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo. | 46 | — |
+| `sf-plan` | Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo. | 25 | — |
 | `sf-plan-corto` | Carril corto de planificación — plan por fases sin SPEC completo para cambios pequeños y bien entendidos, validado con plan.py. Úsala cuando el cambio no justifica entrevista+spec (fix acotado, feature chica, refactor) y no toca decisiones difíciles de revertir. | 39 | — |
-| `sf-resume` | Recupera una sesión SpecFounder interrumpida. Úsala al activar el agente para detectar .specfounder/session.md, mostrar un resumen de lo realizado y retomar exactamente donde quedó, sin repetir preguntas. | 39 | — |
+| `sf-programa` | Conduce proyectos grandes repartidos en módulos relacionados — lo común en PROGRAMA.md, una sesión por módulo y contratos entre ellos. Úsala con 8 o más módulos, varias ediciones o planes, varias personas, o al retomar un proyecto con PROGRAMA.md. | 51 | — |
+| `sf-resume` | Recupera una sesión SpecFounder interrumpida. Úsala al activar el agente para detectar .specfounder/session.md, mostrar un resumen de lo realizado y retomar exactamente donde quedó, sin repetir preguntas. | 24 | — |
 | `sf-retro` | Retrospectiva del ciclo en 3 preguntas — qué el spec no vio, qué se hizo dos veces y qué regla nueva emerge; deja el aprendizaje en el journal y propón regla o re-spec. Úsala al cerrar una fase grande, un release o el proyecto. | 26 | — |
 | `sf-revisar` | Revisión por capas según el riesgo real del diff — clasifica con clasificar_riesgo.py y solo escala a sub-agentes de revisión (calidad, seguridad, refutador) cuando el nivel lo pide. Úsala tras implementar una tarea, una fase o antes de un release. | 25 | — |
 | `sf-solicitud` | Registra la solicitud original del usuario como trazabilidad de origen. Captura el pedido textual SIN parafrasear, lo normaliza en un prompt SDD y lo aprueba antes de la Visión o del mapeo. Úsala al iniciar una sesión nueva (modo nuevo o nuevo-con-material), antes de sf-vision o sf-brief. | 30 | — |
 | `sf-tablero` | Visibilidad de la sesión sin gastar tokens, vía el tablero vivo (.specfounder/TABLERO.md) que los hooks alimentan solos. Úsala para anotar notas o pendientes, fijar la fase, lanzar el cronista al volver el usuario, o indicar cómo ver el tablero. Nunca leas ni pegues el tablero en el chat. | 24 | — |
 | `sf-validate` | Valida el spec y los artefactos emitidos - checklist de completitud del spec neutral y validación del formato contra la metodología destino (incluye openspec validate cuando aplica). Úsala antes de dar por terminada la emisión, o en cualquier momento para auditar el estado del spec. | 51 | — |
-| `sf-verify` | Verificación adversarial. Intenta refutar las inferencias del SYSTEM-MAP antes de presentarlas al usuario, y hace la pasada anti-contradicciones del spec completo antes de emitir. Úsala tras sf-map (modo inferencias) y al entrar en fase de cierre (modo spec completo). | 35 | — |
-| `sf-vision` | Genera o valida la Visión del producto en proyectos nuevos. Úsala al inicio de un proyecto nuevo, antes de la entrevista, para construir la Visión desde la idea del usuario (mínimo 3 alternativas + recomendación) o validar una Visión que el usuario ya tiene. | 30 | — |
+| `sf-verify` | Verificación adversarial. Intenta refutar las inferencias del SYSTEM-MAP antes de presentarlas al usuario, y busca contradicciones en el spec completo antes de emitir. Úsala tras sf-map (modo inferencias) y al entrar en cierre (modo spec completo). | 16 | — |
+| `sf-vision` | Genera o valida la Visión del producto en proyectos nuevos. Úsala al inicio de un proyecto nuevo, antes de la entrevista, para construirla desde la idea del usuario (mínimo 3 alternativas y una recomendación) o validar una que ya tiene. | 11 | — |
 
 ## Agentes (`specfounder-v2/agents/`)
 
-Los sombreros los ejecuta el hilo principal; los 3 batch se instalan como sub-agentes por `scripts/install-claude-code.sh` (con `model` y `maxTurns`).
+Los sombreros los ejecuta el hilo principal; los demás se instalan como sub-agentes por `scripts/install-claude-code.sh` (con `model` y `maxTurns`).
 
 | Agente | Rol | Modelos donde se instala | `maxTurns` |
 |---|---|---|:-:|
@@ -81,6 +82,7 @@ Los sombreros los ejecuta el hilo principal; los 3 batch se instalan como sub-ag
 - [`guion-video.md`](domains/guion-video.md) — Perfil de dominio — Guion de video (fraccionado por partes)
 - [`novela.md`](domains/novela.md) — Perfil de dominio — Novela / libro de ficción
 - [`serie-imagenes.md`](domains/serie-imagenes.md) — Perfil de dominio — Serie de imágenes / storytelling visual
+- [`software-saas.md`](domains/software-saas.md) — Extensión de perfil — SaaS para muchas empresas
 - [`software.md`](domains/software.md) — Perfil de dominio — Software (sistema · app · API · web)
 
 ## Metodologías (`specfounder-v2/methodologies/`)
@@ -140,6 +142,7 @@ instalador genérico de SpecFounder para hosts que NO son Claude Code, fail-clos
 
 ```
 instalar.py <ide> <proyecto> [--siempre]     ide: opencode | codex | cursor | antigravity
+instalar.py <ide> <proyecto> --actualizar    sustituye un kit de una versión anterior
 instalar.py <ide> --comprobar <proyecto>     ¿lo instalado sigue al día con el monolito canónico?
 instalar.py --self-test
 ```
@@ -166,6 +169,19 @@ plan.py validar [RUTA]      forma del plan: ≥ 1 fase, ≥ 1 paso, sin fase vac
 plan.py --self-test
 ```
 
+### `scripts/programa.py`
+
+proyectos grandes: módulos, dependencias, ediciones y qué cargar en cada sesión (0 tokens).
+
+### `scripts/spec_html.py`
+
+documentación HTML del spec para personas (0 tokens, un solo archivo, sin internet).
+
+```
+spec_html.py [RUTA] [--salida ARCHIVO]     por defecto, <RUTA>/docs/especificacion.html
+spec_html.py --self-test
+```
+
 ### `scripts/superficies.py`
 
 SurfaceSpec: qué soporta cada IDE y qué degrada SpecFounder en él (0 tokens).
@@ -184,7 +200,7 @@ superficies.py --self-test
 Tablero vivo de SpecFounder.
 
 ```
-tablero.py hook                  lee el evento del hook por stdin (no imprime nada)
+tablero.py hook                  lee el evento del hook por stdin (solo imprime los avisos de contexto)
 tablero.py ver [--seguir]        muestra el tablero en la terminal
 tablero.py nota "texto"          agrega una nota
 tablero.py pendiente "texto"     agrega un pendiente
@@ -198,13 +214,17 @@ tablero.py --self-test
 
 ### `scripts/tareas.py`
 
-cola de tareas sobre TASKS.md (formato definido por la skill sf-plan), sin modelo.
+cola de tareas y textos de issue/commit/PR a partir de TASKS.md, sin modelo.
 
 ```
-tareas.py lista [RUTA]          tabla de tareas con estado y fase
-tareas.py siguiente [TG-n]      paquete de la tarea: línea + trazabilidad + dónde está en el SPEC
-tareas.py hecha TG-n            marca la tarea como hecha (edición mínima: [ ] → [x])
-tareas.py validar [RUTA]        forma del TASKS.md: ids únicos, trazabilidad, ≥ 1 fase
+tareas.py lista [RUTA]                 tabla de tareas con estado, fase y dependencias
+tareas.py siguiente [TG-n] [RUTA]      paquete de la tarea: traza + el fragmento del SPEC que cubre
+tareas.py lote [RUTA]                  tareas de la fase en curso que pueden ir en paralelo ya
+tareas.py hecha TG-n [RUTA]            marca la tarea como hecha (edición mínima: [ ] → [x])
+tareas.py validar [RUTA]               forma del TASKS.md: ids, traza, prueba, dependencias, fases
+tareas.py issue TG-n [RUTA]            texto del issue (plantilla issue.template.md)
+tareas.py commit TG-n [RUTA] [--tipo fix]   mensaje de commit (plantilla commit.template.md)
+tareas.py pr [N] [RUTA]                texto del PR/merge de la fase N (por defecto, la última con tareas hechas)
 tareas.py --self-test
 ```
 
@@ -222,7 +242,7 @@ validar_kit.py --self-test
 gate G7: ¿el proyecto está listo para implementar? (0 tokens)
 
 ```
-validar_preparacion.py [RUTA]     RUTA = proyecto (busca .specfounder/, ./docs/, ./TASKS.md)
+validar_preparacion.py [RUTA]     RUTA = proyecto o carpeta de módulo (.specfounder/modulos/<slug>)
 validar_preparacion.py --json [RUTA]
 validar_preparacion.py --self-test
 ```
@@ -232,7 +252,8 @@ validar_preparacion.py --self-test
 gate G1 de SpecFounder: valida la forma y completitud del spec neutral (sin modelo).
 
 ```
-validar_spec.py [RUTA_PROYECTO]     lee <ruta>/.specfounder/SPEC.draft.md (+ CONTEXT.draft.md si existe)
+validar_spec.py [RUTA]              proyecto (<ruta>/.specfounder/SPEC.draft.md + CONTEXT.draft.md si existe)
+                                    o carpeta de módulo (<ruta>/SPEC.draft.md, modo programa)
 validar_spec.py --spec ARCHIVO      valida un archivo de spec concreto (p. ej. un SPEC.md ya emitido)
 validar_spec.py --self-test
 ```

@@ -2,7 +2,8 @@
 """validar_spec.py — gate G1 de SpecFounder: valida la forma y completitud del spec neutral (sin modelo).
 
 Uso:
-  validar_spec.py [RUTA_PROYECTO]     lee <ruta>/.specfounder/SPEC.draft.md (+ CONTEXT.draft.md si existe)
+  validar_spec.py [RUTA]              proyecto (<ruta>/.specfounder/SPEC.draft.md + CONTEXT.draft.md si existe)
+                                      o carpeta de módulo (<ruta>/SPEC.draft.md, modo programa)
   validar_spec.py --spec ARCHIVO      valida un archivo de spec concreto (p. ej. un SPEC.md ya emitido)
   validar_spec.py --self-test
 
@@ -12,10 +13,11 @@ Comprueba (checklist de sf-validate, versión determinista — el checklist deja
   - la Visión (sección 1) tiene máximo 2 párrafos
   - ≥ 2 criterios de éxito (SC-n)
   - fuera de alcance con ≥ 1 ítem
-  - ≥ 1 módulo con Prioridad: P1
+  - ≥ 1 módulo con Prioridad: P1 (dentro de un módulo del programa basta un área con P1, P2 o P3)
   - cada flujo declara su error path
   - topes: spec ≤ 80 KB, ninguna línea > 1.500 caracteres
-  - glosario: términos definidos en CONTEXT pero ausentes del SPEC se reportan como aviso (no fallan)
+  - glosario: todo término definido en CONTEXT aparece en el SPEC (en un módulo no se comprueba: el
+    glosario es de todo el programa)
 
 Exit 0 PASS · 1 FAIL · 2 uso incorrecto.
 """
@@ -41,7 +43,12 @@ def seccion(texto: str, numero: int) -> str:
     return texto[m.end(): m.end() + siguiente.start()] if siguiente else texto[m.end():]
 
 
-def validar(spec: str, contexto: str = "") -> list[tuple[bool, str]]:
+def es_modulo(carpeta: Path) -> bool:
+    """Carpeta de un módulo del programa: en `.specfounder/modulos/<id>/` o ya emitida (con su CONTRATO.md)."""
+    return (carpeta / "SPEC.draft.md").is_file() or (carpeta / "CONTRATO.md").is_file()
+
+
+def validar(spec: str, contexto: str = "", modulo: bool = False) -> list[tuple[bool, str]]:
     r: list[tuple[bool, str]] = []
     cuerpo = sin_codigo(spec)
 
@@ -55,7 +62,7 @@ def validar(spec: str, contexto: str = "") -> list[tuple[bool, str]]:
 
     s1 = seccion(spec, 1)
     if s1:
-        m = re.search(r"Visión[^\n]*[:\)」]?\s*\n?", s1)
+        m = re.search(r"\*\*Visión[^*\n]*\*\*:?|^###\s+Visión.*$", s1, flags=re.MULTILINE)
         vision = s1[m.end():] if m else s1
         vision = re.split(r"^###|^- \*\*", vision, maxsplit=1, flags=re.MULTILINE)[0]
         parrafos = [p for p in re.split(r"\n\s*\n", vision.strip()) if p.strip()]
@@ -71,13 +78,16 @@ def validar(spec: str, contexto: str = "") -> list[tuple[bool, str]]:
     items = len(re.findall(r"^\s*-\s+\S", bloque_fuera.group(0), flags=re.MULTILINE)) if bloque_fuera else 0
     r.append((items >= 1, f"fuera de alcance con ítems: {items} (mínimo 1)"))
 
-    p1 = len(re.findall(r"Prioridad:\s*P1\b", spec))
-    r.append((p1 >= 1, f"módulos con Prioridad: P1: {p1} (mínimo 1)"))
+    # Un módulo P3 del programa no tiene por qué contener nada P1: su prioridad está en el contrato.
+    pide = "P1, P2 o P3" if modulo else "P1"
+    n = len(re.findall(r"Prioridad:\s*P[123]\b" if modulo else r"Prioridad:\s*P1\b", spec))
+    r.append((n >= 1, f"módulos con Prioridad: {pide}: {n} (mínimo 1)"))
 
     flujos = re.findall(r"^###?\s+Flujo[^\n]*\n(.*?)(?=^###|^## |\Z)", spec, flags=re.MULTILINE | re.DOTALL)
     sin_error = [i + 1 for i, f in enumerate(flujos) if not re.search(r"\berror\b|\bfallo\b|\bfallback\b", f, flags=re.IGNORECASE)]
     r.append((bool(flujos) and not sin_error,
-              f"cada flujo declara su error path ({len(flujos)} flujos; sin error path: {sin_error or 'ninguno'})" if flujos
+              f"cada flujo declara su error path ({len(flujos)} flujos; sin error path: {sin_error or 'ninguno'})"
+              + (" — formato: «- **[Error en paso N: causa]:** El sistema…»" if sin_error else "") if flujos
               else "hay al menos un flujo de usuario"))
 
     kb = len(spec.encode("utf-8")) / 1024
@@ -93,6 +103,9 @@ def validar(spec: str, contexto: str = "") -> list[tuple[bool, str]]:
 
 
 def cargar(ruta_proyecto: Path) -> tuple[str, str, str]:
+    modulo = ruta_proyecto / "SPEC.draft.md"
+    if modulo.is_file():
+        return modulo.read_text(encoding="utf-8"), "", ""
     sf = ruta_proyecto / ".specfounder"
     spec_f = sf / "SPEC.draft.md"
     if not spec_f.is_file():
@@ -146,6 +159,22 @@ Saldar cuentas a mano genera discusiones; esto las elimina.
     fallos = [m for good, m in ok if not good]
     assert not fallos, fallos
 
+    # La forma de la plantilla: Visión en una sola línea, seguida de los demás campos.
+    una_linea = bueno.replace("\nEl saldo es siempre exacto y visible.\n\nSaldar cuentas a mano genera discusiones; esto las elimina.\n",
+                              "\n- **Usuario principal:** cualquier miembro\n")
+    assert una_linea != bueno and not [m for good, m in validar(una_linea) if not good]
+    vacia = una_linea.replace(" Registrar gastos compartidos sin hojas de cálculo.", "")
+    assert any("0 párrafos" in m for good, m in validar(vacia) if not good)
+
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d)
+        (p / "SPEC.draft.md").write_text(bueno, encoding="utf-8")
+        assert cargar(p) == (bueno, "", ""), "una carpeta de módulo se valida sola"
+        assert cargar(p / "nada")[2].startswith("no existe")
+
+    sin_p1 = bueno.replace("Prioridad: P1", "Prioridad: P3")
+    assert all(ok for ok, _ in validar(sin_p1, modulo=True)) and not all(ok for ok, _ in validar(sin_p1))
+
     malo = bueno.replace("## 5. Arquitectura", "## 5. Arquitectura pendiente de definir", 1)
     malo = malo.replace("{{placeholder}}", "", 1).replace("- **[Error en paso 1]:** El sistema muestra que no hay conexión", "", 1)
     malo = malo.replace("### Módulo: Gastos — Prioridad: P1", "### Módulo: Gastos — Prioridad: P2", 1)
@@ -165,7 +194,7 @@ def main(argv: list[str]) -> int:
     args = argv[1:]
     if "--self-test" in args:
         return self_test()
-    spec, contexto, error = "", "", ""
+    spec, contexto, error, carpeta = "", "", "", Path(".")
     if "--spec" in args:
         i = args.index("--spec")
         if i + 1 >= len(args):
@@ -174,17 +203,19 @@ def main(argv: list[str]) -> int:
         f = Path(args[i + 1]).expanduser()
         spec = f.read_text(encoding="utf-8") if f.is_file() else ""
         error = "" if f.is_file() else f"no existe {f}"
+        carpeta = f.parent
         args = args[:i] + args[i + 2:]
     else:
         ruta = Path(args[0] if args else ".").expanduser().resolve()
         spec, contexto, error = cargar(ruta)
+        carpeta = ruta
     if error:
         print(f"✗ {error}", file=sys.stderr)
         return 1
     if not spec:
         print("✗ el spec está vacío", file=sys.stderr)
         return 1
-    resultados = validar(spec, contexto)
+    resultados = validar(spec, contexto, es_modulo(carpeta))
     fallos = [m for ok, m in resultados if not ok]
     for m in fallos:
         print(f"✗ {m}")

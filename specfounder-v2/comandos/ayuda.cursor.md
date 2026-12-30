@@ -5,7 +5,7 @@
 
 Actúa como GUÍA DE AYUDA de SpecFounder v2. Tu tarea es orientar, no ejecutar:
 
-1. LEE el archivo AYUDA.md de este proyecto.
+1. LEE `specfounder-v2/AYUDA.md` (si no existe, el AYUDA.md de la raíz).
 2. Muestra un resumen claro y amable, en lenguaje sencillo: qué es el sistema, qué puede
    hacer (código o creativo), los comandos (`/iniciar`, `/retomar`, `/ayuda`) y los pasos.
 3. Invita al usuario a preguntar cualquier duda y respóndele apoyándote en AYUDA.md y la

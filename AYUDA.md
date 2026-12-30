@@ -69,6 +69,8 @@ Cuando escribes `/iniciar`, el asistente te lleva por estos pasos. **En cada pas
 - **Checkpoint:** el guardado automático que ocurre tras cada respuesta.
 - **Mapa del sistema (SYSTEM-MAP):** en proyectos existentes, la lista de lo que el asistente encontró en tu material, con la referencia exacta de dónde lo sacó.
 - **Prioridad (P1/P2/P3):** qué es imprescindible (P1, el mínimo viable), qué es importante (P2) y qué es deseable (P3).
+- **Programa / módulo:** en un proyecto grande, el programa es el conjunto y cada módulo una parte (Facturas, Clientes…) con su propio spec.
+- **Edición y plan:** la edición decide qué módulos incluye tu producto; el plan, cuánto se puede usar y cuánto cuesta.
 - **`.specfounder/`:** la carpeta donde se guarda tu avance (dentro de tu proyecto).
 - **Biblia (`BIBLE.md` + `CANON.md`):** el resultado final de un proyecto creativo.
 - **Handoff:** el mensaje final que le pasas a la siguiente IA/herramienta para que use tu spec como fuente de verdad.
@@ -94,6 +96,12 @@ En tu proyecto: el avance en `.specfounder/` y, al final, los archivos del resul
 
 **Ya tengo escrito lo que quiero construir (por ejemplo, un microservicio con las APIs que va a usar, sus estructuras y el flujo). ¿Igual me va a preguntar todo?**
 No. Elige el modo **"nuevo, pero ya tengo material"**: pegas o señalas todo tu material, el asistente lo organiza (anotando de dónde salió cada dato), deriva la Visión para que la confirmes, y solo te pregunta lo que tu material no dice — típicamente qué pasa cuando una API falla, reintentos, seguridad de credenciales, prioridades y criterios de éxito. El resultado es el mismo spec de siempre, listo para pedir el desarrollo sobre ese documento.
+
+**Mi proyecto es enorme (muchos módulos, varias versiones, planes…). ¿Cabe en una entrevista?**
+No, y no hace falta. El asistente te propondrá trabajarlo **por módulos**: primero definen juntos lo que es común a todo (una sola vez) y después cada módulo en su propia sesión, el día que quieras. Al escribir `/retomar` verás qué módulos están listos y cuál conviene seguir. Varias personas pueden avanzar módulos distintos a la vez.
+
+**¿Cómo le enseño el resultado a alguien que no usa estas herramientas?**
+Pide "genera la documentación en HTML". Obtienes un archivo que se abre con doble clic en cualquier navegador, con todas las funcionalidades y un mapa de cómo se relacionan los módulos. Contiene todo tu spec: revisa con quién lo compartes.
 
 **¿Puedo usarlo para algo que no está en la lista (un curso, un podcast, un juego)?**
 Sí. Elige "otro" y el asistente arma un perfil a tu medida.

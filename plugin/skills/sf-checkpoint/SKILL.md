@@ -3,25 +3,16 @@ name: sf-checkpoint
 description: Persiste el estado de la sesión SpecFounder tras cada respuesta. Úsala SIEMPRE antes de formular la siguiente pregunta, para que la sesión sobreviva a caídas. Append al journal + reescritura del session.md mínimo.
 ---
 
-# sf-checkpoint — Guardar el avance de la entrevista
+# sf-checkpoint — Guardar antes de preguntar
 
-Ejecuta el **protocolo de checkpoint** definido en `../../specfounder/persistence/STATE-SCHEMA.md`. Invócala tras CADA respuesta del usuario y ANTES de formular la siguiente pregunta.
+En orden, tras CADA respuesta (en modo programa, dentro de `.specfounder/modulos/<id>/`; glosario y `adr/` siempre en la raíz):
 
-> **Por qué así (ver ../../specfounder/RENDIMIENTO.md):** el checkpoint es la operación más repetida de la sesión (~1 por turno × decenas de turnos). El diseño lo hace barato **estructuralmente**: añadir una línea al final de `journal.md` es una operación fiable y mínima, y `session.md` es tan pequeño (~25-35 líneas) que reescribirlo entero cuesta menos que "editarlo incrementalmente" (cosa que los modelos hacen mal). Nunca condensas ni reorganizas: el journal solo crece.
+1. **journal.md** — añade UNA línea al final, sin leer ni tocar las anteriores:
+   `- <timestamp ISO> · <prefijo> · <resumen>`
+   Prefijos: `SEL` · `SOL` · `MAP` · `S{n}.R{m}` · `S{n}.Q{m} ✅/❌` · `S{n}.LOTE` · `CANON` · `ADR-NNNN` · `EMIT` · `CORTE` · `NOTA`.
+2. **Lo que cambió:** `CONTEXT.draft.md` si hubo término; `adr/NNNN-slug.md` (plantilla `${CLAUDE_PLUGIN_ROOT}/specfounder/persistence/templates/adr.template.md`) si hubo decisión irreversible; `SPEC.draft.md` solo al cerrar una sección.
+3. **session.md** — reescríbelo entero (~25-35 líneas, sin contar la ronda pendiente): `updated_at`, sección, `current_question_id`, contadores, ramas abiertas y la **"Siguiente acción" literal**: la pregunta exacta que toca, no un resumen. `project_root` es siempre `"."`: si hay una ruta absoluta, cámbiala.
 
-## Pasos (en orden)
+Prueba: si todo se cae ahora, ¿dicen session.md y journal.md qué se decidió y qué se pregunta después? Solo entonces, pregunta.
 
-1. **Journal** — *append* de UNA línea al final de `.specfounder/journal.md`:
-   `- <timestamp ISO> · <prefijo> · <resumen en una línea>`
-   Prefijos: `SEL` · `MAP` · `S{n}.Q{m} ✅/❌` · `S{n}.LOTE` · `CANON` · `ADR-NNNN` · `EMIT` · `NOTA`. Nunca edites, reordenes ni borres líneas existentes.
-2. **Drafts, según el tipo de dato del turno:**
-   - `.specfounder/CONTEXT.draft.md` — **inmediato** si apareció o cambió un término (la igualdad semántica no espera).
-   - `.specfounder/adr/NNNN-*.md` — **inmediato** si se confirmó una decisión que cumple los 3 criterios.
-   - `.specfounder/SPEC.draft.md` — se **consolida al cerrar cada sección** (un volcado por sección). Turno a turno la respuesta ya quedó en el journal; si la sesión cae a mitad de sección, el resume reconstruye desde ahí.
-3. **Reescribe `.specfounder/session.md` ENTERO** (es el cursor, pequeño por diseño): `updated_at`, estado de la sección, `current_section`, `current_question_id`, `glossary_terms`/`adr_count` si cambiaron, el bloque **"Siguiente acción"** con la pregunta EXACTA que toca (campo crítico del resume) y las **"Ramas abiertas"** vigentes.
-4. **Verifica la regla de oro:** `session.md` + `journal.md` deben responder por sí solos "si todo se cae ahora, ¿qué pregunta toca al volver y qué se decidió hasta aquí?". Si no pueden, corrige antes de seguir.
-
-## Resultado
-Un cursor al día, un journal que solo creció una línea, y drafts consistentes. Solo después de esto se formula la siguiente pregunta.
-
-> **Excepción — sin acceso a archivos (chat puro):** reimprime el cursor como bloque de texto tras cada turno y el journal acumulado cada ~5 turnos; pide al usuario que los guarde.
+Sin acceso a archivos: reimprime el cursor tras cada turno y el journal cada ~5, y pide que se guarden.

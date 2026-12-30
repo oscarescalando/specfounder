@@ -1,6 +1,6 @@
 # STATE-SCHEMA — Memoria persistente de SpecFounder v2
 
-> Este documento define **cómo SpecFounder v2 sobrevive a caídas**. Es el cimiento que referencian el `coordinator`, el `monolith` y las skills `sf-checkpoint` / `sf-resume`. Léelo antes que cualquier otro archivo del sistema.
+> Este documento define **cómo SpecFounder v2 sobrevive a caídas**. Es el cimiento que referencian el `coordinator`, el `monolith` y las skills `sf-checkpoint` / `sf-resume`. Consúltalo solo ante una duda de formato: el flujo normal no necesita cargarlo.
 
 ---
 
@@ -24,9 +24,11 @@ Se crea en la **raíz del proyecto objetivo** (no en este repo). Es la única fu
 ├── CONTEXT.draft.md      # Glosario/canon vivo; se actualiza al aparecer cada término
 ├── SYSTEM-MAP.md         # (solo modo existente/re-spec) mapa del sistema con evidencia, generado por sf-map
 ├── solicitudes/          # registros de solicitud original + normalizada (skill sf-solicitud)
-└── adr/
-    ├── 0001-slug.md      # ADRs borrador (solo si aplican los 3 criterios)
-    └── ...
+├── adr/
+│   └── 0001-slug.md      # ADRs borrador (solo si aplican los 3 criterios)
+├── plantillas/           # (opcional) plantillas propias del proyecto; ganan a las del kit
+├── PROGRAMA.md           # (solo proyectos grandes) lo común + índice de módulos generado
+└── modulos/<id>/         # (solo proyectos grandes) MODULO.md + session, journal, SPEC.draft y TASKS del módulo
 ```
 
 **Separación de responsabilidades:**
@@ -40,19 +42,20 @@ Se crea en la **raíz del proyecto objetivo** (no en este repo). Es la única fu
 
 ## Esquema de `session.md` (el cursor)
 
-Markdown con **frontmatter YAML** + un cuerpo mínimo. Se eligió markdown sobre JSON por portabilidad entre herramientas, fiabilidad de los LLM al leer/escribir, y porque un humano puede abrirlo y entender el progreso de un vistazo. **Debe mantenerse pequeño (~25-35 líneas):** al serlo, reescribirlo entero en cada checkpoint es barato y evita los errores de la "edición incremental".
+Markdown con **frontmatter YAML** + un cuerpo mínimo. Se eligió markdown sobre JSON por portabilidad entre herramientas, fiabilidad de los LLM al leer/escribir, y porque un humano puede abrirlo y entender el progreso de un vistazo. **Debe mantenerse pequeño (~25-35 líneas, sin contar la ronda pendiente, que va literal):** al serlo, reescribirlo entero en cada checkpoint es barato y evita los errores de la "edición incremental".
 
 ```markdown
 ---
-spec_founder_version: "2.1.0"
+spec_founder_version: "2.6.0"
 session_id: "2026-07-09-mi-proyecto"
 created_at: "2026-07-09T10:00:00Z"
 updated_at: "2026-07-09T10:42:00Z"
 domain: "software"             # software | novela | serie-imagenes | guion-video | custom
 methodology: "openspec"        # openspec | github-spec-kit | generic-sdd | creative-bible (SIEMPRE presente; en dominios creativos es creative-bible)
 project_mode: "existente"      # nuevo | nuevo-con-material | existente | re-spec-parcial | glosario-urgente
+scope: "proyecto"              # proyecto | programa (raíz de un proyecto grande) | modulo
 project_name: "Mi Proyecto"
-project_root: "/ruta/al/proyecto"
+project_root: "."              # siempre "." (la carpeta que contiene .specfounder/); nunca la ruta del equipo: puede ir a git
 phase: "entrevista"            # seleccion | exploracion | vision | entrevista | cierre | emitido
 vision_mode: "generada"        # generada | aportada | derivada (desde material, sf-brief) | "" si aún no se definió
 current_section: 2             # 1..6  (0 = aún en selección)
@@ -84,7 +87,7 @@ adr_count: 1
 `domain`, `methodology`, `project_mode`, `phase`, `current_section`, `current_question_id`, `sections.*`, `updated_at`. Sin estos, el resume no es fiable. En dominios creativos, `methodology` es siempre `creative-bible` (no se pregunta; se fija al elegir el dominio).
 
 ### IDs de pregunta estables
-Formato `S{sección}.Q{n}` (p. ej. `S4.Q2`). Las preguntas adaptativas (no del guion base) se numeran `S{sección}.Qa{n}` (`a` = ad-hoc). Los turnos de **confirmación por lotes** (modo existente) usan el id `S{sección}.LOTE`. Las **rondas grill-me** (hasta 4 preguntas respondibles) usan el id `S{sección}.R{m}`; `current_question_id` apunta a la ronda en curso (`S2.R1`) o a la pregunta/gate solitaria (`S2.Q3`).
+Formato `S{sección}.Q{n}` (p. ej. `S4.Q2`). Las preguntas adaptativas (no del guion base) se numeran `S{sección}.Qa{n}` (`a` = ad-hoc). El turno que abre una sección con la **confirmación por lotes** (modos existente y programa) usa el id `S{sección}.LOTE` e incluye la primera ronda: sus respuestas van en la misma línea del journal, y la siguiente ronda es `S{sección}.R2`. Las rondas que nacen de la verificación final usan `CIERRE.R{m}`. Las **rondas grill-me** (hasta 4 preguntas respondibles) usan el id `S{sección}.R{m}`; `current_question_id` apunta a la ronda en curso (`S2.R1`) o a la pregunta/gate solitaria (`S2.Q3`).
 
 ---
 
@@ -109,6 +112,25 @@ Prefijos de evento: `SEL` (selección) · `SOL` (solicitud registrada/aprobada, 
 
 ---
 
+## Modo programa (proyectos grandes)
+
+Lo conduce la skill `sf-programa` y lo calcula `programa.py`.
+
+| Archivo | Qué guarda | Quién lo escribe |
+|---|---|---|
+| `PROGRAMA.md` (≤ 150 líneas) | visión, criterios de éxito, ediciones, planes, perfiles, políticas transversales `T-n` y arquitectura común | la sesión del programa |
+| índice de módulos, dentro de `PROGRAMA.md` | tabla entre `<!-- modulos:inicio -->` y `<!-- modulos:fin -->` | `programa.py indice`; nunca a mano |
+| `modulos/<id>/MODULO.md` (≤ 60 líneas) | contrato público: resumen, `Expone`, `Consume`, `Entidades` | la sesión del módulo |
+| `modulos/<id>/session.md`, `journal.md`, `SPEC.draft.md`, `TASKS.md` | lo mismo que en un proyecto normal, solo de ese módulo | la sesión del módulo |
+| `modulos/<id>/REVISAR.md` | cambios comunes o de contrato que ese módulo ya empezado aún no refleja; si existe, está «por revisar» | `programa.py cambio`; lo borra `programa.py revisado` |
+| `CONTEXT.draft.md`, `adr/` en la raíz | glosario y decisiones de TODOS los módulos | cualquiera, al momento |
+
+- El **estado** de un módulo (pendiente · en curso · especificado · en construcción · construido) no se guarda: se deduce de su `session.md` y su `TASKS.md`. Así no puede quedar desactualizado.
+- La raíz no apunta a ningún "módulo activo": varias personas pueden trabajar a la vez en módulos distintos.
+- El `session.md` de la raíz lleva `scope: programa` y solo gobierna la definición de lo común; al cerrarla queda en `phase: emitido` y Siguiente acción «elegir módulo». Para retomar un módulo manda su propio `session.md`.
+
+---
+
 ## Protocolo de CHECKPOINT (regla inviolable del núcleo)
 
 Tras **cada** respuesta del usuario, y **antes** de formular la siguiente ronda (o pregunta/gate solitaria), en este orden:
@@ -127,12 +149,15 @@ Tras **cada** respuesta del usuario, y **antes** de formular la siguiente ronda 
 
 ## Protocolo de CORTE POR FASE
 
-Al cerrar una fase (`seleccion` · `exploracion` · `vision` · `entrevista` —cada sección completa también permite corte— · `cierre` · `emitido`), la sesión **se cierra de verdad**:
+Al cerrar una fase (`seleccion` · `exploracion` · `vision` · `entrevista` —cada sección completa también permite corte— · `cierre` · `emitido`), o en **cualquier ronda** si el contexto llega al corte, la sesión **se cierra de verdad**:
 
 1. Checkpoint normal (journal con prefijo `CORTE`, drafts al día).
 2. `session.md` reescrito con la **"Siguiente acción" como el paso exacto de la sesión siguiente** (p. ej. "Ejecutar sf-map sobre este repo" o "Continuar entrevista en S3.R1") — el resume de la nueva sesión la lee y arranca sin re-preguntar.
-3. Resumen al usuario de lo realizado + indicación explícita de abrir sesión nueva para continuar. **Nunca** se ofrece "seguimos aquí": el 80% del costo de tokens se pagó históricamente en turnos con contexto saturado.
-4. Si el contexto del turno se acerca al umbral de corte del entorno (el ⚠ del tablero lo marca; por defecto 150k tokens, ajustable con `SPECFOUNDER_UMBRAL_CONTEXTO`), corta SIEMPRE en la próxima frontera (sección o fase), aunque no sea la ideal.
+3. Resumen al usuario de lo realizado + indicación explícita de continuar en una sesión limpia (`/clear` y `/retomar`). **Nunca** se ofrece "seguimos aquí": el 80% del costo de tokens se pagó históricamente en turnos con contexto saturado.
+4. **Control del contexto** (Claude Code, `tablero.py hook`): el corte es el 65 % de la ventana del modelo, con tope en 150k tokens (130k en una ventana de 200k). Se ajusta con `SPECFOUNDER_UMBRAL_CONTEXTO`.
+   - Al 75 % del corte, un aviso: seguir con la entrevista sin abrir archivos grandes. No es motivo para cortar, salvo al acabar una fase o antes del cierre.
+   - Al llegar al corte: guardar la respuesta, dejar escrita la ronda siguiente y cortar en ese turno. En otros entornos, tras ~10 rondas.
+5. **Tras una compactación** automática, el resumen no es fuente de verdad: se releen `session.md` y las últimas 15 líneas de `journal.md`. Lo que solo esté en el resumen se confirma con el usuario.
 
 ### Excepción — chat puro (sin acceso a archivos)
 No hay archivos que escribir: reimprime el **cursor** (equivalente a `session.md`) como bloque de texto tras cada turno y pide al usuario que lo guarde. Cada ~5 turnos, reimprime también el journal acumulado. Avisa de esta limitación al inicio.
@@ -144,6 +169,7 @@ No hay archivos que escribir: reimprime el **cursor** (equivalente a `session.md
 1. **Detectar**: ¿existe `.specfounder/session.md` en la raíz del proyecto?
    - **No existe** → sesión nueva. Ir a la fase de selección del `coordinator`.
    - **Sí existe** → continuar abajo.
+   - **Existe `PROGRAMA.md`** → `programa.py estado`, elegir módulo (si solo hay uno en curso, ese), y aplicar lo que sigue a su carpeta.
 2. **Cargar estado**: leer `session.md` completo + las **últimas ~15 líneas** de `journal.md` (no todo: el journal puede ser largo) + `CONTEXT.draft.md`. Leer `SPEC.draft.md` y `SYSTEM-MAP.md` solo si la fase lo requiere.
 3. **Mostrar resumen de retomada** al usuario (sin re-preguntar nada):
    - Dominio, metodología y modo de la sesión.
@@ -151,7 +177,7 @@ No hay archivos que escribir: reimprime el **cursor** (equivalente a `session.md
    - Nº de términos del glosario y ADRs.
    - La última decisión registrada en el journal.
    - Las ramas abiertas que faltan cerrar.
-4. **Confirmar y retomar**: "Retomo en **{Siguiente acción}**. ¿Continuamos?" — y al confirmar, formular esa pregunta exacta. No se repite ninguna pregunta cuyo id ya aparezca en el journal.
+4. **Retomar**: "Retomo en **{Siguiente acción}**" y, en el mismo turno, formular esa pregunta exacta. No se repite ninguna pregunta cuyo id ya aparezca en el journal.
 
 ### Resumen de retomada — formato visible al usuario
 ```
@@ -167,7 +193,7 @@ Glosario: 7 términos · ADRs: 1
 Rama abierta: confirmar si "Operador" y "Supervisor" son el mismo rol.
 
 ▶️ Retomo aquí: S2.Q4 — ¿Existe un usuario anónimo con acciones propias?
-   ¿Continuamos?
+   <la pregunta exacta>
 ```
 
 ---
