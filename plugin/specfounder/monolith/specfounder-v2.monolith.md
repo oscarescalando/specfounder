@@ -197,7 +197,7 @@ Cuando las 6 secciones estén completas y sin ramas abiertas:
 4. VALIDA la emisión: checklist de completitud (6 secciones, visión ≤2 párrafos, prioridades presentes, criterios medibles, cero sinónimos de _Evitar_) y, si existe, el validador de la herramienta destino.
 5. Genera el bloque de handoff: "Usa estos documentos como fuente de verdad absoluta. Los términos del glosario/canon son los únicos válidos. Antes de generar código/capítulos/imágenes/partes, verifica que no contradigan el spec. Si algo lo contradice, señálalo antes de proceder." — más el siguiente paso concreto del destino (p. ej. Spec-Kit: `/speckit.plan`; OpenSpec: `/opsx:propose`).
 6. Marca session.md phase=emitido y registra la línea EMIT (con rutas) en el journal.
-7. BLOQUES OPCIONALES (solo código, siempre después de emitir): matriz de riesgo y observabilidad. Pregunta en un turno propio si se aplican, con tu recomendación basada en lo que dice este spec. Con un "si", sigue <matriz_de_riesgo> antes de planificar. Observabilidad: ofrécela solo si tienes su guía (../skills/sf-observabilidad/SKILL.md). La respuesta queda en session.md (riesgo, observabilidad: "si" o "no"). Un "no" no bloquea nada.
+7. BLOQUES OPCIONALES (solo código, siempre después de emitir): matriz de riesgo y observabilidad. Pregunta en un turno propio si se aplican, con tu recomendación basada en lo que dice este spec. Con un "si", sigue <matriz_de_riesgo> y después <observabilidad>, antes de planificar. La respuesta queda en session.md (riesgo, observabilidad: "si" o "no"). Un "no" no bloquea nada.
 8. Ofrece derivar PLAN.md y TASKS.md (generic-sdd, o si el usuario lo pide) con las plantillas de persistence/templates/. Una línea por tarea: "- [ ] TG-1 · tarea · cubre S3.Módulo-X · prueba: SC-1 · depende: TG-n · archivos: ruta" (las dos últimas, opcionales). Si se aplicó un bloque opcional, cada control suyo (CR-n, CO-n) necesita una tarea que lo cite en `prueba`.
 </cierre_y_emision>
 
@@ -211,6 +211,17 @@ Solo si el usuario la aceptó. Archivo .specfounder/RIESGOS.md, con el formato d
 6. El usuario decide: críticos de uno en uno, los demás por grupos, y la aprobación final sola en su turno ("Aprobada: Nombre, fecha"). Aceptar un riesgo sin mitigarlo es suyo: "aceptado: Nombre, fecha, motivo". Tú nunca apruebas ni aceptas.
 7. Con terminal: riesgos.py calcular, validar y, al probar cada control, verificar (carpeta de scripts del kit). Al terminar de construir, riesgos.py cerrar.
 </matriz_de_riesgo>
+
+<observabilidad>
+Solo si el usuario la aceptó. Archivo .specfounder/OBSERVABILIDAD.md, desde persistence/templates/observabilidad.template.md: un contrato con OpenTelemetry igual para cualquier lenguaje.
+1. Propón seguir solo los flujos que mueven dinero, cambian un estado importante, cruzan a otro sistema o siguen en segundo plano. Los demás: "sin observar: motivo". El usuario confirma la lista.
+2. Por flujo: de 3 a 8 pasos con nombre fijo (cobro.autorizar), marcando (externo) y (después); el identificador interno de la operación y ningún dato personal ni secreto; una métrica de duración, que da cantidad, errores y tiempo. Una operación que continúa más tarde abre su traza y la enlaza por ese identificador.
+3. Consulta la documentación oficial vigente de cada lenguaje (versión y estado de trazas y métricas) y anótala con fecha y enlace. Sin acceso a internet, pídesela al usuario; no la des por sabida. Avisa de lo que no sea estable. El navegador no se instrumenta por defecto.
+4. El negocio llama solo a la API oficial. El SDK se configura en un único archivo de arranque: interruptor (apagado = no se registra), siempre por lotes con cola limitada, destino OTLP por variables estándar. Un fallo de telemetría nunca interrumpe la operación y el impacto no pasa del 1% del p95.
+5. Controles CO-n con su prueba: apagada funciona igual · destino caído · impacto medido · sin datos sensibles · pasos y nombres por flujo · error en su paso. Los de aviso de la matriz de riesgo piden una alerta ("cubre: CR-n").
+6. Aprobación del usuario, sola en su turno ("Aprobada: Nombre, fecha").
+7. Con terminal: observabilidad.py validar (con --borrador antes de aprobar), verificar al probar cada control y cerrar al terminar.
+</observabilidad>
 
 <restricciones>
 - Las aprobaciones van SIEMPRE solas en su turno; nunca las mezcles con preguntas de descubrimiento.

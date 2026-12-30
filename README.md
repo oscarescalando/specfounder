@@ -111,6 +111,7 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 │   ├── validar_spec.py                ← gate G1: valida la forma y completitud del SPEC.draft (0 tokens)
 │   ├── validar_preparacion.py         ← gate G7: ¿listo para implementar? G1 + trazabilidad SPEC↔TASKS
 │   ├── riesgos.py                     ← matriz de riesgo opcional: niveles, forma, evidencia y cierre
+│   ├── observabilidad.py              ← contrato opcional de observabilidad (OpenTelemetry): forma, evidencia y cierre
 │   ├── tareas.py                      ← cola de tareas: siguiente, lote paralelo, textos de issue/commit/PR
 │   ├── programa.py                    ← proyectos grandes: módulos, contratos, orden y coherencia
 │   ├── spec_html.py                   ← documentación HTML para personas con el mapa de relaciones
@@ -135,7 +136,7 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
     ├── methodologies/                 ← openspec, github-spec-kit, generic-sdd, creative-bible (formatos literales + handoff)
     ├── skills/                        ← fundación: sf-domain, sf-vision, sf-solicitud, sf-map, sf-verify, sf-checkpoint,
     │                                    sf-resume, sf-glossary-sync, sf-programa, sf-html, sf-emit, sf-validate,
-    │                                    sf-riesgos, sf-plan, sf-drift, sf-tablero
+    │                                    sf-riesgos, sf-observabilidad, sf-plan, sf-drift, sf-tablero
     │                                    ciclo destino: sf-plan-corto, sf-implementar, sf-implementar-fase, sf-revisar,
     │                                    sf-capacidad, sf-documentar, sf-retro, sf-crear-regla
     │                                    (convención: skills/ANATOMIA.md · catálogo: REFERENCIA.md)

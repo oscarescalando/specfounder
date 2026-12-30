@@ -36,7 +36,7 @@ import superficies  # noqa: E402
 import validar_kit  # noqa: E402
 
 COMANDOS = ("iniciar", "retomar", "ayuda")
-GATES = ("validar_spec.py", "validar_preparacion.py", "riesgos.py", "tareas.py", "plan.py",
+GATES = ("validar_spec.py", "validar_preparacion.py", "riesgos.py", "observabilidad.py", "tareas.py", "plan.py",
          "clasificar_riesgo.py", "tablero.py", "medir_sesiones.py", "capacidad.py",
          "programa.py", "spec_html.py")
 CONF = "rutas-sensibles.conf"

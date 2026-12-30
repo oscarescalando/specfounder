@@ -286,7 +286,7 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
         for script in ("medir_sesiones.py", "superficies.py", "instalar.py", "capacidad.py",
                        "construir_plugin.py", "generar_referencia.py", "validar_kit.py", "validar_spec.py",
                        "validar_preparacion.py", "tareas.py", "plan.py", "clasificar_riesgo.py", "tablero.py",
-                       "programa.py", "spec_html.py", "riesgos.py"):
+                       "programa.py", "spec_html.py", "riesgos.py", "observabilidad.py"):
             ruta = raiz / "scripts" / script
             if ruta.is_file():
                 p = subprocess.run([sys.executable, str(ruta), "--self-test"], capture_output=True, text=True)

@@ -8,9 +8,9 @@ Encadena G1 (validar_spec) + trazabilidad del TASKS.md:
      acentos, guiones ni el prefijo «Módulo:»: `S3.Módulo-Gastos` es «### Módulo: Gastos»).
   4. Cada id de `prueba` existe: SC-n en el SPEC, CR-n en RIESGOS.md, CO-n en OBSERVABILIDAD.md.
   5. Todas las tareas tienen cubre y prueba.
-  6. Solo si session.md dice `riesgo: "si"` u `observabilidad: "si"`: su documento existe, declara
-     controles (`- **CR-1:** …`) sin repetir id, y cada control tiene una tarea que lo prueba.
-     RIESGOS.md pasa además `riesgos.py validar` (niveles, cobertura y aprobación).
+  6. Solo si session.md dice `riesgo: "si"` u `observabilidad: "si"`: su documento existe y
+     cada control que declara (`- **CR-1:** …`) tiene una tarea que lo prueba.
+     Cada documento pasa además su validación completa (`riesgos.py` u `observabilidad.py validar`).
      Con "no" o sin decidir, no se exige nada.
 
 Uso:
@@ -30,11 +30,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tareas as tareas_mod  # noqa: E402
 import validar_spec  # noqa: E402
+import observabilidad  # noqa: E402
 import riesgos  # noqa: E402
 from programa import cabecera  # noqa: E402
 
 BLOQUES = {"riesgo": "CR", "observabilidad": "CO"}  # campo de session.md → sigla de sus controles
-VALIDADORES = {"riesgo": riesgos.validar}  # quien conoce la forma de cada documento
+VALIDADORES = {"riesgo": riesgos.validar, "observabilidad": observabilidad.validar}  # quien conoce la forma de cada documento
 
 
 def decisiones(ruta: Path) -> dict[str, str]:
@@ -59,20 +60,12 @@ def comprobar_bloques(ruta: Path, probados: set[str]) -> list[tuple[bool, str]]:
             r.append((False, f"se decidió aplicar {campo} y no encontré {nombre}"))
             continue
         ids = tareas_mod.controles(f.read_text(encoding="utf-8"), sigla)
-        repes = sorted({i for i in ids if ids.count(i) > 1})
         faltan = [i for i in dict.fromkeys(ids) if i not in probados]
-        valida = VALIDADORES.get(campo)
-        if valida:
-            fallos = [m for ok, m in valida(ruta)[0] if not ok]
-            if fallos:
-                r.append((False, f"{nombre}: {fallos[0]}{' …' if len(fallos) > 1 else ''}"))
-                continue
-        if not ids and valida:
-            r.append((True, f"{nombre}: sin controles que construir"))
+        fallos = [m for ok, m in VALIDADORES[campo](ruta)[0] if not ok]
+        if fallos:
+            r.append((False, f"{nombre}: {fallos[0]}{' …' if len(fallos) > 1 else ''}"))
         elif not ids:
-            r.append((False, f"{nombre} no declara ningún control «- **{sigla}-1:** …»"))
-        elif repes:
-            r.append((False, f"{nombre}: controles repetidos: {', '.join(repes[:4])}"))
+            r.append((True, f"{nombre}: sin controles que construir"))
         else:
             r.append((not faltan, f"{nombre}: {len(ids)} controles, todos con tarea" if not faltan
                       else f"{nombre}: controles sin tarea que los pruebe: {', '.join(faltan[:4])}"))
@@ -209,6 +202,17 @@ Prioridad: P1
                               (('"si"', "CR-1, CR-2", dos.replace("Ana Pérez, ", "")), "falta «Aprobada"), (('"quizá"',), "debe ser")):
             assert esperado in rojos(*mal), (mal, rojos(*mal))
         rojos('""')
+        # La observabilidad se exige igual, con su propio documento.
+        sesion.write_text('---\nobservabilidad: "si"\n---\n', encoding="utf-8")
+        contrato = p / ".specfounder" / "OBSERVABILIDAD.md"
+        for doc, esperado in ((None, "no encontré OBSERVABILIDAD.md"), ("# vacío\n", "OBSERVABILIDAD.md: "),
+                              ("Aprobada: Ana Pérez, 2027-01-15\n- **exportar** · sin observar: solo lee datos propios\n", "")):
+            if doc:
+                contrato.write_text(doc, encoding="utf-8")
+            malos = " | ".join(m for ok, m in comprobar(p)[0] if not ok)
+            assert esperado in malos and bool(malos) == bool(esperado), (doc, malos)
+        contrato.unlink()
+        sesion.unlink()
         # Una carpeta de módulo (modo programa) se valida igual que un proyecto.
         m = p / ".specfounder" / "modulos" / "csv"
         m.mkdir(parents=True)

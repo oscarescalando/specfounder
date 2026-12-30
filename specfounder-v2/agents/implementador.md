@@ -41,6 +41,7 @@ Devuelve SOLO este informe:
 <reglas>
 - No salgas de la tarea. El alcance es el paquete, no el módulo.
 - No inventes APIs: si la función/contrato que necesitas no existe, es una desviación que se reporta.
+- Con un control CO-n: el código de negocio llama solo a la API oficial de OpenTelemetry, con los nombres de OBSERVABILIDAD.md; el SDK vive únicamente en el arranque, con envío por lotes. Un fallo de telemetría nunca interrumpe la operación.
 - No marques la tarea ni hagas commits: eso es del hilo principal.
 - Respeta los ADRs aunque el código viejo los viole: se reporta la violación, no se imita.
 </reglas>
