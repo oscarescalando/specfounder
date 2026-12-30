@@ -236,7 +236,7 @@ def main(argv: list[str]) -> int:
         print(f"✗ IDE desconocido: {ide} (conocidos: {', '.join(superficies.SUPERFICIES)})", file=sys.stderr)
         return 2
     if ide == "claude-code":
-        print(f"Claude Code usa el instalador completo: {RAIZ / 'scripts' / 'install-claude-code.sh'} {proyecto}")
+        print(f"No se ha instalado ni actualizado nada. Claude Code usa el instalador completo: {RAIZ / 'scripts' / 'install-claude-code.sh'} {proyecto}")
         return 0
     if not proyecto.is_dir():
         print(f"✗ {proyecto} no existe", file=sys.stderr)

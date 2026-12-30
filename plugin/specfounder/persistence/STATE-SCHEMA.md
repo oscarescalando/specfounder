@@ -42,7 +42,7 @@ Se crea en la **raíz del proyecto objetivo** (no en este repo). Es la única fu
 
 ## Esquema de `session.md` (el cursor)
 
-Markdown con **frontmatter YAML** + un cuerpo mínimo. Se eligió markdown sobre JSON por portabilidad entre herramientas, fiabilidad de los LLM al leer/escribir, y porque un humano puede abrirlo y entender el progreso de un vistazo. **Debe mantenerse pequeño (~25-35 líneas):** al serlo, reescribirlo entero en cada checkpoint es barato y evita los errores de la "edición incremental".
+Markdown con **frontmatter YAML** + un cuerpo mínimo. Se eligió markdown sobre JSON por portabilidad entre herramientas, fiabilidad de los LLM al leer/escribir, y porque un humano puede abrirlo y entender el progreso de un vistazo. **Debe mantenerse pequeño (~25-35 líneas, sin contar la ronda pendiente, que va literal):** al serlo, reescribirlo entero en cada checkpoint es barato y evita los errores de la "edición incremental".
 
 ```markdown
 ---
@@ -87,7 +87,7 @@ adr_count: 1
 `domain`, `methodology`, `project_mode`, `phase`, `current_section`, `current_question_id`, `sections.*`, `updated_at`. Sin estos, el resume no es fiable. En dominios creativos, `methodology` es siempre `creative-bible` (no se pregunta; se fija al elegir el dominio).
 
 ### IDs de pregunta estables
-Formato `S{sección}.Q{n}` (p. ej. `S4.Q2`). Las preguntas adaptativas (no del guion base) se numeran `S{sección}.Qa{n}` (`a` = ad-hoc). El turno que abre una sección con la **confirmación por lotes** (modos existente y programa) usa el id `S{sección}.LOTE` e incluye la primera ronda: sus respuestas van en la misma línea del journal, y la siguiente ronda es `S{sección}.R2`. Las **rondas grill-me** (hasta 4 preguntas respondibles) usan el id `S{sección}.R{m}`; `current_question_id` apunta a la ronda en curso (`S2.R1`) o a la pregunta/gate solitaria (`S2.Q3`).
+Formato `S{sección}.Q{n}` (p. ej. `S4.Q2`). Las preguntas adaptativas (no del guion base) se numeran `S{sección}.Qa{n}` (`a` = ad-hoc). El turno que abre una sección con la **confirmación por lotes** (modos existente y programa) usa el id `S{sección}.LOTE` e incluye la primera ronda: sus respuestas van en la misma línea del journal, y la siguiente ronda es `S{sección}.R2`. Las rondas que nacen de la verificación final usan `CIERRE.R{m}`. Las **rondas grill-me** (hasta 4 preguntas respondibles) usan el id `S{sección}.R{m}`; `current_question_id` apunta a la ronda en curso (`S2.R1`) o a la pregunta/gate solitaria (`S2.Q3`).
 
 ---
 

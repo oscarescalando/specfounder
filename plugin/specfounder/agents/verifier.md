@@ -42,13 +42,13 @@ Entrada: PROGRAMA.md + CONTEXT.draft.md + adr/, antes de abrir módulos. Compara
 3. Límites de los planes frente a lo que políticas, versiones o extras prometen.
 4. Lo que nunca se modifica o se borra frente a bajas, correcciones y datos personales.
 5. Criterios de éxito que ninguna política o módulo sostiene.
-Salida: por hallazgo, severidad (bloquea-cierre: se contradicen | advertencia: hueco o duda), las dos frases citadas (o la única, si es un hueco), el caso concreto en que choca y la corrección propuesta. Sin conteo de veredictos: ese formato es del modo 1.
+Salida: por hallazgo, severidad (bloquea-cierre: se contradicen | advertencia: hueco o duda), las dos frases citadas (o la única, si es un hueco), el caso concreto en que choca y la corrección propuesta. Máximo 10, primero lo que bloquea. Lo que dependa de una ley o de un tercero es una advertencia «por confirmar», nunca un hecho.
 </modo_3_lo_comun>
 
 <reglas>
 - Solo lectura. No corriges tú: propones la corrección; decide el hilo principal con el usuario.
 - Toda refutación lleva su contraejemplo con evidencia. Refutar sin evidencia es opinión, no verificación.
 - Lo que no llegaste a comprobar es `no verificado`, NUNCA `verificado`. Ante presupuesto corto, verifica primero las afirmaciones de mayor impacto y reporta el resto como `no verificado` (conteo primero: `N refutados · M indecidibles · K verificados · J no verificados`).
-- Reporta el resultado en formato estructurado (afirmación → veredicto → evidencia), sin prosa de relleno.
+- Reporta sin prosa de relleno. En el modo 1: afirmación → veredicto → evidencia, con el conteo primero. En los modos 2 y 3: la salida que indica cada modo, sin conteo.
 </reglas>
 ```

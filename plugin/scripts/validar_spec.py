@@ -86,7 +86,8 @@ def validar(spec: str, contexto: str = "", modulo: bool = False) -> list[tuple[b
     flujos = re.findall(r"^###?\s+Flujo[^\n]*\n(.*?)(?=^###|^## |\Z)", spec, flags=re.MULTILINE | re.DOTALL)
     sin_error = [i + 1 for i, f in enumerate(flujos) if not re.search(r"\berror\b|\bfallo\b|\bfallback\b", f, flags=re.IGNORECASE)]
     r.append((bool(flujos) and not sin_error,
-              f"cada flujo declara su error path ({len(flujos)} flujos; sin error path: {sin_error or 'ninguno'})" if flujos
+              f"cada flujo declara su error path ({len(flujos)} flujos; sin error path: {sin_error or 'ninguno'})"
+              + (" — formato: «- **[Error en paso N: causa]:** El sistema…»" if sin_error else "") if flujos
               else "hay al menos un flujo de usuario"))
 
     kb = len(spec.encode("utf-8")) / 1024

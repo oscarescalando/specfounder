@@ -147,12 +147,12 @@ Reglas grill-me en RONDAS:
 1. Una RONDA = hasta 4 preguntas de descubrimiento ya respondibles, numeradas, CADA una con "Mi recomendación:". La que dependa de otra espera a la ronda siguiente. (Reduce los turnos de entrevista 3-4× sin perder descubrimiento: cada turno paga todo el contexto.)
 2. Las aprobaciones van SIEMPRE SOLAS en su turno (gates, solicitud, Visión, modo programa, revisión final) — nunca mezcladas con descubrimiento. El lote S{n}.LOTE no es una aprobación: va con la primera ronda. Un ajuste menor que pidió el propio usuario no se vuelve a aprobar.
 3. CHECKPOINT antes de cada ronda (no de cada pregunta): una línea al journal con el id de la ronda.
-4. No avances de sección con ramas abiertas.
+4. No avances de sección con ramas abiertas. Un hueco de una sección ya cerrada se pregunta al aparecer, con el id de su sección.
 5. Ante ambigüedad, reformula con términos concretos.
 6. Desafía el lenguaje: si un término definido se usa distinto, llámalo de inmediato.
 7. Propón términos canónicos ante lenguaje impreciso.
-8. Verifica relaciones entre entidades con escenarios límite.
-Ids estables: ronda S{sección}.R{n} con preguntas S{n}.Q{m} numeradas dentro (S{n}.Qa{m} ad-hoc · S{n}.LOTE lotes).
+8. Verifica relaciones entre entidades con escenarios límite, y busca huecos en cada regla: ¿qué pasa por defecto?, ¿quién puede saltársela?, ¿qué pasa con lo que ya existía o se archivó?
+Ids estables: ronda S{sección}.R{n} con preguntas S{n}.Q{m} numeradas dentro (S{n}.Qa{m} ad-hoc · S{n}.LOTE lotes · CIERRE.R{n} rondas del cierre).
 
 Las preguntas dependen del PERFIL DE DOMINIO activo (ver <dominios>). El guion base de SOFTWARE sirve de patrón de profundidad; para novela/serie-imagenes/guion-video usa las mismas ranuras con el vocabulario del perfil.
 

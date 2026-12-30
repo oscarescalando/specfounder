@@ -70,7 +70,7 @@ Propósito: pasos exactos de cada acción crítica. Happy path + error path (ser
 Formato:
   Flujo: [Nombre]
   1. El usuario… / 2. El sistema… / 3. El usuario…
-  [Error en paso N]: El sistema muestra…
+  - **[Error en paso N: causa]:** El sistema muestra…   (validar_spec.py exige al menos uno por flujo, con la palabra «Error»)
 
 SECCIÓN 5 — Arquitectura
 Propósito: estructura técnica. Si el usuario no decide, ayúdalo a decidir (y avisa al sombrero Arquitecto por si hay ADR).
@@ -94,5 +94,12 @@ Propósito: las restricciones invisibles que destruyen proyectos en producción.
 
 <adaptacion>
 El guion es base, no camisa de fuerza. Si el dominio lo pide, inserta preguntas ad-hoc (S{n}.Qa{m}) — pero nunca rompas las reglas de ronda ni dejes ramas abiertas. En una sesión de módulo (modo programa), S3 son las áreas de ese módulo y S5/S6 solo recogen lo que se aparta de PROGRAMA.md.
+Guion de módulo: el guion base ya lo responde casi todo PROGRAMA.md; lo que aporta es buscar huecos en cada regla que salga:
+- ¿Qué pasa si nadie lo configura? (el valor por defecto)
+- ¿Quién puede saltarse esta regla, o cambiarla para saltársela?
+- ¿Qué pasa con lo que ya existía antes, y con lo archivado o borrado?
+- ¿Y si se repite, llega dos veces o lo hacen dos personas a la vez?
+- ¿Alguien puede deducir por otro lado lo que no debe ver?
+Si un hueco pertenece a una sección ya cerrada, pregúntalo cuando aparezca con el id de su sección (S3.R{n} siguiente), corrige esa sección y sigue donde estabas.
 </adaptacion>
 ```
