@@ -119,6 +119,7 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 ├── .claude-plugin/
 │   └── marketplace.json               ← registra este repo como marketplace de Claude Code (plugin: ./plugin)
 ├── plugin/                            ← 📦 plugin de Claude Code, GENERADO (construir_plugin.py; no editar)
+├── example/                           ← ejemplo completo: un SaaS de 24 módulos, su documentación y cómo se creó
 ├── evals/                             ← escenarios dorados para evaluar cambios al sistema
 └── specfounder-v2/
     ├── core/coordinator.md            ← núcleo de la sesión (hilo principal)
@@ -180,6 +181,8 @@ Un sistema con 12 módulos relacionados, varias ediciones y planes no se levanta
 1. **Lo común, una sola vez** → `PROGRAMA.md`: visión, ediciones, planes, perfiles y políticas que cumplen todos los módulos. Para un SaaS que usarán muchas empresas hay un guion propio ([`software-saas.md`](specfounder-v2/domains/software-saas.md)): aislamiento de datos, sitio propio al registrarse, planes, transacciones, auditoría y observabilidad.
 2. **Una sesión por módulo**, cada una con su spec y su **contrato** (`MODULO.md`: qué ofrece, qué necesita de otros, de qué datos es dueño). La sesión lee los contratos de sus dependencias, nunca sus specs: el módulo 14 cuesta lo mismo que el 2.
 3. **Los scripts llevan la cuenta** (0 tokens): `programa.py estado` dice qué módulos tocan y cuáles pueden avanzar a la vez; `validar` detecta ciclos, contratos que no encajan y ediciones incompletas; `afecta <módulo>` dice a quién alcanza un cambio y `cambio` deja «por revisar» los módulos ya empezados.
+
+**Ejemplo completo:** [`example/`](example/README.md) contiene un sistema de facturación de 24 módulos creado así, con el paso a paso, la conversación entera y la documentación que generó.
 
 ### Cómo se controla el contexto
 

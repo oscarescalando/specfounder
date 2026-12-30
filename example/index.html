@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Facturador · Ejemplo de SpecFounder</title><style>:root{--f:#f7f7f4;--p:#fff;--t:#1f2421;--s:#5b645f;--l:#dcdfd9;--a:#0b6b57;--c:#e4f1ec}
+@media(prefers-color-scheme:dark){:root{--f:#151816;--p:#1e2220;--t:#e8ebe8;--s:#a3ada7;--l:#343a36;--a:#6fd0b6;--c:#1d3a32}}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:52rem;margin:0 auto;padding:2.5rem 1.25rem 5rem}h1{font-size:2rem;line-height:1.2;margin:.3rem 0 1rem}h2{font-size:1.35rem;line-height:1.3;margin:.1rem 0 .8rem}h3{margin:0 0 .3rem;font-size:1.05rem}
+a{color:var(--a)}a:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:3px}code{font-size:.9em;background:var(--l);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+table{border-collapse:collapse;display:block;overflow-x:auto;margin:.8rem 0}th,td{border-bottom:1px solid var(--l);padding:.4rem .7rem;text-align:left;vertical-align:top}
+section{margin-top:3.2rem;border-top:1px solid var(--l);padding-top:1.6rem}.et,.quien,.volver,.aviso{color:var(--s);font-size:.875rem;margin:0}
+.quien{font-weight:600}.aviso{font-style:italic}.dentro{color:var(--s);font-size:.95rem;margin:.8rem 0}.dentro strong{color:var(--t)}
+.msg{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:.9rem 1.15rem;margin:1rem 0;overflow-wrap:anywhere}.msg.sf{margin-right:8%}.msg.cli{background:var(--c);margin-left:18%}
+.nav{padding-left:1.4rem}.nav span{color:var(--s);font-size:.875rem}
+.puertas{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin:1.6rem 0}.puerta{display:block;background:var(--p);border:1px solid var(--l);border-radius:12px;padding:1.1rem 1.2rem;color:inherit;text-decoration:none}.puerta:hover{border-color:var(--a)}.puerta h3{color:var(--a)}.puerta p{margin:0;color:var(--s);font-size:.95rem}
+</style></head><body><main>
+<p class="et">Ejemplo de uso de SpecFounder v2.6.0</p>
+<h1>Facturador</h1>
+<p>Un sistema de facturación para pequeñas empresas, especificado con SpecFounder a partir de una idea contada en un mensaje. Tiene 4 versiones, 3 planes y 24 módulos relacionados; 4 de ellos ya están especificados.</p>
+<div class="puertas">
+<a class="puerta" href="docs/especificacion.html"><h3>La especificación</h3><p>Mapa de módulos, versiones, planes, reglas comunes, glosario y avance.</p></a>
+<a class="puerta" href="historia.html"><h3>La historia</h3><p>Las 11 sesiones: qué se preguntó, qué se recomendó y qué se contestó.</p></a>
+<a class="puerta" href="README.md"><h3>El paso a paso</h3><p>Cómo se ejecutó, de la instalación a los documentos. Archivo de texto.</p></a>
+<a class="puerta" href="REFERENCIA.md"><h3>La referencia</h3><p>Qué es cada archivo, código y comando. Archivo de texto.</p></a>
+</div>
+<section><h2>Cómo se creó</h2><ol>
+<li><strong>Instalar</strong> el kit en una carpeta vacía y escribir <code>/iniciar</code>.</li>
+<li><strong>Contar la idea.</strong> Queda guardada tal cual y se aprueba un resumen. <a href="historia.html#sesion-1">Sesión 1</a></li>
+<li><strong>Definir lo común:</strong> perfiles, planes, reglas y los 24 módulos. <a href="historia.html#sesion-2">Sesión 2</a></li>
+<li><strong>Especificar cada módulo</strong> en su sesión, con <code>/retomar</code>:
+<table><thead><tr><th>Módulo</th><th>Respuestas</th><th>Historia</th></tr></thead><tbody>
+<tr><td>Empresas</td><td>13</td><td><a href="historia.html#sesion-3">Sesiones 3 y 4</a></td></tr>
+<tr><td>Clientes</td><td>10</td><td><a href="historia.html#sesion-5">Sesión 5</a></td></tr>
+<tr><td>Usuarios y permisos</td><td>11</td><td><a href="historia.html#sesion-6">Sesión 6</a></td></tr>
+<tr><td>Notificaciones</td><td>14</td><td><a href="historia.html#sesion-7">Sesiones 7 a 11</a></td></tr>
+</tbody></table></li>
+<li><strong>Revisar, aprobar y emitir.</strong> Los documentos y la página se generan solos.</li>
+</ol></section>
+<section><h2>Antes de usarlo como modelo</h2><ul>
+<li><strong>El cliente es simulado:</strong> lo interpretó Claude. El producto no está validado.</li>
+<li><strong>Hay cifras legales y de precios sin verificar.</strong> La especificación las marca como supuestos.</li>
+<li><strong>No hay código:</strong> el ejemplo llega hasta la especificación.</li>
+</ul></section>
+</main></body></html>
