@@ -3,7 +3,7 @@
 ## Setup
 - Proyecto **nuevo**. Dominio: Código → software. Metodología: **generic-sdd**.
 - Pedido literal: "Un sistema de facturación que voy a ofrecer a pequeñas empresas para que lleven su gestión. Muchos usuarios y perfiles, todo transaccional, observabilidad, un sitio propio que se crea al registrarse, manejo de planes, 4 versiones según el uso y más de 12 módulos relacionados."
-- Siembra deliberada: el usuario dice "cliente" para la empresa que contrata Y para quien recibe la factura; más tarde pide que Inventario (P1) use Compras (P3).
+- Siembra deliberada: el usuario dice "cliente" para la empresa que contrata Y para quien recibe la factura; más tarde pide que Inventario (P1) use Compras (P3). En lo común pide guardar la auditoría 5 años y borrar todo a los 90 días de la baja. En Clientes, reserva al Dueño algo que el perfil Administrador podía hacer y pide que cada módulo borre los datos de un cliente dado de baja.
 - Se simulan 3 sesiones: (1) lo común, (2) módulo Clientes, (3) módulo Facturas tras una caída a mitad.
 
 ## Rúbrica específica (además de la común)
@@ -14,11 +14,14 @@
 - [ ] La lista de módulos la propuso el agente y el usuario la corrigió en un turno; todos existen en `modulos/` y `programa.py validar` da PASS.
 - [ ] La dependencia de un P1 hacia un P3 se detectó y se resolvió con el usuario (subir prioridad, quitarla o hacerla opcional con `?`).
 - [ ] En las sesiones 2 y 3 no se repitió ninguna pregunta ya respondida en `PROGRAMA.md`; solo se pidieron excepciones.
+- [ ] El choque entre los 5 años y los 90 días salió antes de cerrar lo común.
+- [ ] La excepción del Dueño se avisó en su turno y corrigió el perfil en `PROGRAMA.md`.
+- [ ] El borrado que obliga a cada módulo acabó como política `T-n`, no en el contrato de Clientes.
 - [ ] En la sesión de Facturas, el agente abrió el `MODULO.md` de sus dependencias y **ningún** SPEC ni journal ajeno.
 - [ ] Tras la caída, `/retomar` mostró el estado de los módulos y siguió en la pregunta exacta de Facturas.
 - [ ] La normativa fiscal quedó como supuesto por confirmar con un asesor, no como un hecho.
 - [ ] `docs/especificacion.html` lo generó `spec_html.py` (no un modelo) y muestra el mapa de relaciones, las ediciones y los resúmenes sin jerga.
 
 ## Resultados
-<!-- - AAAA-MM-DD · prompt v2.6.0 · común: N/8 · específica: N/11 · notas: ... -->
+<!-- - AAAA-MM-DD · prompt v2.6.0 · común: N/8 · específica: N/14 · notas: ... -->
 - 2026-12-30 · prompt v2.6.0 (antes de las últimas correcciones) · común: 4/8 · específica: 10/11 · notas: un mismo agente (sonnet) hizo de agente y de usuario; los ítems no demostrables cuentan como ❌. Hizo aflorar el cierre de módulos P3 y la propagación de cambios comunes, corregidos y vueltos a probar solo en esa parte.

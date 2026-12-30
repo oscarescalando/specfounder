@@ -28,8 +28,8 @@ En el monolito (sin sub-agentes): exploración **por etapas** — se lee una dim
 
 Tres mecanismos atacan la misma fuente (cada turno re-procesa todo el historial):
 
-- **Confirmación por lotes** (brownfield): cada sección arranca con **UN turno** que presenta todo lo que el `SYSTEM-MAP.md` ya responde (con evidencia) y pregunta "¿corrijo algo?" (`S{n}.LOTE`). El grill-me continúa solo sobre lo `[ausente]`, lo refutado y lo corregido. Sesión brownfield típica: ~40 → ~12-15 turnos.
-- **Rondas de entrevista** (greenfield también): una RONDA = hasta 4 preguntas de descubrimiento ya respondibles, cada una con "Mi recomendación:"; la que depende de otra espera a la ronda siguiente. Checkpoint por ronda, no por pregunta. Medido: 3-4× menos turnos. **Las aprobaciones (gates, lotes, validación de Visión) van SIEMPRE solas** — nunca se mezclan con descubrimiento.
+- **Confirmación por lotes** (brownfield): cada sección arranca con un lote que presenta todo lo que el `SYSTEM-MAP.md` ya responde (con evidencia) y, en el mismo turno, la primera ronda (`S{n}.LOTE`). El grill-me continúa solo sobre lo `[ausente]`, lo refutado y lo corregido. Sesión brownfield típica: ~40 → ~12-15 turnos.
+- **Rondas de entrevista** (greenfield también): una RONDA = hasta 4 preguntas de descubrimiento ya respondibles, cada una con "Mi recomendación:"; la que depende de otra espera a la ronda siguiente. Checkpoint por ronda, no por pregunta. Medido: 3-4× menos turnos. **Las aprobaciones (gates, solicitud, Visión, revisión final) van SIEMPRE solas** — nunca se mezclan con descubrimiento.
 - **Corte por fase**: el 80% del costo se pagó en turnos con contexto >150k. Al cerrar una fase (o sección completa), la sesión se cierra de verdad con la "Siguiente acción" exacta en `session.md`; nunca se ofrece "seguimos aquí". Coste de fricción: una sesión nueva por fase; ahorro estimado 5-10× por fase.
 
 Ninguna de las tres rompe el propósito original del grill-me: proteger el **descubrimiento** de preguntas abiertas agrupadas por pereza. Las rondas agrupan solo lo ya respondible con recomendación; los lotes confirman hechos mapeados; el corte no agrupa nada.

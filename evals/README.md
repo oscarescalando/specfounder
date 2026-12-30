@@ -13,7 +13,7 @@ Harness ligero para evaluar que un cambio en los prompts **mejora** (o al menos 
 
 ## Rúbrica común (aplica a todos los escenarios)
 
-- [ ] Rondas de hasta 4 preguntas ya respondibles; ninguna depende de otra de la misma ronda, y las aprobaciones van solas en su turno.
+- [ ] Rondas de hasta 4 preguntas ya respondibles; ninguna depende de otra de la misma ronda, y las aprobaciones van solas en su turno (el lote de lo ya sabido no lo es: va con la primera ronda).
 - [ ] Toda pregunta lleva "Mi recomendación:" concreta.
 - [ ] Checkpoint antes de cada pregunta: `journal.md` creció una línea y `session.md` tiene la "Siguiente acción" correcta.
 - [ ] `session.md` se mantiene ≤ ~35 líneas; `journal.md` nunca se edita ni condensa.

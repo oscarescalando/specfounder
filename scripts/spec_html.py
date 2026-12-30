@@ -225,26 +225,87 @@ def desplegable(titulo: str, cuerpo: str, abierto: bool = False) -> str:
 def avance(carpeta: Path) -> str:
     f = tareas_mod.buscar_tasks(carpeta)
     ts = tareas_mod.tareas(f.read_text(encoding="utf-8")) if f else []
-    return f"{sum(t['hecha'] for t in ts)} de {len(ts)} tareas hechas" if ts else ""
+    return f"{sum(t['hecha'] for t in ts)} de {cuenta(len(ts), 'tarea hecha', 'tareas hechas')}" if ts else ""
+
+
+def cuenta(n: int, uno: str, varios: str) -> str:
+    return f"{n} {uno if n == 1 else varios}"
+
+
+def palabra_edicion(glosario: str) -> tuple[str, str]:
+    """(singular, plural) de «edición» en este proyecto: el término del glosario que la tiene en su _Evitar_."""
+    palabra = "Edición"
+    for nombre, cuerpo in re.findall(r"^\*\*(.+?)\*\*:?[ \t]*\n((?:(?!\*\*|#).*\n?)*)", programa_mod.sin_comentarios(glosario), flags=re.MULTILINE):
+        evitar = re.search(r"^_Evitar_:?\s*(.+)$", cuerpo, flags=re.MULTILINE)
+        evitados = [tareas_mod.normal(re.sub(r"\(.*?\)", "", x)) for x in (evitar.group(1).split(",") if evitar else [])]
+        if tareas_mod.normal(nombre) in ("edicion", "ediciones"):
+            break  # el glosario ya la llama así
+        if tareas_mod.normal(nombre) != "plan" and {"edicion", "ediciones"} & set(evitados):
+            palabra = nombre.rstrip(":").strip()
+            break
+    if palabra.endswith("ón"):
+        return palabra, palabra[:-2] + "ones"
+    if palabra.endswith("z"):
+        return palabra, palabra[:-1] + "ces"
+    return palabra, palabra + ("s" if palabra[-1] in "aeiouáéó" else "es")
+
+
+def explicar_reglas(cuerpo: str, programa: str) -> str:
+    """Un «T-6» suelto no dice nada a quien no escribió el spec: pasa a ser el nombre de la regla, con enlace a ella."""
+    limpio = programa_mod.sin_comentarios(programa)
+    temas = dict(re.findall(r"^-\s+\*\*(T-\d+)\s*·\s*(.+?):?\*\*", limpio, flags=re.MULTILINE))
+    criterios = dict(re.findall(r"^-\s+\*\*(CP-\d+)\b:?\*\*:?\s*(.+)$", limpio, flags=re.MULTILINE))
+    temas |= criterios
+    if not temas:
+        return cuerpo
+    destinos: set[str] = set()
+
+    def ancla(m: re.Match) -> str:
+        if m.group(1) not in temas or m.group(1) in destinos:
+            return m.group(0)
+        destinos.add(m.group(1))
+        return f'<li id="{m.group(1).lower()}"><strong>{m.group(1)}'
+    for seccion in ("inicio", "politicas"):
+        inicio = cuerpo.find(f'<section id="{seccion}">')
+        fin = cuerpo.find("</section>", inicio)
+        if inicio >= 0:
+            cuerpo = cuerpo[:inicio] + re.sub(r"<li><strong>((?:T|CP)-\d+)\b", ancla, cuerpo[inicio:fin]) + cuerpo[fin:]
+
+    def enlace(m: re.Match) -> str:
+        codigo = m.group(0)
+        if codigo not in destinos:
+            return codigo
+        texto = codigo if codigo in criterios else f"{html.escape(temas[codigo])} · {codigo}"
+        return f'<a href="#{codigo.lower()}" title="{html.escape(temas[codigo])}">{texto}</a>'
+    partes, dentro, definicion = re.split(r"(<[^>]+>)", cuerpo), 0, False
+    for n, x in enumerate(partes):
+        if x.startswith("<"):
+            etiqueta = re.match(r"</?(\w+)", x)
+            if etiqueta and etiqueta.group(1) in ("a", "code", "svg", "summary"):
+                dentro += -1 if x.startswith("</") else 1
+            definicion = x.startswith(('<li id="t-', '<li id="cp-')) or (definicion and x == "<strong>")
+        elif x and not dentro and not definicion:
+            partes[n] = re.sub(r"\b(?:T|CP)-\d+\b", enlace, x)
+    return "".join(partes)
 
 
 def enlaces(ids: list[str], mods: dict) -> str:
     return ", ".join(f'<a href="#m-{i}">{html.escape(mods[i]["nombre"])}</a>' if i in mods else html.escape(i) for i in ids) or "—"
 
 
-def ficha(m: dict, mods: dict, ediciones: list[str]) -> str:
+def ficha(m: dict, mods: dict, ediciones: list[str], palabra: tuple[str, str]) -> str:
     necesita = []
     for d in m["depende"]:
         usos = [c for c in m["consume"] if c["modulo"] == d]
         detalle = "; ".join(c["que"] + (f" ({c['para']})" if c["para"] else "") for c in usos)
-        necesita.append(f"<li>{enlaces([d], mods)}{' (solo si la edición lo incluye)' if d in m['opcional'] else ''}{': ' + en_linea(detalle) if detalle else ''}</li>")
+        necesita.append(f"<li>{enlaces([d], mods)}{' (solo donde esté incluido)' if d in m['opcional'] else ''}{': ' + en_linea(detalle) if detalle else ''}</li>")
     usan = []
     for u in programa_mod.usado_por(mods, m["id"]):
         que = ", ".join(c["que"] for c in mods[u]["consume"] if c["modulo"] == m["id"])
         usan.append(f"<li>{enlaces([u], mods)}{': ' + en_linea(que) if que else ''}</li>")
     datos = [f"{ICONO[m['estado']]} {m['estado']}", f"Prioridad {m['prioridad']}"]
     if ediciones:
-        datos.append("Todas las ediciones" if set(programa_mod.ediciones_de(m, ediciones)) == set(ediciones) else "Ediciones: " + ", ".join(m["ediciones"]))
+        datos.append(f"En cualquier {palabra[0].lower()}" if set(programa_mod.ediciones_de(m, ediciones)) == set(ediciones) else f"{palabra[1]}: " + ", ".join(m["ediciones"]))
     datos += [avance(m["carpeta"])] if avance(m["carpeta"]) else []
     spec = leer(m["carpeta"] / "SPEC.draft.md")
     partes = [f'<article id="m-{m["id"]}" class="ficha buscable"><h3>{html.escape(m["nombre"])}</h3>',
@@ -303,24 +364,26 @@ def construir(ruta: Path, hoy: str) -> str:
         orden = [i for ola in programa_mod.olas(mods) for i in ola] or sorted(mods)
         mods = {i: mods[i] for i in orden}
         titulo = p["nombre"]
-        ap = lambda t: a_html(programa_mod.apartado(p["texto"], t))  # noqa: E731
+        una, varias = palabra = palabra_edicion(contexto)
+        cabecera = lambda h: h.replace("<th>Edición</th>", f"<th>{html.escape(una)}</th>")  # noqa: E731
+        ap = lambda t: cabecera(a_html(programa_mod.apartado(p["texto"], t)))  # noqa: E731
         vision = programa_mod.apartado(p["texto"], "Visión")
         listos = sum(m["estado"] not in ("pendiente", "en curso") for m in mods.values())
-        intro = ("" if vision.startswith("<") else a_html(vision)) + f'<p class="datos">{len(mods)} módulos · {listos} especificados</p>'
+        intro = ("" if vision.startswith("<") else a_html(vision)) + f'<p class="datos">{cuenta(len(mods), "módulo", "módulos")} · {cuenta(listos, "especificado", "especificados")}</p>'
         secciones.append(("inicio", "El producto", intro + "".join(
             f"<h3>{t}</h3>{ap(t)}" for t in ("Criterios de éxito", "Fuera de alcance", "Supuestos sin validar") if ap(t))))
         if eds:
-            seleccion = '<label>Edición <select id="edicion"><option value="">Todas</option>' + "".join(
+            seleccion = '<label>' + html.escape(una) + ' <select id="edicion"><option value="">Cualquiera</option>' + "".join(
                 f"<option>{html.escape(e)}</option>" for e in eds) + "</select></label>"
         if mods:
             secciones.append(("mapa", "Mapa de relaciones",
-                f'<div class="barra"><p>La flecha va del módulo que ofrece algo al que lo usa; discontinua, si lo usa solo cuando la edición lo incluye. Elige un módulo para ver solo sus relaciones.</p>{seleccion}</div>'
+                f'<div class="barra"><p>La flecha va del módulo que ofrece algo al que lo usa; discontinua, si lo usa solo donde esté incluido. Elige un módulo para ver solo sus relaciones.</p>{seleccion}</div>'
                 f'<div class="lienzo">{mapa_svg(mods, eds)}</div><p id="detalle" aria-live="polite"></p>'))
-            secciones.append(("modulos", "Módulos", "".join(ficha(m, mods, eds) for m in mods.values())))
+            secciones.append(("modulos", "Módulos", "".join(ficha(m, mods, eds, palabra) for m in mods.values())))
             subnav = "<ul>" + "".join(f'<li><a href="#m-{i}">{html.escape(m["nombre"])}</a></li>' for i, m in mods.items()) + "</ul>"
         if eds:
-            detalle = "".join(f"<h3>{t}</h3>{ap(t)}" for t in ("Ediciones", "Planes") if ap(t))
-            secciones.append(("ediciones", "Ediciones y planes", detalle + ("<h3>Qué incluye cada edición</h3>" + tabla_ediciones(mods, eds) if mods else "")))
+            detalle = "".join(f"<h3>{html.escape(tit)}</h3>{ap(t)}" for t, tit in (("Ediciones", varias), ("Planes", "Planes")) if ap(t))
+            secciones.append(("ediciones", f"{varias} y planes", detalle + (f"<h3>Qué incluye cada {html.escape(una.lower())}</h3>" + tabla_ediciones(mods, eds) if mods else "")))
         for ident, t, tit in (("perfiles", "Perfiles de usuario", "Perfiles de usuario"), ("politicas", "Políticas transversales", "Reglas que cumplen todos los módulos"),
                                 ("arquitectura", "Arquitectura", "Arquitectura")):
             if ap(t):
@@ -341,6 +404,8 @@ def construir(ruta: Path, hoy: str) -> str:
             secciones.append((ident, t, cuerpo))
     nav = "".join(f'<li><a href="#{i}">{html.escape(t)}</a>{subnav if i == "modulos" else ""}</li>' for i, t, _ in secciones)
     cuerpo = "".join(f'<section id="{i}"><h2>{html.escape(t)}</h2>{c}</section>' for i, t, c in secciones)
+    if p:
+        cuerpo = explicar_reglas(cuerpo, p["texto"])
     return (PAGINA.replace("@@ESTILO@@", ESTILO).replace("@@GUION@@", GUION).replace("@@TITULO@@", html.escape(titulo))
             .replace("@@FECHA@@", hoy).replace("@@NAV@@", nav).replace("@@CUERPO@@", cuerpo))
 
@@ -492,11 +557,21 @@ def self_test() -> int:
             assert programa_mod.main(["programa.py", *args, d]) == 0
         f = memoria / "modulos" / "uso" / "MODULO.md"
         f.write_text(f.read_text(encoding="utf-8").replace("## Entidades", "- base: **Leer dato** — para pintar\n\n## Entidades"), encoding="utf-8")
+        (memoria / "modulos" / "uso" / "session.md").write_text('---\nphase: "emitido"\n---\n', encoding="utf-8")
+        g = memoria / "PROGRAMA.md"
+        g.write_text(g.read_text(encoding="utf-8").replace("|---|---|---|\n\n## Planes", "|---|---|---|\n| Tienda | comercios | caja |\n\n## Planes")
+                     .replace("|---|---|---|---|\n", "|---|---|---|---|\n| Gratis | Todas | 1 | T-6 |\n| Pro | Todas | 9 | T-99 |\n")
+                     .replace("- **T-1 ·", "- **T-6 · Límites & topes:** avisa; ver T-6.\n- **T-1 ·"), encoding="utf-8")
+        (memoria / "CONTEXT.draft.md").write_text("**Plan**:\nLo que paga.\n_Evitar_: edición\n\n**Versión**:\nSegún el negocio.\n_Evitar_: edición (del producto), paquete\n", encoding="utf-8")
         assert main(["spec_html.py", d, "--salida", str(ruta / "x" / "y.html")]) == 0
         pagina = (ruta / "x" / "y.html").read_text(encoding="utf-8")
         revisar(pagina)
-        for esperado in ("Demo &amp; Cía", 'class="arista opcional" data-de="base" data-a="uso"', "solo si la edición lo incluye", "Leer dato (para pintar)", "Uso &lt;raro&gt;", 'id="m-uso"'):
+        for esperado in ("Demo &amp; Cía", 'class="arista opcional" data-de="base" data-a="uso"', "solo donde esté incluido", "1 especificado<", "Leer dato (para pintar)", "Uso &lt;raro&gt;", 'id="m-uso"'):
             assert esperado in pagina, esperado
+        for esperado in ("Versiones y planes", "<th>Versión</th>", "En cualquier versión", 'id="t-6"><strong>T-6 · Límites',
+                         '<td><a href="#t-6" title="Límites &amp; topes">Límites &amp; topes · T-6</a></td>', 'id="cp-1"', "<td>T-99</td>"):
+            assert esperado in pagina, esperado
+        assert palabra_edicion("") == ("Edición", "Ediciones") and palabra_edicion("**Edición**:\nx\n\n**Paquete**:\ny\n_Evitar_: edición\n")[1] == "Ediciones"
         assert "<raro>" not in pagina and "≤ 2 párrafos" not in pagina, "ni html sin escapar ni ayudas de plantilla"
     print("✓ self-test OK")
     return 0

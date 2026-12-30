@@ -55,7 +55,7 @@ methodology: "openspec"        # openspec | github-spec-kit | generic-sdd | crea
 project_mode: "existente"      # nuevo | nuevo-con-material | existente | re-spec-parcial | glosario-urgente
 scope: "proyecto"              # proyecto | programa (raíz de un proyecto grande) | modulo
 project_name: "Mi Proyecto"
-project_root: "/ruta/al/proyecto"
+project_root: "."              # siempre "." (la carpeta que contiene .specfounder/); nunca la ruta del equipo: puede ir a git
 phase: "entrevista"            # seleccion | exploracion | vision | entrevista | cierre | emitido
 vision_mode: "generada"        # generada | aportada | derivada (desde material, sf-brief) | "" si aún no se definió
 current_section: 2             # 1..6  (0 = aún en selección)
@@ -87,7 +87,7 @@ adr_count: 1
 `domain`, `methodology`, `project_mode`, `phase`, `current_section`, `current_question_id`, `sections.*`, `updated_at`. Sin estos, el resume no es fiable. En dominios creativos, `methodology` es siempre `creative-bible` (no se pregunta; se fija al elegir el dominio).
 
 ### IDs de pregunta estables
-Formato `S{sección}.Q{n}` (p. ej. `S4.Q2`). Las preguntas adaptativas (no del guion base) se numeran `S{sección}.Qa{n}` (`a` = ad-hoc). Los turnos de **confirmación por lotes** (modo existente) usan el id `S{sección}.LOTE`. Las **rondas grill-me** (hasta 4 preguntas respondibles) usan el id `S{sección}.R{m}`; `current_question_id` apunta a la ronda en curso (`S2.R1`) o a la pregunta/gate solitaria (`S2.Q3`).
+Formato `S{sección}.Q{n}` (p. ej. `S4.Q2`). Las preguntas adaptativas (no del guion base) se numeran `S{sección}.Qa{n}` (`a` = ad-hoc). El turno que abre una sección con la **confirmación por lotes** (modos existente y programa) usa el id `S{sección}.LOTE` e incluye la primera ronda: sus respuestas van en la misma línea del journal, y la siguiente ronda es `S{sección}.R2`. Las **rondas grill-me** (hasta 4 preguntas respondibles) usan el id `S{sección}.R{m}`; `current_question_id` apunta a la ronda en curso (`S2.R1`) o a la pregunta/gate solitaria (`S2.Q3`).
 
 ---
 

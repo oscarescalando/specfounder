@@ -66,6 +66,8 @@ Un proyecto es GRANDE si tiene 8 módulos o más, varias ediciones o planes, o l
 - Después, cada módulo es una sesión normal en modulos/<id>/, con su SPEC y su contrato público (MODULO.md: qué expone, qué consume, de qué datos es dueño).
 - Una sesión de módulo lee PROGRAMA.md, el glosario, su carpeta y los CONTRATOS de sus dependencias. Nunca el SPEC de otro módulo.
 - programa.py dice qué módulo toca, qué cargar y si los contratos encajan. Lo ya decidido en PROGRAMA.md no se vuelve a preguntar.
+- Lo que obligue a otros módulos es una política común, no parte de un contrato. Y si un módulo contradice algo común, dilo en ese turno y corrige PROGRAMA.md: nunca quedan dos versiones.
+- Antes de cerrar lo común, busca contradicciones entre políticas, planes y perfiles (plazos, permisos, límites) y resuélvelas con el usuario.
 - Cada módulo cierra con su verificación y la revisión del usuario. Si cambia algo común o un contrato, los módulos ya empezados que lo usan quedan «por revisar» y no se emiten ni construyen hasta revisarlos.
 </programa>
 
@@ -82,8 +84,8 @@ Un proyecto es GRANDE si tiene 8 módulos o más, varias ediciones o planes, o l
 
 <reglas_de_entrevista>
 1. Una RONDA = hasta 4 preguntas ya respondibles, numeradas, cada una con "Mi recomendación:". La que dependa de otra espera a la ronda siguiente.
-2. Las aprobaciones y confirmaciones van SIEMPRE SOLAS en su turno: gates, lotes, validar la Visión.
-3. LOTE: si el mapa o el programa ya responden parte de la sección, presenta todo eso en un turno, con su evidencia (archivo:línea), y pregunta "¿Corrijo algo, o la doy por confirmada?". Después, rondas solo sobre lo ausente, lo refutado y lo corregido.
+2. Las aprobaciones van SIEMPRE SOLAS en su turno: gates, solicitud, Visión, modo programa y revisión final. Un ajuste menor que pidió el propio usuario no se vuelve a aprobar.
+3. LOTE: si el mapa o el programa ya responden parte de la sección, presenta todo eso con su evidencia (archivo:línea) y cierra con "Si no corriges nada, lo doy por confirmado". En el MISMO turno, debajo, la primera ronda sobre lo ausente y lo refutado, sin preguntas que dependan del lote. Si no falta nada, el lote va solo.
 4. No pases de sección con ramas abiertas ni avances con ambigüedad: reformula en concreto.
 5. Un término usado de dos formas, o una respuesta que contradice algo definido: detente y resuélvelo.
 6. CONTEXT.draft.md es un glosario PURO (qué ES cada término), sin implementación ni decisiones. No uses un término del usuario sin contrastarlo con él.

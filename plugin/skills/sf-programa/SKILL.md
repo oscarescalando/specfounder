@@ -17,16 +17,19 @@ Un sistema de 12 módulos no cabe en una sesión ni en un solo SPEC. Aquí cada 
 3. Lista de módulos: propónla tú a partir de lo dicho, con prioridad, ediciones y dependencias, y que el usuario la corrija en un turno. Sus nombres usan los términos del glosario, nunca los de _Evitar_. Crea cada uno:
    `programa.py nuevo facturas "Facturas" --prioridad P1 --depende clientes,productos --ediciones Pro,Empresa --resumen "Emite y numera las facturas."`
    `--depende productos,existencias?`: el `?` la hace opcional, para lo que se usa solo si la edición lo incluye.
-4. `programa.py validar` hasta PASS. Cierra lo común: en el `session.md` de la raíz, `phase: emitido`, secciones `completa` y Siguiente acción «elegir módulo con `programa.py estado`». Desde aquí no se vuelve a tocar salvo que cambie lo común: manda el `session.md` de cada módulo. Corte por fase.
+4. `programa.py validar` hasta PASS y sf-verify en modo común: contradicciones entre políticas, planes y perfiles. Resuélvelas con el usuario en una ronda.
+5. Cierra lo común: en el `session.md` de la raíz, `phase: emitido`, secciones `completa` y Siguiente acción «elegir módulo con `programa.py estado`». Desde aquí no se vuelve a tocar salvo que cambie lo común: manda el `session.md` de cada módulo. Corte por fase.
 
 Si ya había un SPEC.draft.md único, reparte su §3-§4 entre los módulos y lo demás en PROGRAMA.md; no vuelvas a preguntar nada.
 
 ## B. Un módulo por sesión
 1. `programa.py abrir <id>` crea la sesión del módulo y lista qué leer. Lee SOLO eso.
-2. Primer turno, `S1.LOTE`: lo que PROGRAMA.md y el contrato ya responden. Las políticas T-n se heredan: anota solo excepciones.
+2. Primer turno, `S1.LOTE`: lo que PROGRAMA.md y el contrato ya responden y, debajo, la primera ronda. Con el usuario, cita una política por su tema («límites del plan»), no solo por su código.
+   Las T-n se heredan: anota solo excepciones. Si una excepción contradice algo común (un perfil que ya no puede hacerlo todo, otro plazo), dilo en ese mismo turno y aplica C: PROGRAMA.md nunca se queda con la versión vieja.
 3. Entrevista normal sobre lo que falte. El checkpoint va a `session.md`, `journal.md` y `SPEC.draft.md` de `.specfounder/modulos/<id>/`; glosario y `adr/` son los del programa. En su SPEC, la sección 3 son las áreas del módulo, cada una con su P1/P2/P3; los `SC-n` son del módulo y los `CP-n`, del programa.
 4. Lo que el módulo necesita de otro va en `Consume`; lo que ofrece, en `Expone`; los datos que solo él modifica, en `Entidades`. Si necesita algo que nadie ofrece, apúntalo en `Consume`: `validar` lo recordará al abrir el otro.
-5. Cierre, como en cualquier sesión: `validar_spec.py .specfounder/modulos/<id>` y `programa.py validar` en PASS → sf-verify sobre el módulo (que cumpla cada T-n y los límites de los planes) → revisión final del usuario → `phase: emitido` y `programa.py indice` → emisión (D) → corte.
+   Un contrato solo lo leen los módulos que dependen de él: si algo obliga a otros («cada módulo borra sus datos cuando…»), es una política T-n y se añade con C. `validar` avisa cuando `Expone` nombra a quien no lo lee; resuelve ese aviso antes de cerrar.
+5. Cierre, como en cualquier sesión: `validar_spec.py .specfounder/modulos/<id>` y `programa.py validar` en PASS → sf-verify sobre el módulo (que cumpla cada T-n y los límites de los planes, y que PROGRAMA.md no diga lo contrario) → revisión final del usuario → `phase: emitido` y `programa.py indice` → emisión (D) → corte.
 
 ## C. Cambiar algo ya decidido
 1. Enseña el alcance antes de tocar nada. Un contrato: `programa.py afecta <id>`. Algo común (plan, edición, perfil, política T-n, término, Visión): los módulos que lo usan. Con una edición nueva, decide con el usuario qué módulos la incluyen: `estado` lista los que quedan fuera; los de `ediciones: [todas]` entran solos.
