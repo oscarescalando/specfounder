@@ -102,3 +102,4 @@
 - 2026-12-30T18:17:16Z · EMIT · docs/especificacion.html regenerada con los 4 módulos cerrados (al preparar el ejemplo)
 - 2026-12-30T19:30:00Z · NOTA · diseno: sf-diseno modo C; paleta teal/ámbar propuesta y confirmada; tokens.css y componentes.css (con KPI y Stepper propios) en plantillas/; guía aprobada
 - 2026-12-30T19:30:01Z · EMIT · DISENO.draft.md emitida a docs/DISENO.md como v0.1; guía viva de componentes en .specfounder/plantillas/componentes.html
+- 2026-12-30T20:10:00Z · NOTA · diseno: revisión v0.2 — layouts (6: público, auth, app, portal, exportación, admin), menús y dashboards por perfil, OTP y acceso seguro; propuesta del usuario al revisar la v0.1

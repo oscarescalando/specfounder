@@ -18,6 +18,7 @@ Si el destino ya planifica, prepáralo y lánzalo; no lo dupliques. No planifiqu
    - `cubre` y `prueba` son obligatorios: apuntan a un encabezado de §3/§4 y a un criterio SC-n del SPEC.
    - `depende` y `archivos` permiten trabajar en paralelo sin choques; sin `archivos`, la tarea va sola.
    - Una responsabilidad por tarea. Sin estimaciones inventadas.
+   - Si existe `docs/DISENO.md` (skill sf-diseno), la FASE 1 incluye las sub-actividades base de diseño: plantilla de estilos (`.specfounder/plantillas/`) y los layouts del §3 con sus menús por perfil (§4). La configuración fina puede venir después; la base no queda para el final.
 3. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validar_preparacion.py"` hasta PASS. Una tarea que no traza sobra, o falta en el spec.
 
 Si el equipo lleva issues: `tareas.py issue TG-n` da el texto de cada uno. Publícalos solo si el usuario lo pide.

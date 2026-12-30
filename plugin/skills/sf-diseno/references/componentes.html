@@ -106,7 +106,18 @@
 </section>
 
 <section class="space-y-3">
-  <h2 class="text-lg font-semibold">6 · Alertas y modal</h2>
+  <h2 class="text-lg font-semibold">6 · Acceso seguro: código OTP</h2>
+  <div class="card"><div class="card-body space-y-3">
+    <label class="form-label">Código de 6 dígitos (llega por correo, vence en 5 minutos)</label>
+    <div class="code-input">
+      <input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1">
+    </div>
+    <p class="form-help">Vista estática del paso OTP del layout Auth. El componente vive en <code>componentes.css</code> (`.code-input`).</p>
+  </div></div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">7 · Alertas y modal</h2>
   <div class="alert alert-info">Alerta informativa de ejemplo.</div>
   <div class="alert alert-danger">Alerta de error de ejemplo.</div>
   <div class="modal" style="position:relative">

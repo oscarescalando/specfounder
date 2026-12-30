@@ -115,6 +115,21 @@ body { background: var(--ds-bg); color: var(--ds-text); font-family: var(--font-
 .alert-warning { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
 .alert-danger { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
 
+/* — Código OTP (layout Auth) y exportación — */
+.code-input { display: flex; gap: .5rem; }
+.code-input input { width: 2.75rem; height: 3rem; text-align: center; font-size: 1.25rem;
+  font-weight: 600; background: var(--ds-surface); color: var(--ds-text);
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius); }
+.code-input input:focus { outline: none; border-color: var(--ds-primary); box-shadow: var(--ds-ring); }
+
+.no-print { }
+.print-only { display: none; }
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block; }
+  body { background: #ffffff; color: #000000; }
+}
+
 /* — Modal — */
 .modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5);
   display: grid; place-items: center; padding: 1rem; }

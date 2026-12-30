@@ -19,7 +19,7 @@ GitHub muestra los `.html` como código. Para verlos como página, descarga el r
 ## Qué hay hecho y qué no
 
 - **Hecho:** lo común a todo el sistema y 4 módulos especificados: Empresas, Clientes, Usuarios y permisos, y Notificaciones.
-- **Hecho además:** la guía de diseño de la interfaz ([`docs/DISENO.md`](docs/DISENO.md)), con la skill opcional `sf-diseno` (v2.7.0): tokens, layout, componentes y mapa de pantallas, sin código.
+- **Hecho además:** la guía de diseño de la interfaz ([`docs/DISENO.md`](docs/DISENO.md)), con la skill opcional `sf-diseno` (v2.7.0): tokens, 6 layouts (público, auth, app, portal, exportación y admin), menús y dashboards por perfil, acceso seguro (login por pasos con OTP) y mapa de pantallas, sin código.
 - **Pendiente:** los otros 20 módulos tienen nombre, resumen, prioridad y dependencias, pero no su entrevista. El siguiente es Registro de cambios.
 - **No hay código ni tareas.** El ejemplo llega hasta la especificación.
 
@@ -75,7 +75,9 @@ Después de lo común, la skill opcional `sf-diseno` fijó cómo se ve la interf
 
 1. Pidió primero una **paleta base de colores** (el prerrequisito de todo) y, al pedírsele propuesta, ofreció tres; quedó la teal de acción con acento ámbar.
 2. Trabajó en **modo C** (plantilla base del kit) y la adaptó: componentes propios `KPI` (panel y reportes) y `Stepper` (editor de factura por pasos).
-3. Dejó la plantilla en `.specfounder/plantillas/` (`tokens.css` con el bloque `@theme`, `componentes.css` y la guía viva `componentes.html`, que se abre con doble clic) y la guía aprobada en [`docs/DISENO.md`](docs/DISENO.md).
+3. Preguntó **qué layouts necesita el sistema** y qué ve cada perfil en cada menú — público (landing con planes y contacto), auth (sin menú), app (sidebar por perfil), portal del Cliente, exportación a PDF y el admin total de Facturador en su propia ruta.
+4. Fijó el **acceso seguro** antes de implementar: login por pasos con OTP de 6 dígitos, bloqueos por fallos, vigencia de la contraseña y recuperación.
+5. Dejó la plantilla en `.specfounder/plantillas/` (`tokens.css` con el bloque `@theme`, `componentes.css` y la guía viva `componentes.html`, que se abre con doble clic) y la guía aprobada en [`docs/DISENO.md`](docs/DISENO.md). En el plan, estas tareas base van en la **primera fase** de implementación.
 
 ## Pruébalo tú
 

@@ -40,6 +40,15 @@ La guía de diseño (`DISENO.draft.md`) es neutra: principios, tokens, layout, c
 - **CSS plano (sin framework):** convierte el `@theme` a variables `:root` (`--color-primary-600: …`) y usa las clases de componentes tal cual; las utilidades de Tailwind se sustituyen por las clases de componentes o CSS propio.
 - **Otro sistema (Bootstrap, MUI…):** mapea cada token a su mecanismo de theming (custom properties, `createTheme`) y documenta el mapeo en la guía, sección Tokens, columna Uso.
 
+## Layouts: uno por tipo de uso, todos con los mismos tokens
+
+La interfaz NO es un solo shell. El inventario mínimo que la guía debe fijar: **Público** (informativa, con su propio menú y footer), **Auth** (login/registro/recuperación, sin menú, con su flujo propio), **App** (el administrativo, menú filtrado por perfil), **Portal externo** (lo que un B2B muestra a los clientes de su cliente), **Exportación** (PDF/Excel, SIN navegación) y, en B2B, **Admin del sistema** (otra ruta, su propio login y shell). Reglas:
+
+- **Mismos tokens en todos:** ningún layout lleva paleta propia; lo que cambia por layout es la estructura y sus componentes. Así el Admin total y el Portal comparten la marca sin copiar CSS.
+- **Exportación:** clases auxiliares en `componentes.css` (`.no-print`, `.print-only`) y los documentos con su propio contenedor limpio; para PDF se estila con `@media print` (sin sidebar ni header, página carta, sin sombras) en vez de duplicar estilos.
+- **Auth:** el layout más simple (centrado, sin menú) pero con sus componentes propios: `.code-input` para el OTP y el formulario de política de contraseñas.
+- **Bien:** un header por layout, definido en la guía. **Mal:** un solo header con menú que se "esconde" por CSS según la página.
+
 ## Modo oscuro
 
 La plantilla trae el patrón por clase: `@custom-variant dark` en la app y un bloque `.dark` que sobrescribe las variables de superficie (`--ds-bg`, `--ds-surface`, `--ds-border`, `--ds-text…`) en `componentes.css`. La paleta de marca (`primary`, `accent`, éxito/alarma) NO cambia entre claro y oscuro: si el proyecto necesita otra cosa, es una decisión que se anota en la guía, apartado Principios.

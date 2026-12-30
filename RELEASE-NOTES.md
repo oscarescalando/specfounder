@@ -1,7 +1,11 @@
 # Notas de versión — v2.7.0 (2026-12-30)
 
 ## 📢 Novedades
-- **Spec de diseño de la interfaz (`sf-diseno`, opcional):** guía de diseño (tokens, layout, componentes, mapa de pantallas, flujos) más la plantilla base de estilos del proyecto en `.specfounder/plantillas/`. Al aprobarse, se emite a `docs/DISENO.md` junto al resto del spec.
+- **Spec de diseño de la interfaz (`sf-diseno`, opcional):** guía de diseño (tokens, layouts, menús por perfil, componentes, mapa de pantallas, flujos, acceso seguro) más la plantilla base de estilos del proyecto en `.specfounder/plantillas/`. Al aprobarse, se emite a `docs/DISENO.md` junto al resto del spec.
+- **Layouts por tipo de uso:** público, auth (sin menú), app con menú por perfil, portal externo, exportación a PDF/Excel sin navegación y admin del sistema con su propia ruta — todos con los mismos tokens. Cada perfil puede tener su dashboard propio.
+- **Menús por perfil decididos en el spec**, no en plena implementación: qué ve cada perfil en cada layout es contexto que se pierde si se explica después.
+- **Acceso seguro desde el diseño:** login por pasos con OTP, vigencia de claves, bloqueos, recuperación y sesiones activas, con el componente de código en la plantilla.
+- **En el plan desde el principio:** las tareas de plantilla y layouts entran en la primera fase de implementación.
 - **Cuatro modos de crearla:** paso a paso, copiar de un diseño existente, partir de la plantilla base del kit o extraer de pantallas ya existentes. En todos, primero se confirma una paleta base de colores: nada se diseña sin ella.
 - **Plantilla base Tailwind CSS v4:** tokens en un bloque `@theme` y componentes en CSS plano — el prototipo sin build y la app final comparten los mismos tokens. La guía de diseño es neutra al framework; Tailwind es el default, no una obligación.
 - **Se ofrece al cerrar la emisión**, junto a sf-plan y sf-html, solo si el proyecto tiene UI.
