@@ -5,6 +5,35 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## v2.6.0 (2026-12-30)
+
+### 🚀 Funcionalidades
+- **Modo programa para proyectos grandes (`sf-programa` + `programa.py`):** lo común (ediciones, planes, perfiles, políticas `T-n`) se define una vez en `PROGRAMA.md`; cada módulo tiene su sesión, su spec y su contrato (`MODULO.md`). El script calcula estado, orden, impacto y coherencia (ciclos, contratos que no encajan, dueño único de cada dato, ediciones incompletas) y admite dependencias opcionales (`id?`), para lo que solo existe en algunas ediciones. Varias personas pueden llevar módulos distintos a la vez.
+- **Cambios después de cerrar:** `programa.py cambio` deja «por revisar» los módulos que ya usaban un plan, una política o un contrato modificado; no se emiten ni construyen hasta revisarlos. `estado` muestra qué módulos quedan fuera de cada edición.
+- **Actualización en otros IDE:** `instalar.py <ide> <proyecto> --actualizar` sustituye el kit de una versión anterior. Antes no había forma de hacerlo sin borrarlo a mano.
+- **Documentación HTML para personas (`sf-html` + `spec_html.py`):** un solo archivo con mapa de relaciones entre módulos, matriz de ediciones, glosario, decisiones y avance. 0 tokens.
+- **Extensión de dominio `software-saas.md`:** guion para sistemas que usan muchas empresas: aislamiento, sitio propio al registrarse, ediciones y planes, transacciones, auditoría, observabilidad y obligaciones.
+- **Plantillas** de programa, módulo, plan, tareas, ADR, issue, commit y PR. `tareas.py issue|commit|pr` las rellena; se pueden sustituir en `.specfounder/plantillas/`.
+- **Tareas en paralelo sin choques:** campos opcionales `depende:` y `archivos:` en TASKS.md; `tareas.py lote` devuelve hasta 3 tareas compatibles y `sf-implementar-fase` lo usa. `tareas.py siguiente` ya incluye el fragmento del SPEC.
+- **Reparto por modelo explícito (RENDIMIENTO.md §6):** script → haiku → sonnet → modelo de la sesión; `validar_kit.py` comprueba que coincide con los agentes instalados.
+
+### ⚡ Rendimiento
+- `coordinator.md` pasa de 21,9 KB a menos de 10 KB; ocho skills reescritas ocupan cerca de la mitad. Las reglas viven en un solo sitio y cada rol se lee al llegar a su fase.
+
+### 🐛 Correcciones
+- `tareas.py`: `siguiente TG-n` y `hecha TG-n` fallaban según el orden de los argumentos.
+- Gate G7: no reconocía encabezados como `### Módulo: Gastos` frente a `S3.Módulo-Gastos`.
+- Gate G1: rechazaba la Visión de una línea de la propia plantilla.
+- Plugin: las skills y agentes citaban `.claude/specfounder/scripts/…`, que no existe en esa instalación; ahora usan `${CLAUDE_PLUGIN_ROOT}`. `sf-emitter` no encontraba los adaptadores de metodología.
+- El tablero ya no crea `.specfounder/` en proyectos que no usan SpecFounder.
+- El entrevistador, el README y la rúbrica de evals contradecían la regla de rondas; el flujo del coordinator tenía dos pasos 4.
+- `/ayuda` en Cursor, OpenCode y Codex leía un `AYUDA.md` que no se instalaba; `/iniciar` de OpenCode apuntaba al coordinator, que tampoco se instala.
+- Gate G1: un módulo P3 de un programa no podía cerrarse por no tener áreas P1.
+- `marketplace.json` seguía en 2.5.0; ahora `validar_kit.py` lo vigila.
+
+### 🗑️ Retirado
+- Skill `sf-explore`, alias de `sf-map` desde la v2.1.
+
 ## v2.5.3 (2026-12-11)
 
 ### 🐛 Correcciones

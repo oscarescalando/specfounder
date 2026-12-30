@@ -9,7 +9,7 @@ Dos niveles de validación: el **spec neutral** (independiente del destino) y lo
 
 ## Nivel 0 — Gate determinista G1 (script, 0 tokens)
 
-Corre primero el script (instalado en `.claude/specfounder/scripts/validar_spec.py` o en `scripts/` del repo):
+Corre primero el script (en modo programa, con la carpeta del módulo como argumento, y además `programa.py validar`):
 
 ```
 python3 .claude/specfounder/scripts/validar_spec.py

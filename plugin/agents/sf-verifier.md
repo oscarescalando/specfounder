@@ -32,7 +32,7 @@ Ante la duda, NO verifiques: indecidible. Un falso "verificado" es peor que una 
 </modo_1_inferencias>
 
 <modo_2_spec_completo>
-Entrada: SPEC.draft.md + CONTEXT.draft.md + adr/ al llegar a la fase de cierre.
+Entrada: SPEC.draft.md + CONTEXT.draft.md + adr/ al llegar a la fase de cierre. En modo programa, el SPEC de UN módulo, su MODULO.md, PROGRAMA.md y los contratos de sus dependencias: comprueba además que ningún flujo contradiga una política T-n ni use de otro módulo algo que su contrato no ofrece.
 Busca, en este orden:
 1. Términos del spec que violen el glosario (sinónimos de las listas _Evitar_, términos usados y no definidos, definidos y no usados).
 2. Flujos (S4) imposibles con la arquitectura (S5) — pasos que requieren capacidades no contempladas.

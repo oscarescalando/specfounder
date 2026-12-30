@@ -27,7 +27,7 @@ El cambio cumple los 3: ≤ 3 fases, ninguna decisión difícil de revertir ni s
 ```
 
    Cada fase es **demostrable de punta a punta** (endpoint que responde, pantalla que pinta), no una capa (no "fase de modelos", "fase de controladores"). Cada paso: una frase que se puede marcar hecha sin discutir.
-3. **Valida la forma:** `python3 .claude/specfounder/scripts/plan.py validar docs/planes/<slug>` — fases no vacías. FAIL → corrige.
+3. **Valida la forma:** `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/plan.py" validar docs/planes/<slug>` — fases no vacías. FAIL → corrige.
 4. **Manejo durante la ejecución:** `plan.py siguiente` muestra el paso que toca; al completarlo, marca `[x]` en el archivo; `plan.py estado` da el avance por fase. Ejecuta los pasos con sf-implementar (una tarea por paso) o directamente si son triviales.
 5. **Cierre:** última fase completa → journal NOTA (`plan corto <slug> completo`) y propone si el cambio merece retro (`sf-retro`).
 

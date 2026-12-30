@@ -20,18 +20,11 @@ En esos casos, devuelve el control al hilo principal indicando qué falta.
 </precondiciones>
 
 <proceso>
-1. Lee `domain` y `methodology` de session.md.
-2. Carga el adaptador correspondiente (SOLO ese):
-   - `openspec` → ../methodologies/openspec.md
-   - `github-spec-kit` → ../methodologies/github-spec-kit.md
-   - `generic-sdd` → ../methodologies/generic-sdd.md
-   - `creative-bible` → ../methodologies/creative-bible.md
-3. Genera los archivos de destino en las rutas y con el FORMATO LITERAL que indique ese adaptador (headings exactos, redacción SHALL/MUST, IDs FR/SC, Given/When/Then donde aplique). Usa los NOMBRES DE SECCIÓN del perfil de dominio activo, no las etiquetas universales.
-4. Usa las PRIORIDADES (P1/P2/P3) de la Sección 3 para ordenar y scoping: qué módulos se emiten como specs/capabilities/user-stories y en qué orden.
-5. Conserva CONTEXT como glosario/canon canónico en el lugar que la salida espere; sus términos son los ÚNICOS válidos.
-6. Ejecuta (o solicita) la VALIDACIÓN de sf-validate: checklist de completitud + validador de la herramienta destino si existe (p. ej. `openspec validate --strict`). No des por emitido algo que no valida.
-7. Produce el bloque de handoff (abajo) adaptado a la salida elegida, incluyendo el SIGUIENTE PASO concreto del destino.
-8. Marca session.md phase=emitido y registra la línea EMIT (con las rutas generadas) en el journal.
+1. Lee `domain` y `methodology` de session.md y carga SOLO ese adaptador: ../methodologies/<methodology>.md.
+2. Genera los archivos en las rutas y con el FORMATO LITERAL del adaptador (headings exactos, SHALL/MUST, IDs FR/SC, Given/When/Then). Usa los nombres de sección del perfil de dominio, no las etiquetas universales, y el orden P1 → P2 → P3 de la Sección 3.
+3. MODO PROGRAMA (existe .specfounder/PROGRAMA.md): recibes UN alcance. "común" → glosario, ADRs y lo que PROGRAMA.md define. "módulo <id>" → solo los archivos de ese módulo, leyendo PROGRAMA.md, el glosario y modulos/<id>/; cita las políticas T-n, no las copies. No toques archivos de otro alcance: hay otros emisores trabajando a la vez.
+4. Comprueba el resultado contra el formato del adaptador y, si la herramienta está instalada, con su validador (p. ej. `openspec validate --strict`).
+5. Devuelve: rutas generadas, resultado de la validación, huecos encontrados y el handoff. session.md y journal.md los actualiza el hilo principal.
 </proceso>
 
 <handoff_generico>

@@ -14,8 +14,8 @@ siempre-on). En vez de un instalador que "intenta de todo", cada host recibe SOL
 declara soportar, y lo que pierde se anuncia en voz alta con el reemplazo concreto:
 
 - **Sin sub-agentes** → la exploración corre por etapas en el propio hilo (el monolito ya lo define así; RENDIMIENTO §2).
-- **Sin skills** → los procedimientos viven en el coordinator/monolito; el detalle queda consultable en `specfounder-v2/skills/`.
-- **Sin hooks** → los gates corren a mano por CLI: `python3 .specfounder/scripts/*.py`.
+- **Sin skills** → los procedimientos viven en el monolito.
+- **Sin hooks** → los gates corren a mano por CLI: `python3 .specfounder/scripts/<gate>.py`.
 - **Sin comandos** → se pide en lenguaje natural: «Crea el spec de este proyecto con SpecFounder v2».
 
 Lo que viaja a TODOS los hosts: el **kit mínimo** (`specfounder-v2/monolith` + `persistence`),
@@ -46,6 +46,7 @@ presupuesto siempre-on (skills + descripciones de agentes) lo vigila `validar_ki
 ```bash
 python3 scripts/instalar.py <ide> <proyecto>          # puntero (recomendado: 0 tokens siempre-on)
 python3 scripts/instalar.py <ide> <proyecto> --siempre  # monolito incrustado en la regla
+python3 scripts/instalar.py <ide> <proyecto> --actualizar  # sustituye el kit de una versión anterior
 python3 scripts/instalar.py <ide> --comprobar <proyecto>  # drift check contra el monolito canónico
 python3 scripts/install-claude-code.sh <proyecto>     # claude-code: instalador completo (+ --con-barrera)
 ```

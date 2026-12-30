@@ -32,7 +32,7 @@ Tres mecanismos atacan la misma fuente (cada turno re-procesa todo el historial)
 - **Rondas de entrevista** (greenfield también): una RONDA = hasta 4 preguntas de descubrimiento ya respondibles, cada una con "Mi recomendación:"; la que depende de otra espera a la ronda siguiente. Checkpoint por ronda, no por pregunta. Medido: 3-4× menos turnos. **Las aprobaciones (gates, lotes, validación de Visión) van SIEMPRE solas** — nunca se mezclan con descubrimiento.
 - **Corte por fase**: el 80% del costo se pagó en turnos con contexto >150k. Al cerrar una fase (o sección completa), la sesión se cierra de verdad con la "Siguiente acción" exacta en `session.md`; nunca se ofrece "seguimos aquí". Coste de fricción: una sesión nueva por fase; ahorro estimado 5-10× por fase.
 
-Ninguna de las tres rompe el propósito original de "una pregunta por turno": proteger el **descubrimiento** de preguntas abiertas agrupadas por pereza. Las rondas agrupan solo lo ya respondible con recomendación; los lotes confirman hechos mapeados; el corte no agrupa nada.
+Ninguna de las tres rompe el propósito original del grill-me: proteger el **descubrimiento** de preguntas abiertas agrupadas por pereza. Las rondas agrupan solo lo ya respondible con recomendación; los lotes confirman hechos mapeados; el corte no agrupa nada.
 
 ## 4. Palanca nº3 — Checkpoint estructuralmente barato
 
@@ -51,24 +51,26 @@ El diseño v2.0 pedía "edición incremental" de un `session.md` largo — instr
 - **Diseño para prompt caching:** prompt de sistema estático; el estado volátil (`session.md`, journal) se lee por herramienta cada turno. Así el bloque grande se cachea.
 - No re-imprimir el draft completo al usuario cada turno: solo el delta + la siguiente pregunta. El SPEC/BIBLIA completo, solo en el cierre.
 
-## 6. Modelo por rol — donde aplica de verdad
+## 6. Reparto del trabajo — quién hace cada cosa
 
-Regla mental: **el modelo de la sesión piensa y conversa; los modelos económicos leen y rellenan.**
+Regla mental: **el script calcula, el modelo barato transcribe, el intermedio lee y ejecuta, el fuerte decide.** Baja siempre al primer escalón que haga bien la tarea.
 
-**Lo que corre en el hilo principal** (entrevista, Visión, glosario, arquitecto) usa **el modelo de la sesión** — no hay forma de cambiar de modelo a mitad de conversación, y la entrevista es la conversación. Elige la sesión según la complejidad del proyecto: un modelo de máximo razonamiento (p. ej. la familia Claude Opus/Fable) para specs complejos; uno de equilibrio (Sonnet) para el resto.
-
-**El tiering real está en los sub-agentes** (cada uno con `model:` propio en Claude Code):
-
-| Sub-agente | `model:` | Por qué |
+| Escalón | Qué hace | Piezas |
 |---|---|---|
-| `sf-explorer` | `sonnet` | Contexto grande, lectura > razonamiento profundo. |
-| `sf-verifier` | `inherit` | Refutar exige juicio: hereda el modelo de la sesión. |
-| `sf-emitter` | `haiku` | Relleno de plantillas casi determinista. |
-| Comando `/ayuda` | `haiku` | Q&A de solo lectura sobre AYUDA.md. |
+| **0 · Script** (0 tokens) | validar, contar, mover estado, rellenar plantillas, trazar relaciones, generar el HTML | `validar_spec`, `programa`, `tareas`, `spec_html`, `tablero`, `capacidad`… |
+| **1 · `haiku`** | transcribir a un formato ya decidido | `sf-emitter`, `sf-documentador`, `sf-cronista`, `/ayuda` |
+| **2 · `sonnet`** | leer mucho y devolver poco; ejecutar una tarea acotada y verificable | `sf-explorer`, `sf-implementador`, `sf-depurador`, `sf-refutador` |
+| **3 · Modelo de la sesión** (`inherit`) | entrevistar, decidir arquitectura, encontrar contradicciones, juzgar calidad y seguridad | hilo principal, `sf-verifier`, `sf-evaluador-calidad`, `sf-revisor-seguridad` |
 
-> ⚠️ **Las skills no tienen `model:` propio** — corren en el modelo de quien las invoca. Por eso el checkpoint corre en el modelo de la sesión: es aceptable porque el §4 lo hizo estructuralmente barato (una línea de append + un cursor pequeño), que ahorra más que cualquier cambio de modelo.
+- **Elige el modelo de la sesión por la dificultad del proyecto:** el más fuerte para un spec complejo o para definir un programa; uno intermedio para implementar tareas ya especificadas.
+- **Ajuste puntual:** al lanzar un sub-agente se puede indicar otro modelo solo para esa llamada (una tarea de concurrencia o de dinero puede merecer el modelo fuerte). Orden de prioridad en Claude Code: modelo de la llamada → `model` del agente → `CLAUDE_CODE_SUBAGENT_MODEL` → modelo de la sesión.
+- **Las skills** corren en el modelo de quien las invoca salvo que declaren `model` en su frontmatter. Las del kit no lo declaran: las que cuestan delegan en un sub-agente, y el checkpoint es barato por diseño (§4).
+- **El HTML y los textos de commit, issue y PR no los escribe ningún modelo:** salen de `spec_html.py` y `tareas.py` con plantillas, iguales siempre.
+- **Sin sub-agentes** (Codex, Cursor, OpenCode, chat): un solo modelo para todo; los scripts siguen ahorrando lo mismo.
 
-> **Monolito (Codex, Cursor, OpenCode, chat puro):** un solo agente ⇒ un solo modelo para toda la sesión (equilibrio por defecto; máximo razonamiento si el proyecto es complejo). El tiering por sub-agente es exclusivo de los harness que los soportan.
+### Proyectos grandes: el contexto no crece con el proyecto
+
+Con 12 módulos en un solo SPEC, cada turno arrastra los 12. En modo programa, la sesión de un módulo carga lo común, su carpeta y los contratos (≤ 60 líneas) de sus dependencias: el módulo 14 cuesta lo mismo que el 2.
 
 ## 7. Qué NO sacrificar (no negociable)
 

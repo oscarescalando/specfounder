@@ -10,7 +10,7 @@
 #      estructura interna (así las rutas relativas ../ siguen funcionando).
 #   2. Genera los comandos /iniciar, /retomar y /ayuda en <proyecto>/.claude/commands/
 #      apuntando a esa copia.
-#   3. Genera los sub-agentes NO interactivos (sf-explorer, sf-verifier, sf-emitter) en
+#   3. Genera los sub-agentes NO interactivos (los 10 de emit_agent, más abajo) en
 #      <proyecto>/.claude/agents/ con su frontmatter y modelo por rol.
 #      (Los roles interactivos — entrevistador, visión, glosarista, arquitecto — NO son
 #      sub-agentes: los ejecuta el hilo principal vía /iniciar. Ver integrations/claude-code.md.)
@@ -47,7 +47,7 @@ cp "$SRC/RENDIMIENTO.md" "$REF/"
 # Gates deterministas (0 tokens): G1, tablero vivo, medición de sesiones y ciclo destino
 # (tareas/plan/riesgo/G7), con self-test verificable. El conf de rutas sensibles es editable.
 mkdir -p "$REF/scripts"
-for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py capacidad.py; do
+for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py capacidad.py programa.py spec_html.py; do
   cp "$REPO_DIR/scripts/$s" "$REF/scripts/$s"
 done
 cp "$REPO_DIR/scripts/rutas-sensibles.conf" "$REF/scripts/rutas-sensibles.conf"
@@ -62,10 +62,6 @@ for cmd in iniciar retomar ayuda; do
 done
 # /ayuda necesita AYUDA.md accesible en el proyecto.
 cp "$REPO_DIR/AYUDA.md" "$REF/AYUDA.md"
-sed -i '' 's|el archivo AYUDA.md de este proyecto|el archivo .claude/specfounder/AYUDA.md|' \
-  "$TARGET/.claude/commands/ayuda.md" 2>/dev/null || \
-sed -i 's|el archivo AYUDA.md de este proyecto|el archivo .claude/specfounder/AYUDA.md|' \
-  "$TARGET/.claude/commands/ayuda.md"
 echo "  ✓ Comandos /iniciar /retomar /ayuda → .claude/commands/"
 
 # 3. Sub-agentes no interactivos ----------------------------------------------
@@ -74,7 +70,8 @@ mkdir -p "$TARGET/.claude/agents"
 emit_agent() { # $1=name $2=model $3=tools $4=maxTurns $5=description $6=source-file
   {
     printf -- '---\nname: %s\ndescription: %s\nmodel: %s\ntools: %s\nmaxTurns: %s\n---\n\n' "$1" "$5" "$2" "$3" "$4"
-    cat "$SRC/agents/$6"
+    # Un agente se ejecuta desde la raíz del proyecto: sus ../ apuntan a la copia del kit.
+    sed -E 's,\.\./(persistence|domains|methodologies|skills|agents),.claude/specfounder/\1,g' "$SRC/agents/$6"
   } > "$TARGET/.claude/agents/$1.md"
 }
 
@@ -136,7 +133,14 @@ for d in "$SRC"/skills/*/; do
   sed -E -e 's,\.\./\.\./(persistence|domains|methodologies|agents|RENDIMIENTO\.md),../../specfounder/\1,g' \
          -e 's,\.\./(persistence|domains|methodologies|agents|RENDIMIENTO\.md),../../specfounder/\1,g' \
          "$d/SKILL.md" > "$TARGET/.claude/skills/$name/SKILL.md"
+  [[ -d "$d/references" ]] && cp -R "$d/references" "$TARGET/.claude/skills/$name/"
 done
+# Skills retiradas en versiones anteriores: se quitan solo si son las del kit (sf-explore, v2.6.0).
+if grep -q "delegada en sf-map" "$TARGET/.claude/skills/sf-explore/SKILL.md" 2>/dev/null; then
+  rm -f "$TARGET/.claude/skills/sf-explore/SKILL.md"
+  rmdir "$TARGET/.claude/skills/sf-explore" 2>/dev/null || true
+  echo "  ↷ sf-explore retirada (la sustituye sf-map)"
+fi
 echo "  ✓ Skills sf-* → .claude/skills/"
 
 # 4b. Hooks del tablero vivo + (opcional) barrera de commits -------------------
@@ -232,7 +236,7 @@ if ! grep -q "SpecFounder v2" "$CLAUDE_MD" 2>/dev/null; then
 ## SpecFounder v2
 Para crear o retomar el spec de este proyecto usa `/iniciar` (o `/retomar`). El estado de la
 sesión vive en `.specfounder/`. La sesión la conduce el hilo principal (coordinator); los
-sub-agentes `sf-explorer`/`sf-verifier`/`sf-emitter` hacen solo el trabajo batch.
+sub-agentes `sf-*` hacen solo el trabajo que no dialoga. Proyecto grande: `.specfounder/PROGRAMA.md`.
 Referencia completa: `.claude/specfounder/`.
 EOF
   echo "  ✓ Puntero añadido a CLAUDE.md"

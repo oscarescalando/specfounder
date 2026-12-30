@@ -130,7 +130,7 @@ def bloque(raiz: Path) -> str:
         "",
         "## Agentes (`specfounder-v2/agents/`)",
         "",
-        "Los sombreros los ejecuta el hilo principal; los 3 batch se instalan como sub-agentes por `scripts/install-claude-code.sh` (con `model` y `maxTurns`).",
+        "Los sombreros los ejecuta el hilo principal; los demás se instalan como sub-agentes por `scripts/install-claude-code.sh` (con `model` y `maxTurns`).",
         "",
         *agentes(kit),
         "",

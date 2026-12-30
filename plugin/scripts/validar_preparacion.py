@@ -4,12 +4,13 @@
 Encadena G1 (validar_spec) + trazabilidad del TASKS.md:
   1. SPEC.draft.md pasa el gate G1 completo.
   2. TASKS.md existe y tiene la forma de sf-plan (`- [ ] TG-1 · … · cubre S3.X · prueba: SC-n`).
-  3. Cada `cubre S<n>.algo` apunta a la sección <n> del SPEC y `algo` aparece en ella.
+  3. Cada `cubre S<n>.algo` apunta a la sección <n> del SPEC y `algo` aparece en ella (sin contar
+     acentos, guiones ni el prefijo «Módulo:»: `S3.Módulo-Gastos` es «### Módulo: Gastos»).
   4. Cada `prueba: SC-n` corresponde a un criterio `**SC-n` del SPEC.
   5. Todas las tareas tienen cubre y prueba.
 
 Uso:
-  validar_preparacion.py [RUTA]     RUTA = proyecto (busca .specfounder/, ./docs/, ./TASKS.md)
+  validar_preparacion.py [RUTA]     RUTA = proyecto o carpeta de módulo (.specfounder/modulos/<slug>)
   validar_preparacion.py --json [RUTA]
   validar_preparacion.py --self-test
 
@@ -26,24 +27,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tareas as tareas_mod  # noqa: E402
 import validar_spec  # noqa: E402
 
-CUBRE = re.compile(r"cubre\s+(S\d+)\.([^\s·]+)")
-PRUEBA = re.compile(r"prueba:\s*(SC-\d+)")
 
 
 def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
     r: list[tuple[bool, str]] = []
-    sf = ruta_proyecto / ".specfounder"
+    spec, contexto, error = validar_spec.cargar(ruta_proyecto)
+    if error:
+        return [(False, f"{error}: corre G1/sf-validate antes de G7")], {}
 
-    spec_f = sf / "SPEC.draft.md"
-    if not spec_f.is_file():
-        return [(False, f"no existe {spec_f}: corre G1/sf-validate antes de G7")], {}
-    spec = spec_f.read_text(encoding="utf-8")
-    contexto = ""
-    ctx_f = sf / "CONTEXT.draft.md"
-    if ctx_f.is_file():
-        contexto = ctx_f.read_text(encoding="utf-8")
-
-    g1 = validar_spec.validar(spec, contexto)
+    g1 = validar_spec.validar(spec, contexto, validar_spec.es_modulo(ruta_proyecto))
     fallos_g1 = [m for ok, m in g1 if not ok]
     r.append((not fallos_g1,
               f"G1: spec válido ({sum(1 for ok, _ in g1 if ok)}/{len(g1)})" if not fallos_g1
@@ -62,21 +54,15 @@ def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
     if not ts:
         return r, {}
 
-    secciones = {n: validar_spec.seccion(spec, n) for n in range(1, 7)}
     scs = set(re.findall(r"\*\*(SC-\d+)", spec))
     mal_cubre, mal_prueba, sin_traza = [], [], []
     for t in ts:
-        c = CUBRE.search(t["texto"])
-        p = PRUEBA.search(t["texto"])
-        if not c or not p:
+        destinos, pruebas = tareas_mod.destinos(t["cubre"]), re.findall(r"SC-\d+", t["prueba"])
+        if not destinos or not pruebas:
             sin_traza.append(t["id"])
             continue
-        n = int(c.group(1)[1:])
-        modulo = c.group(2).strip(".,;")
-        if not secciones.get(n) or modulo not in secciones[n]:
-            mal_cubre.append(f"{t['id']}→{c.group(1)}.{modulo}")
-        if p.group(1) not in scs:
-            mal_prueba.append(f"{t['id']}→{p.group(1)}")
+        mal_cubre += [f"{t['id']}→S{n}.{x}" for n, x in destinos if not tareas_mod.fragmento(spec, n, x)]
+        mal_prueba += [f"{t['id']}→{sc}" for sc in pruebas if sc not in scs]
     r.append((not sin_traza, f"tareas con cubre+prueba: {len(ts) - len(sin_traza)}/{len(ts)}"
               + (f" (sin traza: {', '.join(sin_traza[:4])})" if sin_traza else "")))
     r.append((not mal_cubre, "cada «cubre S<n>.X» existe en el SPEC" if not mal_cubre
@@ -137,6 +123,17 @@ Prioridad: P1
         assert any("SC-9" in m for m in msgs), msgs
         assert any("TG-3" in m for m in msgs), msgs
         assert any("TG-3" in m and "S8" in m for m in msgs), msgs
+        # El formato que enseña sf-plan casa con el encabezado de la plantilla del SPEC.
+        (p / "TASKS.md").write_text("## Fase 1 — x (P1)\n- [ ] TG-1 · csv · cubre S3.Módulo-Exportador · prueba: SC-1\n",
+                                    encoding="utf-8")
+        r, _ = comprobar(p)
+        assert all(ok for ok, _ in r), r
+        # Una carpeta de módulo (modo programa) se valida igual que un proyecto.
+        m = p / ".specfounder" / "modulos" / "csv"
+        m.mkdir(parents=True)
+        (m / "SPEC.draft.md").write_text(spec, encoding="utf-8")
+        (m / "TASKS.md").write_text((p / "TASKS.md").read_text(encoding="utf-8"), encoding="utf-8")
+        assert all(ok for ok, _ in comprobar(m)[0]), comprobar(m)
         (p / "TASKS.md").write_text("- [ ] TG-1 · sin traza\n", encoding="utf-8")
         r, _ = comprobar(p)
         assert any("sin traza" in m for ok, m in r if not ok)

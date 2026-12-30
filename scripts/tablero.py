@@ -307,6 +307,8 @@ def procesar_hook(payload):
     nombre = payload.get("tool_name", "")
     entrada = payload.get("tool_input") or {}
     respuesta = payload.get("tool_response")
+    if not rutas(payload)[0].is_dir():
+        return  # sin sesión de SpecFounder no hay tablero: el plugin también corre en proyectos ajenos
 
     huella = hashlib.sha1(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
@@ -430,6 +432,9 @@ def self_test() -> int:
     with tempfile.TemporaryDirectory() as d:
         os.environ["CLAUDE_PROJECT_DIR"] = d
         try:
+            procesar_hook({"hook_event_name": "UserPromptSubmit", "prompt": "otra cosa", "cwd": d})
+            assert not (Path(d) / ".specfounder").exists(), "el hook no crea nada donde no hay sesión"
+            (Path(d) / ".specfounder").mkdir()
             consultas = [{"question": "¿Dominio código o creativo?"}]
             procesar_hook({"hook_event_name": "UserPromptSubmit", "prompt": "especifica un sistema de gastos", "cwd": d})
             procesar_hook({"hook_event_name": "PreToolUse", "tool_name": "Task",

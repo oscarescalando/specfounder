@@ -16,8 +16,9 @@ Desde la raíz de este repo:
 El script instala en el proyecto objetivo:
 - `.claude/specfounder/` — material de referencia (core, agents, monolith, domains, methodologies, persistence, RENDIMIENTO, AYUDA) con su estructura interna intacta.
 - `.claude/commands/` — `/iniciar`, `/retomar`, `/ayuda` (con el frontmatter correcto, apuntando a la copia instalada).
-- `.claude/agents/` — `sf-explorer` (sonnet) · `sf-verifier` (inherit) · `sf-emitter` (haiku), con `tools:` acotados.
-- `.claude/skills/` — las 12 skills `sf-*` con rutas ajustadas.
+- `.claude/agents/` — los 10 sub-agentes `sf-*` con `model`, `tools` y `maxTurns` propios (reparto en [`../RENDIMIENTO.md`](../RENDIMIENTO.md) §6).
+- `.claude/skills/` — las skills `sf-*` con rutas ajustadas (catálogo en [`../REFERENCIA.md`](../REFERENCIA.md)).
+- `.claude/specfounder/scripts/` — los scripts deterministas (gates, tareas, programa, HTML, tablero).
 - Un puntero en el `CLAUDE.md` del proyecto.
 
 Después, abre Claude Code en el proyecto y escribe `/iniciar`.
@@ -46,10 +47,9 @@ Después, abre Claude Code en el proyecto y escribe `/iniciar`.
 
    > **No instales** `interviewer`, `vision-generator`, `glossarist` ni `architect-adr` como sub-agentes: son **sombreros del hilo principal** (así lo documentan sus propios archivos). Un "entrevistador" sub-agente no puede hacer una entrevista: no ve la conversación ni puede esperar respuestas.
 
-3. **Skills** → copia las carpetas de `specfounder-v2/skills/` a `.claude/skills/`:
-   `sf-domain` · `sf-vision` · `sf-brief` (intake de material aportado) · `sf-map` · `sf-verify` · `sf-checkpoint` · `sf-resume` · `sf-glossary-sync` · `sf-explore` (alias) · `sf-emit` · `sf-validate` · `sf-plan` · `sf-drift`.
+3. **Skills** → copia las carpetas de `specfounder-v2/skills/` a `.claude/skills/` y cambia en ellas `../../` por `../../specfounder/`. Los scripts de `scripts/` van a `.claude/specfounder/scripts/`.
 
-   > **Modelo de las skills:** una skill se ejecuta en el modelo del agente que la invoca; no tiene `model:` propio. El tiering fino se logra con los **sub-agentes** de arriba (que sí lo tienen): `sf-map` lanza `sf-explorer`, `sf-verify` lanza `sf-verifier`, `sf-emit` delega en `sf-emitter`.
+   > **Modelo de las skills:** corren en el modelo de quien las invoca salvo que declaren `model` en su frontmatter. Las del kit no lo hacen: las que cuestan delegan en un sub-agente que sí lo declara.
 
 4. **Material de referencia** → copia `domains/`, `methodologies/` y `persistence/` a `.claude/specfounder/` (o deja el repo clonado accesible) para que el coordinator cargue el perfil de dominio y el adaptador **perezosamente** (solo el activo, solo cuando toca).
 

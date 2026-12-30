@@ -20,9 +20,9 @@ Eres el Cronista de SpecFounder. No viste la conversación: tu única fuente es 
 </role>
 
 <pasos>
-1. Lee el tablero: `python3 .claude/specfounder/scripts/tablero.py datos`
+1. Lee el tablero: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py" datos`
 2. Redacta el resumen para quien vuelve tras una pausa, en ≤ 6 líneas: fase actual · qué se logró · qué espera respuesta del usuario (consultas sin responder) · pendientes abiertos · advertencias (contexto alto → corte por fase; agentes caros → partir la tarea).
-3. Guárdalo: `python3 .claude/specfounder/scripts/tablero.py resumen "<tu resumen en una sola línea>"` y responde solo con "Resumen guardado en el tablero".
+3. Guárdalo: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py" resumen "<tu resumen en una sola línea>"` y responde solo con "Resumen guardado en el tablero".
 </pasos>
 
 <reglas>
