@@ -27,16 +27,16 @@ Si ya había un SPEC.draft.md único, reparte su §3-§4 entre los módulos y lo
 2. Primer turno, `S1.LOTE`: lo que PROGRAMA.md y el contrato ya responden y, debajo, la primera ronda. Con el usuario, cita una política por su tema («límites del plan»), no solo por su código.
    Las T-n se heredan: anota solo excepciones. Si una excepción contradice algo común (un perfil que ya no puede hacerlo todo, otro plazo), dilo en ese mismo turno y aplica C: PROGRAMA.md nunca se queda con la versión vieja.
 3. Entrevista normal sobre lo que falte, con el guion de módulo de `../../agents/interviewer.md`. S5 y S6 suelen heredarse: sus lotes caben en un solo turno. El checkpoint va a `session.md`, `journal.md` y `SPEC.draft.md` de `.specfounder/modulos/<id>/`; glosario y `adr/` son los del programa. En su SPEC, la sección 3 son las áreas del módulo, cada una con su P1/P2/P3; los `SC-n` son del módulo y los `CP-n`, del programa.
-4. Lo que el módulo necesita de otro va en `Consume`; lo que ofrece, en `Expone`; los datos que solo él modifica, en `Entidades`. Si necesita algo que nadie ofrece, apúntalo en `Consume`: `validar` lo recordará al abrir el otro.
+4. MODULO.md se actualiza al cerrar cada sección, no al final. Lo que el módulo necesita de otro va en `Consume`, un nombre por línea; lo que ofrece, en `Expone`; los datos que solo él modifica, en `Entidades`. Si necesita algo que nadie ofrece, apúntalo en `Consume`: `validar` lo recordará al abrir el otro.
    Un contrato solo lo leen los módulos que dependen de él: si algo obliga a otros («cada módulo borra sus datos cuando…»), es una política T-n y se añade con C. `validar` avisa cuando `Expone` nombra a quien no lo lee; resuelve ese aviso antes de cerrar.
    De otro módulo sin empezar puedes tocar solo su `depende_de`; si ya empezó, usa C.
 5. Cierre, como en cualquier sesión: `validar_spec.py .specfounder/modulos/<id>` y `programa.py validar` en PASS → sf-verify sobre el módulo (que cumpla cada T-n y los límites de los planes, y que PROGRAMA.md no diga lo contrario) → revisión final del usuario → `phase: emitido` → emisión (D) → Siguiente acción del `session.md` de la raíz al día → corte.
 
 ## C. Cambiar algo ya decidido
-1. Si el usuario acaba de pedir ese cambio con sus palabras y ningún módulo empezado lo usa, aplícalo y dilo en el mismo turno. En los demás casos (lo deduces tú, cambia algo que él no nombró o alcanza a módulos empezados), enseña el alcance y espera su sí. Un contrato: `programa.py afecta <id>`. Algo común (plan, edición, perfil, política T-n, término, Visión): los módulos que lo usan. Con una edición nueva, decide con el usuario qué módulos la incluyen: `estado` lista los que quedan fuera; los de `ediciones: [todas]` entran solos.
-2. Con el sí, corrige PROGRAMA.md o el contrato y anota una línea CANON en el journal de la raíz.
-3. `programa.py cambio "<qué cambió>" --modulos a,b` (sin `--modulos`, todos): quedan «por revisar». Si ningún módulo empezado lo usa, no hace falta.
-4. Cada módulo marcado, en su sesión: corrige su SPEC y contrato, repite B.5 y pasa `programa.py revisado <id>` justo antes de reemitir. Uno «por revisar» no se emite ni se construye.
+1. Si el usuario acaba de pedir ese cambio con sus palabras y ningún módulo empezado lo usa, aplícalo y dilo en el mismo turno; aceptar tu recomendación cuenta como pedirlo si en ella decías que cambia lo común. En los demás casos (lo deduces tú, cambia algo que él no nombró o alcanza a módulos empezados), enseña el alcance y espera su sí. Un contrato: `programa.py afecta <id>`. Algo común (plan, edición, perfil, política T-n, término, Visión): los módulos que lo usan. Con una edición nueva, decide con el usuario qué módulos la incluyen: `estado` lista los que quedan fuera; los de `ediciones: [todas]` entran solos.
+2. Con el sí, corrige PROGRAMA.md o el contrato y anota una línea CANON en el journal de la raíz. No escribas que un módulo cerrado «no se ve afectado» sin comprobarlo: ante la duda, márcalo en el paso 3.
+3. `programa.py cambio "<qué cambió>" --modulos a,b` (sin `--modulos`, todos): quedan «por revisar». Un `cambio` por cada regla tocada: el repaso solo mira lo que diga REVISAR.md. Si ningún módulo empezado lo usa, no hace falta.
+4. Repaso de cada módulo marcado: lo hace un sub-agente por módulo (`general-purpose`, con la carpeta del módulo, PROGRAMA.md y REVISAR.md), que corrige lo que se deduce y devuelve en ≤ 15 líneas qué cambió y qué debe decidir el usuario. Sin sub-agentes, en la sesión de ese módulo. Con las dudas resueltas, `programa.py revisado <id>` y reemitir. Uno «por revisar» no se emite ni se construye.
 
 ## D. Emitir y construir
 - SDD genérico: `programa.py emitir <id>` al cerrar cada módulo copia también lo común. Sin sub-agente.
@@ -46,6 +46,6 @@ Si ya había un SPEC.draft.md único, reparte su §3-§4 entre los módulos y lo
 - Documentación para personas: `sf-html`, al cerrar cada módulo.
 
 ## Reglas
-- Nunca abras el SPEC ni el journal de otro módulo: si su contrato no basta, el contrato está incompleto.
+- Nunca abras en el hilo el SPEC ni el journal de otro módulo: si su contrato no basta, el contrato está incompleto.
 - Los módulos de una misma ola pueden llevarlos personas distintas a la vez; `.specfounder/` va entonces en git y cada una toca solo su carpeta.
 - Un dato, un dueño. Si dos módulos lo modifican, decide el dueño con el usuario.
