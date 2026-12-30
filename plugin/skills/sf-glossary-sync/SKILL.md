@@ -5,7 +5,7 @@ description: Reconcilia el glosario CONTEXT con el resto del spec. Úsala cuando
 
 # sf-glossary-sync — Mantener la igualdad semántica
 
-Garantiza que `CONTEXT.draft.md` y `SPEC.draft.md` hablan el mismo idioma. Implementa las reglas del sub-agente Glosarista (`../../specfounder/agents/glossarist.md`).
+Garantiza que `CONTEXT.draft.md` y `SPEC.draft.md` hablan el mismo idioma. Implementa las reglas del sub-agente Glosarista (`${CLAUDE_PLUGIN_ROOT}/specfounder/agents/glossarist.md`).
 
 ## Cuándo usarla
 - Cuando un término definido aparece usado con otro significado (contradicción → bloquea el avance).

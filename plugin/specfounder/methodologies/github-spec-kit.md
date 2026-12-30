@@ -108,3 +108,7 @@ y los ADRs son el contexto técnico que el plan necesita). Después /speckit.tas
 Los términos del glosario son los únicos válidos. Si /plan o /tasks contradicen la constitution
 o un spec, detente y señálalo.
 ```
+
+## Proyecto grande (modo programa)
+
+Una feature por módulo, `specs/NNN-<id>/spec.md`, numeradas en el orden de olas de `programa.py estado`. Las políticas transversales `T-n` y los ADRs van a la constitution; los contratos de los que depende el módulo, a sus Assumptions.

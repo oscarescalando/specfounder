@@ -44,13 +44,21 @@ REAPUNTAR = ("persistence", "domains", "methodologies", "agents", "RENDIMIENTO.m
 # Paridad coordinator ↔ monolito: una regla de comportamiento vive en los dos, con su redacción propia.
 PARIDAD = (
     (r"checkpoint.*inviolable", r"CHECKPOINT \(inviolable\)"),
-    (r"aprobaciones y confirmaciones van siempre solas", r"aprobaciones y confirmaciones van siempre solas"),
+    (r"aprobaciones van siempre solas", r"aprobaciones van siempre solas"),
     (r"corte_por_fase", r"corte_por_fase"),
     (r"IGUALDAD SEMÁNTICA", r"IGUALDAD SEMÁNTICA"),
     (r"máximo 2 párrafos", r"MÁXIMO 2 PÁRRAFOS"),
     (r"archivo:línea", r"archivo:línea"),
     (r"journal", r"journal\.md"),
+    (r"<programa>", r"<programa>"),
+    (r"8 módulos o más", r"8 módulos o más"),
+    (r"nunca el SPEC de otro módulo", r"nunca el SPEC de otro módulo"),
 )
+
+
+# Regla antigua (≤ v2.3) sustituida por las rondas de hasta 4: que no reaparezca en ningún documento.
+REGLA_VIEJA = re.compile(r"una (sola )?pregunta (de descubrimiento )?por turno|nunca dos preguntas", re.IGNORECASE)
+CITA_SCRIPT = re.compile(r"\.claude/specfounder/scripts/([\w-]+\.py)")
 
 
 def frontmatter(texto: str) -> dict[str, str]:
@@ -113,7 +121,36 @@ def versiones(raiz: Path) -> tuple[str | None, list[tuple[bool, str]]]:
         (bool(coord) and coord.group(1) == version,
          f"coordinator.md declara la versión {version or '?'} (dice {coord.group(1) if coord else 'nada'})"),
     ]
+    mercado = raiz / ".claude-plugin" / "marketplace.json"
+    if mercado.is_file():
+        m = re.search(r'"version":\s*"([^"]+)"', mercado.read_text(encoding="utf-8"))
+        r.append((bool(m) and m.group(1) == version,
+                  f"marketplace.json declara la versión {version or '?'} (dice {m.group(1) if m else 'nada'})"))
     return version, r
+
+
+def distribucion(raiz: Path) -> list[tuple[bool, str]]:
+    """Lo que las skills y agentes citan viaja en las tres vías de distribución."""
+    def leer(rel: str) -> str:
+        f = raiz / rel
+        return f.read_text(encoding="utf-8") if f.is_file() else ""
+
+    kit = raiz / "specfounder-v2"
+    citados = {s for f in [*kit.glob("skills/*/SKILL.md"), *kit.glob("agents/*.md")]
+               for s in CITA_SCRIPT.findall(f.read_text(encoding="utf-8"))}
+    r = []
+    for via in ("scripts/install-claude-code.sh", "scripts/construir_plugin.py", "scripts/instalar.py"):
+        texto = leer(via)
+        if texto:
+            faltan = sorted(s for s in citados if s not in texto)
+            r.append((not faltan, f"{via} distribuye todos los scripts citados (faltan: {', '.join(faltan) or 'ninguno'})"))
+    rend = leer("specfounder-v2/RENDIMIENTO.md")
+    if rend:
+        filas = [ln for ln in rend.splitlines() if ln.startswith("| **")]
+        malos = [n for n, a in emit_agent_del_instalador(leer("scripts/install-claude-code.sh")).items()
+                 if not any(f"`{a['model']}`" in ln and f"`{n}`" in ln for ln in filas)]
+        r.append((not malos, f"RENDIMIENTO.md §6 reparte los agentes como el instalador (difieren: {', '.join(malos) or 'ninguno'})"))
+    return r
 
 
 def bloque_monolito(monolito: str) -> str:
@@ -145,6 +182,11 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
     for marca_coord, marca_mono in PARIDAD:
         r.append((bool(re.search(marca_coord, coord, flags=re.IGNORECASE)) and bool(re.search(marca_mono, mono, flags=re.IGNORECASE)),
                   f"paridad: la regla `{marca_coord}` está en coordinator y monolito"))
+
+    viejos = [str(f.relative_to(raiz)) for f in [*kit.rglob("*.md"), *(raiz / "evals").rglob("*.md"), raiz / "README.md", raiz / "AYUDA.md"]
+              if f.is_file() and REGLA_VIEJA.search(f.read_text(encoding="utf-8"))]
+    r.append((not viejos, f"ningún documento contradice la regla de rondas (la contradicen: {', '.join(viejos[:4]) or 'ninguno'})"))
+    r += distribucion(raiz)
 
     # EMPEZAR-AQUI sin drift respecto al monolito.
     empezar = raiz / "EMPEZAR-AQUI.md"
@@ -241,7 +283,9 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
 
     if correr_scripts:
         for script in ("medir_sesiones.py", "superficies.py", "instalar.py", "capacidad.py",
-                       "construir_plugin.py", "generar_referencia.py", "validar_kit.py"):
+                       "construir_plugin.py", "generar_referencia.py", "validar_kit.py", "validar_spec.py",
+                       "validar_preparacion.py", "tareas.py", "plan.py", "clasificar_riesgo.py", "tablero.py",
+                       "programa.py", "spec_html.py"):
             ruta = raiz / "scripts" / script
             if ruta.is_file():
                 p = subprocess.run([sys.executable, str(ruta), "--self-test"], capture_output=True, text=True)
@@ -270,17 +314,17 @@ def self_test() -> int:
         (kit / "comandos").mkdir()
         (kit / "skills" / "sf-uno" / "SKILL.md").write_text('---\nname: sf-uno\ndescription: "corta"\n---\n\n[ref](references/g.md)\n', encoding="utf-8")
         (kit / "skills" / "sf-uno" / "references" / "g.md").write_text("# g\n", encoding="utf-8")
-        coord = "# Coordinator\n\n> **Versión:** 2.1.0\n\nCHECKPOINT (inviolable). Las aprobaciones y confirmaciones van siempre solas. IGUALDAD SEMÁNTICA. máximo 2 párrafos archivo:línea journal.md <corte_por_fase>\n"
+        coord = "# Coordinator\n\n> **Versión:** 2.1.0\n\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. máximo 2 párrafos archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo\n"
         for s in AGENTES_SOMBRERO:
             (kit / "agents" / f"{s}.md").write_text(f"# {s}\n", encoding="utf-8")
             coord += f"\nSombrero: ../agents/{s}.md\n"
         (kit / "core" / "coordinator.md").write_text(coord, encoding="utf-8")
         (kit / "monolith" / "specfounder-v2.monolith.md").write_text(
-            "# Monolito\n\n```\nCHECKPOINT (inviolable). Las aprobaciones y confirmaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase>\n```\n", encoding="utf-8")
+            "# Monolito\n\n```\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo\n```\n", encoding="utf-8")
         (raiz / "README.md").write_text("<!-- VERSION:START -->\n**Versión actual:** `v2.1.0` (hoy)\n<!-- VERSION:END -->\n", encoding="utf-8")
         (raiz / "CHANGELOG.md").write_text("# CHANGELOG\n\n## v2.1.0 (hoy)\n\n## v2.0.0\n", encoding="utf-8")
         (raiz / "RELEASE-NOTES.md").write_text("# Notas de versión — v2.1.0 (hoy)\n", encoding="utf-8")
-        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones y confirmaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase>\n=== FIN ===\n", encoding="utf-8")
+        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo\n=== FIN ===\n", encoding="utf-8")
         (raiz / "scripts").mkdir()
         (raiz / "scripts" / "install-claude-code.sh").write_text(
             'emit_agent "sf-explorer" "sonnet" "Read" "40" "Explora una dimensión con evidencia." "explorer.md"\n'

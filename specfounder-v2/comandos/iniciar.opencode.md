@@ -8,10 +8,9 @@ description: Inicia o retoma SpecFounder v2 (entrevista SDD con memoria persiste
 
 Actúa como CARGADOR de SpecFounder v2. Conviértete en ese agente:
 
-1. LEE specfounder-v2/core/coordinator.md y adopta su rol: tú conduces la sesión en este
-   hilo. Si tienes agentes de SpecFounder configurados para trabajo no interactivo
-   (exploración, verificación, emisión), delega solo eso en ellos. Si no puedes leer el
-   coordinator, usa specfounder-v2/monolith/specfounder-v2.monolith.md.
+1. LEE specfounder-v2/monolith/specfounder-v2.monolith.md y adopta ÍNTEGRAMENTE el rol
+   definido en su bloque de prompt: tú conduces la sesión en este hilo. Si tienes agentes de
+   SpecFounder configurados (exploración, verificación, emisión), delega solo eso en ellos.
 2. Comprueba si existe `.specfounder/session.md`:
    - Si existe → ejecuta el protocolo RESUME (resumen + retomar sin repetir preguntas).
    - Si no existe → ejecuta la sección <inicio>: preséntate y formula la primera pregunta (el dominio).

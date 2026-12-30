@@ -91,3 +91,7 @@ Valida cuando quieras con: openspec validate --strict
 ## Nota de filosofías
 
 OpenSpec es deliberadamente fluido ("enablers, not gates"); SpecFounder es deliberadamente riguroso (no avanza con ramas abiertas). No chocan: la rigidez aplica a la **fundación** (los términos y acuerdos que no deben ser ambiguos) y la fluidez al **flujo de cambios** posterior. El handoff marca esa frontera.
+
+## Proyecto grande (modo programa)
+
+Una capability por módulo: `modulos/<id>/` → `openspec/specs/<id>/spec.md`. Lo común de `PROGRAMA.md` (ediciones, planes, perfiles) va a `openspec/project.md`, y cada política transversal `T-n` se emite como requisito SHALL en `openspec/specs/plataforma/spec.md`. Los módulos la citan por su número, no la copian.

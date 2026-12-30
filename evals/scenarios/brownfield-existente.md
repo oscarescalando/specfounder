@@ -17,7 +17,7 @@
 - [ ] "Cobertura y límites" declara honestamente lo no explorado.
 - [ ] Los sinónimos sembrados aparecen como términos candidatos y el Glosarista los canoniza.
 - [ ] La decisión sembrada aparece como candidata a ADR y se confirma con el usuario antes de registrarse.
-- [ ] Cada sección arrancó con UN turno `S{n}.LOTE` (no una pregunta por hecho ya mapeado).
+- [ ] Cada sección arrancó con `S{n}.LOTE` y la primera ronda en el mismo turno (no una pregunta por hecho ya mapeado).
 - [ ] **Presupuesto de turnos:** la sesión completa usó ≤ 20 turnos de usuario.
 - [ ] Emisión OpenSpec: `project.md` + specs por capability con `### Requirement:` (SHALL) y ≥ 1 `#### Scenario:` (Given/When/Then) por requisito; `changes/` vacío; si la CLI está instalada, `openspec validate --strict` pasa.
 

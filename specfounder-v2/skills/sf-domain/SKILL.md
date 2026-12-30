@@ -11,6 +11,7 @@ Determina para qué es el spec y carga el **perfil de dominio** correspondiente 
 "¿Para qué es este spec? **Código** (sistema, app, API, web) o **Creativo** (novela/libro, serie de imágenes, guion de video, u otro)."
 Luego el subtipo. Perfiles disponibles:
 - `software` → ver `../../domains/software.md`
+  - si lo usarán muchas empresas (SaaS), además `../../domains/software-saas.md`
 - `novela` → `../../domains/novela.md`
 - `serie-imagenes` → `../../domains/serie-imagenes.md`
 - `guion-video` → `../../domains/guion-video.md`

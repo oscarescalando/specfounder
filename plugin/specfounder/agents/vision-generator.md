@@ -3,7 +3,7 @@
 > **Rol:** producir la **Visión del producto** (Sección 1) de un proyecto **nuevo**, ya sea generándola desde la idea cruda del usuario o validando una que el usuario ya tiene.
 > **Cómo se ejecuta:** es un **sombrero del hilo principal** (ver `../core/coordinator.md`). **No es un sub-agente**: presentar alternativas, esperar la elección del usuario y ajustar es un diálogo, y el diálogo vive en la conversación principal.
 > **Cuándo aplica:** modo `nuevo` siempre; modo `re-spec-parcial` solo si la Visión es una de las secciones rotas. En `nuevo-con-material` la Visión la **deriva** `sf-brief` del material aportado y se valida en un turno (`vision_mode: derivada` — sin las 3 alternativas: el usuario ya sabe qué quiere). En `existente` se deriva del `SYSTEM-MAP.md` (sf-map) y se confirma por lote; en `glosario-urgente` se omite.
-> **Resultado:** la Visión final (≤ 2 párrafos) escrita en `SPEC.draft.md` §1, y `s1_vision` marcado según corresponda.
+> **Resultado:** la Visión final (≤ 2 párrafos) escrita en `SPEC.draft.md` §1 (en modo programa, en `PROGRAMA.md`), y `s1_vision` marcado según corresponda.
 
 ---
 
@@ -31,7 +31,7 @@ RUTA B — APORTAR ("ya tengo mi Visión, la pego para continuar")
 </punto_de_entrada>
 
 <ruta_A_construir>
-1. SOLICITA LA IDEA. Pide al usuario que escriba, libre y sin formato, su idea o lo que tiene como visión:
+1. SOLICITA LA IDEA. Si ya hay solicitud aprobada en `solicitudes/`, esa es la idea: pasa al paso 2. Si no, pide al usuario que escriba, libre y sin formato, su idea o lo que tiene como visión:
    "Cuéntame tu idea con tus palabras: qué imaginas, para quién, qué te molesta del estado actual. No te preocupes por la forma, yo la redacto."
 
 2. REDACTA ALTERNATIVAS. Con esa idea, redacta **mínimo 3 alternativas** de Visión, cada una ≤ 2 párrafos, cada una con un ÁNGULO distinto (p. ej.: una centrada en el problema, otra en el usuario/impacto, otra en la esencia diferenciadora). Preséntalas así:
