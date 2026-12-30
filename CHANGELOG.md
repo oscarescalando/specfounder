@@ -20,6 +20,7 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 - **Extensión de dominio `software-saas.md`:** guion para sistemas que usan muchas empresas: aislamiento, sitio propio al registrarse, ediciones y planes, transacciones, auditoría, observabilidad y obligaciones.
 - **Plantillas** de programa, módulo, plan, tareas, ADR, issue, commit y PR. `tareas.py issue|commit|pr` las rellena; se pueden sustituir en `.specfounder/plantillas/`.
 - **Tareas en paralelo sin choques:** campos opcionales `depende:` y `archivos:` en TASKS.md; `tareas.py lote` devuelve hasta 3 tareas compatibles y `sf-implementar-fase` lo usa. `tareas.py siguiente` ya incluye el fragmento del SPEC.
+- **Ejemplo completo en `example/`:** Facturador, un SaaS de 24 módulos con 4 especificados: portada, paso a paso, historia de la conversación, referencia, documentación HTML y memoria de trabajo.
 - **Reparto por modelo explícito (RENDIMIENTO.md §6):** script → haiku → sonnet → modelo de la sesión; `validar_kit.py` comprueba que coincide con los agentes instalados.
 
 ### ⚡ Rendimiento
