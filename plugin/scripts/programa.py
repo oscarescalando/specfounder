@@ -38,6 +38,8 @@ import tareas as tareas_mod  # noqa: E402
 PRIORIDADES = ("P1", "P2", "P3")
 ESTADOS = ("pendiente", "en curso", "especificado", "en construcción", "construido")
 MAX_LINEAS_CONTRATO = 60
+MAX_CARGA_KB = 45  # lo que lee una sesión de módulo al abrirse
+TOKENS_POR_KB = 600  # medido en español con markdown
 REVISAR = "REVISAR.md"  # en la carpeta del módulo: cambios comunes o de contrato que aún no refleja
 INICIO = "<!-- modulos:inicio — generado por programa.py indice; no lo edites a mano -->"
 FIN = "<!-- modulos:fin -->"
@@ -280,10 +282,14 @@ def imprimir_carga(p: dict, ident: str) -> None:
     kb = lambda r: r.stat().st_size / 1024  # noqa: E731
     raiz, rutas = p["memoria"].parent, a_leer(p, ident)
     todo = sum(kb(f) for f in p["memoria"].rglob("*.md"))
-    print(f"LEE para «{p['modulos'][ident]['nombre']}» ({sum(kb(r) for r in rutas):.0f} KB de {todo:.0f} KB del programa):")
+    carga = sum(kb(r) for r in rutas)
+    print(f"LEE solo esto para «{p['modulos'][ident]['nombre']}» ({carga:.0f} KB, unos {carga * TOKENS_POR_KB / 1000:.0f}k tokens, de {todo:.0f} KB del programa):")
     for r in rutas:
         print(f"- {r.relative_to(raiz)} ({kb(r):.1f} KB)")
     print("No abras el SPEC ni el journal de otros módulos: su contrato (MODULO.md) es lo que cuenta.")
+    if carga > MAX_CARGA_KB:
+        gordo = max(rutas, key=kb)
+        print(f"Aviso: pasa de {MAX_CARGA_KB} KB. Acorta {gordo.relative_to(raiz)} ({kb(gordo):.0f} KB) o divide el módulo.")
     mods = p["modulos"]
     piden = [f"- {i}: {c['que']}{' — ' + c['para'] if c['para'] else ''}" for i, m in mods.items() for c in m["consume"] if c["modulo"] == ident]
     if piden:

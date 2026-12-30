@@ -40,6 +40,7 @@ EVENTOS_TABLERO = {
     "PostToolUse": {"matcher": "AskUserQuestion|Skill|Write|Edit|NotebookEdit|TodoWrite|TaskCreate|TaskUpdate"},
     "SubagentStop": {},
     "Stop": {},
+    "PreCompact": {},
 }
 
 

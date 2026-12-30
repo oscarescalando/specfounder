@@ -3,12 +3,13 @@
 
 Mantiene .specfounder/TABLERO.md: plan, trabajo delegado, consultas,
 pendientes y notas de la sesión en curso. Lo alimentan los hooks de
-Claude Code (subcomando `hook`), así que no consume tokens ni entra al
-contexto del hilo principal. Solo biblioteca estándar. Instalado por
+Claude Code (subcomando `hook`) sin gastar tokens. Al hilo solo le habla para
+controlar el contexto: aviso al acercarse al corte, orden de cortar al pasarlo
+y releer el disco tras una compactación. Solo biblioteca estándar. Instalado por
 scripts/install-claude-code.sh junto con el cableado de hooks.
 
 Uso:
-  tablero.py hook                  lee el evento del hook por stdin (no imprime nada)
+  tablero.py hook                  lee el evento del hook por stdin (solo imprime los avisos de contexto)
   tablero.py ver [--seguir]        muestra el tablero en la terminal
   tablero.py nota "texto"          agrega una nota
   tablero.py pendiente "texto"     agrega un pendiente
@@ -33,7 +34,9 @@ MAX_ARCHIVOS = 8
 MAX_AGENTES = 12
 MAX_NOTAS = 30
 MAX_TURNOS_AGENTE, MAX_TOKENS_AGENTE = 60, 10_000_000
-UMBRAL_CONTEXTO = int(os.environ.get("SPECFOUNDER_UMBRAL_CONTEXTO", "150000"))  # umbral del corte por fase (<corte_por_fase> del coordinator); por defecto el de modelos de contexto 200k, súbelo en hosts de 1M
+# Corte del contexto (<corte_por_fase> del coordinator): 65 % de la ventana del modelo, con tope en 150k
+# aunque quepa más. Deja margen para guardar y cerrar antes del 70 %. El aviso llega a tres cuartos del corte.
+VENTANA_POR_DEFECTO, PARTE_VENTANA, TOPE_CORTE, PARTE_AVISO = 200_000, 0.65, 150_000, 0.75
 
 ESTADOS_PLAN = {
     "pending": "pendiente",
@@ -83,6 +86,8 @@ def estado_vacio():
         "eventos": [],
         "resumen": None,
         "contexto": 0,
+        "ventana": 0,
+        "avisado": "",
         "seq": 0,
     }
 
@@ -111,8 +116,16 @@ def mutar(fn, payload=None):
         return resultado
 
 
+def corte(estado):
+    """Tokens a partir de los cuales hay que cerrar la sesión."""
+    fijo = os.environ.get("SPECFOUNDER_UMBRAL_CONTEXTO", "")
+    if fijo.isdigit() and int(fijo):
+        return int(fijo)
+    return min(int((estado.get("ventana") or VENTANA_POR_DEFECTO) * PARTE_VENTANA), TOPE_CORTE)
+
+
 def contexto_actual(ruta):
-    """Tokens de contexto del último turno, leídos de la cola de la transcripción."""
+    """Tokens de contexto del último turno, leídos de la cola de la transcripción. 0 si acaba de compactarse."""
     try:
         with open(ruta, "rb") as f:
             f.seek(0, os.SEEK_END)
@@ -121,6 +134,12 @@ def contexto_actual(ruta):
     except (OSError, TypeError):
         return 0
     for linea in reversed(cola):
+        if '"compact_boundary"' in linea:
+            try:
+                if json.loads(linea).get("subtype") == "compact_boundary":
+                    return 0  # lo anterior ya no está en el contexto
+            except ValueError:
+                pass
         if '"usage"' not in linea:
             continue
         try:
@@ -181,10 +200,11 @@ def render(e, proyecto):
         s.append(f"- **Última solicitud:** {e['solicitud']}")
     if e.get("contexto"):
         miles = round(e["contexto"] / 1000)
-        if e["contexto"] > UMBRAL_CONTEXTO:
-            s.append(f"- **Contexto:** ⚠ {miles}k tokens — conviene el corte por fase: cierra la sesión y sigue en una nueva")
+        tope = round(corte(e) / 1000)
+        if e["contexto"] >= corte(e):
+            s.append(f"- **Contexto:** ⚠ {miles}k tokens (corte en {tope}k) — escribe `/clear` y después `/retomar`: no se pierde nada")
         else:
-            s.append(f"- **Contexto:** {miles}k tokens")
+            s.append(f"- **Contexto:** {miles}k tokens (corte en {tope}k)")
 
     if e["plan"]:
         hechos = sum(1 for p in e["plan"] if p["estado"] == "hecho")
@@ -302,13 +322,57 @@ def texto_respuesta(respuesta):
     return corto(respuesta, 160) if respuesta else "respondida"
 
 
+SI_CONDUCES = "Si esta sesión conduce SpecFounder: "
+
+
+def aviso_contexto(e, ev):
+    """Lo que debe saber el hilo sobre su contexto, o "" si no toca decir nada."""
+    ctx, tope = e.get("contexto") or 0, corte(e)
+    medida = f"[SpecFounder] Contexto: {ctx // 1000}k tokens; el corte está en {tope // 1000}k. "
+    if ctx >= tope:
+        if ev == "UserPromptSubmit":  # en cada respuesta, hasta que se corte
+            e["avisado"] = "corte"
+            return (medida + SI_CONDUCES + "corta en este turno. Guarda la respuesta del usuario (sf-checkpoint), deja la ronda "
+                    "siguiente escrita literal en «Siguiente acción» y despídete con el corte (`/clear` y `/retomar`), sin "
+                    "preguntar nada más. Si ya se lo dijiste y prefiere seguir aquí, respétalo.")
+        if e.get("avisado") != "corte":  # a mitad de un turno largo: una vez
+            e["avisado"] = "corte"
+            return (medida + SI_CONDUCES + "termina solo el paso en curso, guárdalo en disco y corta. Lo que falte y no necesite "
+                    "al usuario, a un sub-agente con encargo acotado.")
+    elif ctx >= tope * PARTE_AVISO and not e.get("avisado"):
+        e["avisado"] = "aviso"
+        return (medida + SI_CONDUCES + "queda margen para unas rondas. Sigue con la entrevista, sin abrir archivos grandes en el "
+                "hilo (delega la lectura). No cortes todavía, salvo que acabes la fase o toque el cierre: eso va en sesión nueva.")
+    return ""
+
+
+TRAS_COMPACTAR = (
+    "[SpecFounder] El contexto se ha compactado y el resumen puede tener huecos o errores. " + SI_CONDUCES +
+    "antes de seguir, relee de disco el `session.md` en curso (el del módulo, si hay PROGRAMA.md) y las últimas 15 líneas de "
+    "su `journal.md`. Manda el disco: lo que solo esté en el resumen no está decidido; confírmalo con el usuario. "
+    "Guarda lo pendiente y corta en la próxima ronda.")
+AL_COMPACTAR = (
+    "Si la sesión conduce SpecFounder, las decisiones ya están en `.specfounder/`: no las reconstruyas en el resumen. Incluye la "
+    "ruta del `session.md` en curso, copia literal la última respuesta del usuario que aún no esté guardada y di qué paso estaba a medias.")
+
+
+def hay_sesion(payload=None):
+    """El proyecto tiene una sesión de SpecFounder guardada, no solo un tablero."""
+    memoria = rutas(payload)[0]
+    return any((memoria / f).is_file() for f in ("session.md", "PROGRAMA.md"))
+
+
 def procesar_hook(payload):
+    """Actualiza el tablero y devuelve el texto que debe leer el hilo (casi siempre, "")."""
     ev = payload.get("hook_event_name", "")
     nombre = payload.get("tool_name", "")
     entrada = payload.get("tool_input") or {}
     respuesta = payload.get("tool_response")
     if not rutas(payload)[0].is_dir():
-        return  # sin sesión de SpecFounder no hay tablero: el plugin también corre en proyectos ajenos
+        return ""  # sin sesión de SpecFounder no hay tablero: el plugin también corre en proyectos ajenos
+    if ev == "PreCompact":
+        return AL_COMPACTAR if hay_sesion(payload) else ""
+    del_hilo = not payload.get("agent_id")  # los sub-agentes tienen su propio contexto
 
     huella = hashlib.sha1(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
@@ -316,8 +380,11 @@ def procesar_hook(payload):
         # El mismo evento puede llegar dos veces (hooks del proyecto + los del plugin): se cuenta una.
         previo = e.get("_hook") or {}
         if previo.get("h") == huella and time.time() - previo.get("t", 0) < 3:
-            return
+            return ""
         e["_hook"] = {"h": huella, "t": time.time()}
+        ventana = (payload.get("context_window") or {}).get("context_window_size")
+        if del_hilo and isinstance(ventana, int) and ventana > 0:
+            e["ventana"] = ventana
         if ev == "SessionStart":
             if payload.get("source") in ("startup", "clear") or not e["sesion"]:
                 e["sesion"] = payload.get("session_id", "")
@@ -326,15 +393,19 @@ def procesar_hook(payload):
                 e["consultas"] = [c for c in e["consultas"] if not c.get("respuesta")]
                 e["agentes"] = []
                 e["solicitud"] = ""
-                e["contexto"] = 0
+                e["contexto"], e["ventana"], e["avisado"] = 0, 0, ""
             e["estado"] = "en pausa"
+            if payload.get("source") == "compact":
+                e["contexto"], e["avisado"] = 0, ""
+                evento(e, "contexto compactado")
+                return TRAS_COMPACTAR if hay_sesion(payload) else ""
             evento(e, "sesión iniciada" if payload.get("source") != "resume" else "sesión retomada")
         elif ev == "UserPromptSubmit":
             e["estado"] = "trabajando"
             e["solicitud"] = corto(payload.get("prompt"), 160)
             evento(e, "nueva solicitud del usuario")
         elif ev == "Stop":
-            e["contexto"] = contexto_actual(payload.get("transcript_path")) or e.get("contexto", 0)
+            e["contexto"] = contexto_actual(payload.get("transcript_path"))
             if e["estado"] != "esperando tu respuesta":
                 e["estado"] = "turno terminado"
         elif ev == "SubagentStop":
@@ -389,8 +460,19 @@ def procesar_hook(payload):
                     del e["archivos"][:-MAX_ARCHIVOS]
             elif nombre in ("TodoWrite", "TaskCreate", "TaskUpdate") or nombre.endswith("update_plan"):
                 aplicar_plan(e, nombre, entrada, respuesta)
+        if del_hilo and ev in ("UserPromptSubmit", "PostToolUse"):
+            e["contexto"] = contexto_actual(payload.get("transcript_path"))
+            return aviso_contexto(e, ev) if hay_sesion(payload) else ""
+        return ""
 
-    mutar(fn, payload)
+    return mutar(fn, payload) or ""
+
+
+def salida_hook(ev, texto):
+    """PreCompact toma el texto plano como instrucciones del resumen; los demás, como contexto añadido."""
+    if not texto or ev == "PreCompact":
+        return texto
+    return json.dumps({"hookSpecificOutput": {"hookEventName": ev, "additionalContext": texto}}, ensure_ascii=False)
 
 
 # ---------- CLI ----------
@@ -459,6 +541,37 @@ def self_test() -> int:
                            "agent_transcript_path": str(sub), "cwd": d})
             e = json.loads(f_estado.read_text(encoding="utf-8"))
             assert e["agentes"][0]["estado"] == "hecho" and "1 turnos" in e["agentes"][0]["costo"], e
+            # control del contexto: aviso una vez, corte en cada respuesta, y releer el disco tras compactar
+            hilo = Path(d) / "hilo.jsonl"
+
+            def turno(tokens, ev="UserPromptSubmit", **mas):
+                with hilo.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps({"type": "assistant", "message": {"usage": {"input_tokens": tokens}}}) + "\n")
+                turno.n += 1
+                return procesar_hook({"hook_event_name": ev, "transcript_path": str(hilo), "cwd": d, "prompt_id": turno.n, **mas})
+            turno.n = 0
+            viejo_umbral = os.environ.pop("SPECFOUNDER_UMBRAL_CONTEXTO", None)
+            assert corte({}) == 130_000 and corte({"ventana": 1_000_000}) == 150_000
+            assert turno(140_000) == "", "sin sesión guardada no se avisa"
+            (Path(d) / ".specfounder" / "session.md").write_text("x", encoding="utf-8")
+            assert turno(60_000) == "" and "No cortes todavía" in turno(100_000) and turno(101_000) == ""
+            assert turno(140_000, "PostToolUse", tool_name="Write", agent_id="x") == "", "el contexto de un sub-agente no cuenta"
+            assert "paso en curso" in turno(140_000, "PostToolUse", tool_name="Write") and turno(141_000, "PostToolUse", tool_name="Write") == ""
+            assert "corta en este turno" in turno(142_000) and "corta en este turno" in turno(143_000)
+            assert "⚠ 143k" in f_md.read_text(encoding="utf-8")
+            assert turno(143_000, "Stop", context_window={"context_window_size": 1_000_000}) == "" and turno(143_500) == ""
+            with hilo.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"type": "system", "subtype": "compact_boundary"}) + "\n")
+            assert contexto_actual(str(hilo)) == 0
+            assert "relee de disco" in procesar_hook({"hook_event_name": "SessionStart", "source": "compact", "cwd": d})
+            assert "No cortes todavía" in turno(120_000), "tras compactar se vuelve a avisar"
+            assert salida_hook("PreCompact", procesar_hook({"hook_event_name": "PreCompact", "cwd": d})).startswith("Si la sesión")
+            assert json.loads(salida_hook("UserPromptSubmit", "x"))["hookSpecificOutput"]["additionalContext"] == "x"
+            os.environ["SPECFOUNDER_UMBRAL_CONTEXTO"] = "90000"
+            assert corte({"ventana": 1_000_000}) == 90_000
+            os.environ.pop("SPECFOUNDER_UMBRAL_CONTEXTO")
+            if viejo_umbral is not None:
+                os.environ["SPECFOUNDER_UMBRAL_CONTEXTO"] = viejo_umbral
             for argv in (["tablero.py", "nota", "recordar X"], ["tablero.py", "pendiente", "cerrar rama"],
                          ["tablero.py", "hecho", "1"], ["tablero.py", "fase", "entrevista"],
                          ["tablero.py", "resumen", "avance: dominio elegido"]):
@@ -488,7 +601,10 @@ def main(argv):
     cmd, args = argv[1], argv[2:]
     if cmd == "hook":
         try:
-            procesar_hook(json.load(sys.stdin))
+            payload = json.load(sys.stdin)
+            texto = salida_hook(payload.get("hook_event_name", ""), procesar_hook(payload))
+            if texto:
+                print(texto)
         except Exception:  # un fallo del tablero nunca debe frenar la sesión
             pass
         return 0

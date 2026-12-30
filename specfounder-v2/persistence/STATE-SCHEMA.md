@@ -149,12 +149,15 @@ Tras **cada** respuesta del usuario, y **antes** de formular la siguiente ronda 
 
 ## Protocolo de CORTE POR FASE
 
-Al cerrar una fase (`seleccion` · `exploracion` · `vision` · `entrevista` —cada sección completa también permite corte— · `cierre` · `emitido`), la sesión **se cierra de verdad**:
+Al cerrar una fase (`seleccion` · `exploracion` · `vision` · `entrevista` —cada sección completa también permite corte— · `cierre` · `emitido`), o en **cualquier ronda** si el contexto llega al corte, la sesión **se cierra de verdad**:
 
 1. Checkpoint normal (journal con prefijo `CORTE`, drafts al día).
 2. `session.md` reescrito con la **"Siguiente acción" como el paso exacto de la sesión siguiente** (p. ej. "Ejecutar sf-map sobre este repo" o "Continuar entrevista en S3.R1") — el resume de la nueva sesión la lee y arranca sin re-preguntar.
-3. Resumen al usuario de lo realizado + indicación explícita de abrir sesión nueva para continuar. **Nunca** se ofrece "seguimos aquí": el 80% del costo de tokens se pagó históricamente en turnos con contexto saturado.
-4. Si el contexto del turno se acerca al umbral de corte del entorno (el ⚠ del tablero lo marca; por defecto 150k tokens, ajustable con `SPECFOUNDER_UMBRAL_CONTEXTO`), corta SIEMPRE en la próxima frontera (sección o fase), aunque no sea la ideal.
+3. Resumen al usuario de lo realizado + indicación explícita de continuar en una sesión limpia (`/clear` y `/retomar`). **Nunca** se ofrece "seguimos aquí": el 80% del costo de tokens se pagó históricamente en turnos con contexto saturado.
+4. **Control del contexto** (Claude Code, `tablero.py hook`): el corte es el 65 % de la ventana del modelo, con tope en 150k tokens (130k en una ventana de 200k). Se ajusta con `SPECFOUNDER_UMBRAL_CONTEXTO`.
+   - Al 75 % del corte, un aviso: seguir con la entrevista sin abrir archivos grandes. No es motivo para cortar, salvo al acabar una fase o antes del cierre.
+   - Al llegar al corte: guardar la respuesta, dejar escrita la ronda siguiente y cortar en ese turno. En otros entornos, tras ~10 rondas.
+5. **Tras una compactación** automática, el resumen no es fuente de verdad: se releen `session.md` y las últimas 15 líneas de `journal.md`. Lo que solo esté en el resumen se confirma con el usuario.
 
 ### Excepción — chat puro (sin acceso a archivos)
 No hay archivos que escribir: reimprime el **cursor** (equivalente a `session.md`) como bloque de texto tras cada turno y pide al usuario que lo guarde. Cada ~5 turnos, reimprime también el journal acumulado. Avisa de esta limitación al inicio.

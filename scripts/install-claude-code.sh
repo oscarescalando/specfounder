@@ -161,6 +161,7 @@ elif [[ -f "$SETTINGS" ]]; then
     "PostToolUse":        [{ "matcher": "AskUserQuestion|Skill|Write|Edit|NotebookEdit|TodoWrite|TaskCreate|TaskUpdate", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
     "SubagentStop":       [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
     "Stop":               [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+    "PreCompact":         [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
 EOF
 else
   cat > "$SETTINGS" <<EOF
@@ -171,11 +172,12 @@ else
     "PreToolUse":       [{ "matcher": "Agent|Task|AskUserQuestion", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
     "PostToolUse":      [{ "matcher": "AskUserQuestion|Skill|Write|Edit|NotebookEdit|TodoWrite|TaskCreate|TaskUpdate", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
     "SubagentStop":     [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
-    "Stop":             [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+    "Stop":             [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
+    "PreCompact":       [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
   }
 }
 EOF
-  echo "  ✓ Hooks del tablero vivo → .claude/settings.json (0 tokens: lo alimentan los hooks)"
+  echo "  ✓ Hooks del tablero vivo y del control de contexto → .claude/settings.json"
 fi
 
 # 4c. Doble barrera de commits (opcional --con-barrera) ------------------------

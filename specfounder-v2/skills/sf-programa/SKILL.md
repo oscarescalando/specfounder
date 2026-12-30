@@ -5,10 +5,10 @@ description: Conduce proyectos grandes repartidos en módulos relacionados — l
 
 # sf-programa — Un proyecto grande, módulo a módulo
 
-Un sistema de 12 módulos no cabe en una sesión ni en un solo SPEC. Aquí cada sesión trabaja UN módulo y lee de los demás solo su contrato. El script hace las cuentas: `python3 .claude/specfounder/scripts/programa.py <comando>`.
+Un sistema de 12 módulos no cabe en una sesión ni en un solo SPEC. Aquí cada sesión trabaja UN solo módulo y lee de los demás solo su contrato. El script hace las cuentas: `python3 .claude/specfounder/scripts/programa.py <comando>`.
 
 ## Al activarte
-- Hay `.specfounder/PROGRAMA.md` → `programa.py estado`. Enseña el avance en 3-5 líneas. Si hay UN solo módulo en curso, sigue con él sin preguntar; si el usuario ya nombró uno, ese (si no es el de `siguiente`, dilo en una frase y sigue); si no, pregunta cuál y recomienda el de `siguiente`. `programa.py cargar <id>` lista qué leer. Si PROGRAMA.md está a medias, retoma por `session.md`.
+- Hay `.specfounder/PROGRAMA.md` → `programa.py estado`. Enseña el avance en 3-5 líneas. Si hay UN solo módulo en curso, sigue con él sin preguntar; si el usuario ya nombró uno, ese (si no es el de `siguiente`, dilo en una frase y sigue); si no, pregunta cuál y recomienda el de `siguiente`. `programa.py cargar <id>` lista qué leer: ejecútalo ANTES de abrir ningún otro archivo del proyecto. Si PROGRAMA.md está a medias, retoma por `session.md`.
 - No lo hay → propón el modo programa (aprobación, sola en su turno). Con el sí: `programa.py iniciar "<project_name>"` y `scope: programa` en `session.md`.
 
 ## A. Lo común (1-2 sesiones, una sola vez)
@@ -22,7 +22,7 @@ Un sistema de 12 módulos no cabe en una sesión ni en un solo SPEC. Aquí cada 
 
 Si ya había un SPEC.draft.md único, reparte su §3-§4 entre los módulos y lo demás en PROGRAMA.md; no vuelvas a preguntar nada.
 
-## B. Un módulo por sesión
+## B. Un módulo cada vez, en las sesiones que haga falta
 1. `programa.py abrir <id>` crea la sesión del módulo y lista qué leer. Lee SOLO eso.
 2. Primer turno, `S1.LOTE`: lo que PROGRAMA.md y el contrato ya responden y, debajo, la primera ronda. Con el usuario, cita una política por su tema («límites del plan»), no solo por su código.
    Las T-n se heredan: anota solo excepciones. Si una excepción contradice algo común (un perfil que ya no puede hacerlo todo, otro plazo), dilo en ese mismo turno y aplica C: PROGRAMA.md nunca se queda con la versión vieja.
@@ -30,7 +30,7 @@ Si ya había un SPEC.draft.md único, reparte su §3-§4 entre los módulos y lo
 4. MODULO.md se actualiza al cerrar cada sección, no al final. Lo que el módulo necesita de otro va en `Consume`, un nombre por línea; lo que ofrece, en `Expone`; los datos que solo él modifica, en `Entidades`. Si necesita algo que nadie ofrece, apúntalo en `Consume`: `validar` lo recordará al abrir el otro.
    Un contrato solo lo leen los módulos que dependen de él: si algo obliga a otros («cada módulo borra sus datos cuando…»), es una política T-n y se añade con C. `validar` avisa cuando `Expone` nombra a quien no lo lee; resuelve ese aviso antes de cerrar.
    De otro módulo sin empezar puedes tocar solo su `depende_de`; si ya empezó, usa C.
-5. Cierre, como en cualquier sesión: `validar_spec.py .specfounder/modulos/<id>` y `programa.py validar` en PASS → sf-verify sobre el módulo (que cumpla cada T-n y los límites de los planes, y que PROGRAMA.md no diga lo contrario) → revisión final del usuario → `phase: emitido` → emisión (D) → Siguiente acción del `session.md` de la raíz al día → corte.
+5. Cierre, en sesión propia si ya hubo aviso de contexto o más de ~8 rondas (Siguiente acción: «cierre del módulo <id>, B.5»): `validar_spec.py .specfounder/modulos/<id>` y `programa.py validar` en PASS → sf-verify sobre el módulo (que cumpla cada T-n y los límites de los planes, y que PROGRAMA.md no diga lo contrario) → revisión final del usuario → `phase: emitido` → emisión (D) → Siguiente acción del `session.md` de la raíz al día → corte.
 
 ## C. Cambiar algo ya decidido
 1. Si el usuario acaba de pedir ese cambio con sus palabras y ningún módulo empezado lo usa, aplícalo y dilo en el mismo turno; aceptar tu recomendación cuenta como pedirlo si en ella decías que cambia lo común. En los demás casos (lo deduces tú, cambia algo que él no nombró o alcanza a módulos empezados), enseña el alcance y espera su sí. Un contrato: `programa.py afecta <id>`. Algo común (plan, edición, perfil, política T-n, término, Visión): los módulos que lo usan. Con una edición nueva, decide con el usuario qué módulos la incluyen: `estado` lista los que quedan fuera; los de `ediciones: [todas]` entran solos.

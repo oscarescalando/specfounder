@@ -200,7 +200,7 @@ superficies.py --self-test
 Tablero vivo de SpecFounder.
 
 ```
-tablero.py hook                  lee el evento del hook por stdin (no imprime nada)
+tablero.py hook                  lee el evento del hook por stdin (solo imprime los avisos de contexto)
 tablero.py ver [--seguir]        muestra el tablero en la terminal
 tablero.py nota "texto"          agrega una nota
 tablero.py pendiente "texto"     agrega un pendiente
