@@ -5,6 +5,16 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## v2.7.0 (2026-12-30)
+
+Versión con una extensión opcional: el spec de diseño de la interfaz. SpecFounder ya decía qué hace el sistema; ahora también puede fijar cómo se ve y se navega, sin cambiar nada del flujo de entrevista.
+
+### 🚀 Funcionalidades
+- **Guía de diseño y plantilla base de interfaz (`sf-diseno`, opcional):** crea `.specfounder/DISENO.draft.md` (principios, tokens, layout con wireframe ASCII, componentes, mapa de pantallas, flujos) y la plantilla base de estilos en `.specfounder/plantillas/` (`tokens.css` con el bloque `@theme` + `componentes.css`), que al aprobarse se emite a `docs/DISENO.md` junto al resto del spec. Al cerrar la emisión, el coordinator la ofrece junto a sf-plan y sf-html (solo Claude Code carga skills).
+- **Cuatro modos de creación:** paso a paso por capas; copiar de un diseño existente (extracción con evidencia `archivo:línea`); partir de la plantilla base del kit; o extraer la guía de pantallas/componentes ya existentes (inventario literal de labels, columnas y clases, marcando lo inconsistente).
+- **La paleta base de colores es el prerrequisito:** `sf-diseno` no diseña nada hasta que existe una paleta confirmada; si el usuario no la aporta, propone 2-3 alternativas con recomendación.
+- **Plantilla base Tailwind CSS v4 que viaja con el kit:** bloque `@theme` (configuración en CSS, sin `tailwind.config`), clases de componentes en CSS plano con variables `--ds-*` (prototipo sin build y app final comparten los mismos tokens) y una guía viva `componentes.html`. Framework configurable: la guía es neutra y hay variantes para Tailwind v3, CSS plano y otros sistemas.
+
 ## v2.6.0 (2026-12-30)
 
 Versión centrada en proyectos grandes: el trabajo se reparte por módulos y sesiones, el contexto se controla antes de que degrade los resultados y la especificación se puede enseñar en una página HTML.
