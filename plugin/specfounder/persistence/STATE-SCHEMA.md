@@ -26,7 +26,8 @@ Se crea en la **raíz del proyecto objetivo** (no en este repo). Es la única fu
 ├── solicitudes/          # registros de solicitud original + normalizada (skill sf-solicitud)
 ├── adr/
 │   └── 0001-slug.md      # ADRs borrador (solo si aplican los 3 criterios)
-├── plantillas/           # (opcional) plantillas propias del proyecto; ganan a las del kit
+├── DISENO.draft.md       # (opcional, skill sf-diseno) guía de diseño: tokens, layout, componentes y mapa de pantallas; al aprobarse se emite a docs/DISENO.md
+├── plantillas/           # (opcional) plantillas propias del proyecto; ganan a las del kit. sf-diseno deja aquí tokens.css y componentes.css
 ├── PROGRAMA.md           # (solo proyectos grandes) lo común + índice de módulos generado
 └── modulos/<id>/         # (solo proyectos grandes) MODULO.md + session, journal, SPEC.draft y TASKS del módulo
 ```

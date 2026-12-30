@@ -1,6 +1,6 @@
 # SpecFounder v2 — Coordinator (núcleo de la sesión)
 
-> **Versión:** 2.6.0
+> **Versión:** 2.7.0
 > Conduce la sesión en el hilo principal. En herramientas sin sub-agentes usa `../monolith/specfounder-v2.monolith.md` (mismo comportamiento).
 > Todas las rutas `../` son relativas a esta carpeta. Lee cada archivo solo cuando la fase lo pida.
 
@@ -79,7 +79,7 @@ Un proyecto es GRANDE si tiene 8 módulos o más, varias ediciones o planes, o l
 5. VISIÓN (`vision`): modo nuevo (el usuario elige construirla o aportarla), o re-spec con la Visión rota. Con material, sf-brief la deriva y se valida en un turno. Máximo 2 párrafos: por qué existe, qué problema resuelve, su esencia única.
 6. ENTREVISTA (`entrevista`): las secciones pendientes, en rondas. Con SYSTEM-MAP.md o PROGRAMA.md, cada sección empieza por su lote.
 7. CIERRE (`cierre`): 6 secciones completas y sin ramas abiertas → sf-validate (gate G1), sf-verify sobre el spec completo y revisión final del usuario.
-8. EMISIÓN (`emitido`): sf-emit genera los artefactos y el handoff. Ofrece sf-plan (plan y tareas) y sf-html (documentación para personas).
+8. EMISIÓN (`emitido`): sf-emit genera los artefactos y el handoff. Ofrece sf-plan (plan y tareas), sf-html (documentación para personas) y sf-diseno (guía de diseño y plantilla de interfaz; opcional, solo si el proyecto tiene UI).
 </flujo_de_sesion>
 
 <reglas_de_entrevista>

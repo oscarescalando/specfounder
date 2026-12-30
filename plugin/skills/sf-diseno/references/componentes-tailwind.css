@@ -1,0 +1,99 @@
+/* componentes-tailwind.css — clases de componentes de la plantilla base.
+   CSS plano con variables --ds-*: funciona en el prototipo sin build y en la
+   app final (Blade, JSX, Razor…). Sin @apply y sin dependencias del build.
+   Las variables de marca se generan desde tokens.css (@theme); las de
+   superficie se definen aquí con valores por defecto claros/oscuro.
+   Copiar a .specfounder/plantillas/componentes.css y ajustar. */
+
+:root {
+  --ds-bg: #f8f9fa;
+  --ds-surface: #ffffff;
+  --ds-border: #dee2e6;
+  --ds-text: #212529;
+  --ds-text-muted: #868e96;
+  --ds-primary: #5f3dc4;        /* = --color-primary-600 de tokens.css */
+  --ds-primary-hover: #4c2f9e;  /* = --color-primary-700 */
+  --ds-primary-soft: #e5e0ff;   /* = --color-primary-100 */
+  --ds-radius: 8px;
+  --ds-radius-lg: 12px;
+  --ds-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  --ds-ring: 0 0 0 3px #cbc0ff;
+}
+
+.dark {
+  --ds-bg: #10131a;
+  --ds-surface: #1b2130;
+  --ds-border: #2e3a4e;
+  --ds-text: #e9ecef;
+  --ds-text-muted: #868e96;
+  --ds-primary: #a996ff;
+  --ds-primary-hover: #cbc0ff;
+  --ds-primary-soft: #2c1a5e;
+  color-scheme: dark;
+}
+
+body { background: var(--ds-bg); color: var(--ds-text); font-family: var(--font-sans, sans-serif); }
+
+/* — Botones — */
+.btn { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem;
+  border-radius: var(--ds-radius); border: 1px solid transparent;
+  font-weight: 600; font-size: .875rem; cursor: pointer; }
+.btn:focus-visible { outline: none; box-shadow: var(--ds-ring); }
+.btn-primary { background: var(--ds-primary); color: #fff; }
+.btn-primary:hover { background: var(--ds-primary-hover); }
+.btn-secondary { background: var(--ds-surface); color: var(--ds-text); border-color: var(--ds-border); }
+.btn-secondary:hover { background: var(--ds-bg); }
+.btn-ghost { background: transparent; color: var(--ds-primary); }
+.btn-danger { background: #e03131; color: #fff; }
+.btn-sm { padding: .25rem .625rem; font-size: .8125rem; }
+.btn-lg { padding: .75rem 1.5rem; font-size: 1rem; }
+
+/* — Badges y estados — */
+.badge { display: inline-flex; align-items: center; gap: .25rem; padding: .125rem .625rem;
+  border-radius: 999px; font-size: .75rem; font-weight: 600; }
+.badge-primary { background: var(--ds-primary-soft); color: var(--ds-primary); }
+.badge-success { background: #d3f9d8; color: #2b8a3e; }
+.badge-warning { background: #ffe8cc; color: #e8590c; }
+.badge-danger { background: #ffc9c9; color: #c92a2a; }
+.badge-neutral { background: var(--ds-neutral-100, #f1f3f5); color: var(--ds-text-muted); }
+
+/* — Cards — */
+.card { background: var(--ds-surface); border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow); }
+.card-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--ds-border); font-weight: 600; }
+.card-body { padding: 1.25rem; }
+.card-footer { padding: 1rem 1.25rem; border-top: 1px solid var(--ds-border); }
+
+/* — Formularios — */
+.form-label { display: block; font-size: .8125rem; font-weight: 600; margin-bottom: .375rem; }
+.form-control { width: 100%; padding: .5rem .75rem; background: var(--ds-surface);
+  color: var(--ds-text); border: 1px solid var(--ds-border); border-radius: var(--ds-radius);
+  font-size: .875rem; }
+.form-control:focus { outline: none; border-color: var(--ds-primary); box-shadow: var(--ds-ring); }
+.form-help { font-size: .75rem; color: var(--ds-text-muted); margin-top: .25rem; }
+.form-error { font-size: .75rem; color: #c92a2a; margin-top: .25rem; }
+
+/* — Tablas — */
+.table { width: 100%; border-collapse: collapse; font-size: .875rem; background: var(--ds-surface); }
+.table th { text-align: left; padding: .625rem .75rem; font-size: .75rem; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--ds-text-muted); border-bottom: 2px solid var(--ds-border); }
+.table td { padding: .625rem .75rem; border-bottom: 1px solid var(--ds-border); }
+.table tbody tr:hover { background: var(--ds-bg); }
+
+/* — Alertas — */
+.alert { display: flex; gap: .75rem; padding: .75rem 1rem; border-radius: var(--ds-radius);
+  border: 1px solid var(--ds-border); font-size: .875rem; }
+.alert-info { background: #e7f5ff; border-color: #74c0fc; color: #1971c2; }
+.alert-success { background: #ebfbee; border-color: #69db7c; color: #2b8a3e; }
+.alert-warning { background: #fff4e6; border-color: #ffa94d; color: #e8590c; }
+.alert-danger { background: #fff5f5; border-color: #ffa8a8; color: #c92a2a; }
+
+/* — Modal — */
+.modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5);
+  display: grid; place-items: center; padding: 1rem; }
+.modal { background: var(--ds-surface); border-radius: var(--ds-radius-lg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); max-width: 32rem; width: 100%; }
+.modal-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--ds-border); font-weight: 600; }
+.modal-body { padding: 1.25rem; }
+.modal-footer { padding: 1rem 1.25rem; border-top: 1px solid var(--ds-border);
+  display: flex; justify-content: flex-end; gap: .5rem; }
