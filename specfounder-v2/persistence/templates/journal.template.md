@@ -7,7 +7,7 @@
        MAP          resultado de exploración/mapeo (sf-map)
        S{n}.Q{m} ✅/❌  decisión de entrevista (recomendación aceptada/rechazada)
        S{n}.R{m}    ronda de entrevista: hasta 4 preguntas con sus respuestas
-       S{n}.LOTE    confirmación por lotes (modo existente)
+       S{n}.LOTE    confirmación por lotes + primera ronda (modos existente y programa)
        CANON        término canonizado o contradicción resuelta
        ADR-NNNN     decisión irreversible registrada
        EMIT         artefactos emitidos y sus rutas

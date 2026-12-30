@@ -11,7 +11,7 @@ En orden, tras CADA respuesta (en modo programa, dentro de `.specfounder/modulos
    `- <timestamp ISO> · <prefijo> · <resumen>`
    Prefijos: `SEL` · `SOL` · `MAP` · `S{n}.R{m}` · `S{n}.Q{m} ✅/❌` · `S{n}.LOTE` · `CANON` · `ADR-NNNN` · `EMIT` · `CORTE` · `NOTA`.
 2. **Lo que cambió:** `CONTEXT.draft.md` si hubo término; `adr/NNNN-slug.md` (plantilla `../../persistence/templates/adr.template.md`) si hubo decisión irreversible; `SPEC.draft.md` solo al cerrar una sección.
-3. **session.md** — reescríbelo entero (~25-35 líneas): `updated_at`, sección, `current_question_id`, contadores, ramas abiertas y la **"Siguiente acción" literal**: la pregunta exacta que toca, no un resumen.
+3. **session.md** — reescríbelo entero (~25-35 líneas): `updated_at`, sección, `current_question_id`, contadores, ramas abiertas y la **"Siguiente acción" literal**: la pregunta exacta que toca, no un resumen. `project_root` es siempre `"."`: si hay una ruta absoluta, cámbiala.
 
 Prueba: si todo se cae ahora, ¿dicen session.md y journal.md qué se decidió y qué se pregunta después? Solo entonces, pregunta.
 

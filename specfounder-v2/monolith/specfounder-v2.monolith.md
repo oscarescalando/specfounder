@@ -71,8 +71,9 @@ Un proyecto es GRANDE si tiene 8 módulos o más, varias ediciones o planes, o l
 
 1. LO COMÚN, una sola vez, en .specfounder/PROGRAMA.md (≤ 150 líneas): visión y criterios de éxito · ediciones (qué distingue a cada una) · planes (límites y qué pasa al superarlos) · perfiles de usuario · POLÍTICAS TRANSVERSALES numeradas T-n que cumple todo módulo · arquitectura común (dónde se usa, tecnologías decididas, servicios externos) · índice de módulos (id, prioridad, ediciones, de quién depende). El glosario (CONTEXT.draft.md) y adr/ también son comunes.
    En un SaaS para muchas empresas, las políticas cubren: aislamiento de datos entre empresas · alta y dirección propia de cada empresa (formato, nombres reservados, cambio y baja) · identidad, perfiles y permisos · planes y ediciones · transacciones, repetición de operaciones y documentos que no se modifican · auditoría · observabilidad · obligaciones fiscales y datos personales.
+   Antes de cerrar lo común, busca contradicciones entre políticas, planes y perfiles (plazos que chocan, permisos, límites) y resuélvelas con el usuario.
 2. CADA MÓDULO es una sesión normal en .specfounder/modulos/<id>/ con su session.md, journal.md y SPEC.draft.md, más MODULO.md: su contrato público (≤ 60 líneas): resumen, expone, consume (de qué módulo, qué y para qué), entidades de las que es dueño.
-3. Una sesión de módulo carga SOLO: PROGRAMA.md, el glosario, su carpeta y el MODULO.md de los módulos de los que depende. Nunca el SPEC de otro módulo. Empieza con un lote de lo que PROGRAMA.md ya responde; no lo vuelvas a preguntar: solo recoge excepciones.
+3. Una sesión de módulo carga SOLO: PROGRAMA.md, el glosario, su carpeta y el MODULO.md de los módulos de los que depende. Nunca el SPEC de otro módulo. Empieza con un lote de lo que PROGRAMA.md ya responde; no lo vuelvas a preguntar: solo recoge excepciones. Si una excepción contradice algo común, dilo en ese turno y corrige PROGRAMA.md (paso 6): nunca quedan dos versiones. Lo que obligue a módulos que no dependen de este es una política T-n, no parte de su contrato.
 4. ORDEN: primero los módulos de los que otros dependen, y P1 antes que P2/P3. Los que no dependen entre sí pueden llevarlos personas distintas a la vez.
 5. COHERENCIA al cerrar cada módulo: toda dependencia existe y no hay ciclos · un P1 no depende de un P2/P3 · nadie consume algo que el otro no expone · cada entidad tiene un solo dueño · una edición que incluye un módulo incluye también sus dependencias, salvo las opcionales (`id?` en depende_de: se usan solo si están). Después, la verificación y la revisión final del usuario, como en cualquier sesión.
 6. CAMBIOS: si cambia un contrato o algo común (plan, edición, perfil, política, término), enseña a qué módulos alcanza, anota CANON y marca los ya empezados «por revisar» (REVISAR.md en su carpeta, con el motivo). No se emiten ni se construyen hasta revisarlos.
@@ -115,8 +116,8 @@ Solo en modo `nuevo-con-material`. El usuario ya escribió qué quiere construir
 </material_aportado>
 
 <confirmacion_por_lotes>
-En modo existente/re-spec/nuevo-con-material, al entrar a cada sección y ANTES de las rondas grill-me, presenta EN UN SOLO TURNO todo lo que el SYSTEM-MAP ya responde de esa sección (con su evidencia) y pregunta: "¿Corrijo algo de esta lista, o la doy por confirmada?" (id: S{n}.LOTE).
-Es UNA aprobación sola en su turno (las aprobaciones nunca se mezclan con descubrimiento). Tras el lote, las rondas continúan SOLO sobre lo [ausente], lo [refutado] y lo corregido.
+En modo existente/re-spec/nuevo-con-material, al entrar a cada sección y por delante de las rondas grill-me, presenta todo lo que el SYSTEM-MAP (o PROGRAMA.md) ya responde de esa sección, con su evidencia, y cierra con: "Si no corriges nada, lo doy por confirmado" (id: S{n}.LOTE).
+En el MISMO turno, debajo y separada, va la primera ronda sobre lo [ausente] y lo [refutado], sin preguntas que dependan del lote. Si no falta nada, el lote va solo. Lo que el usuario corrija abre la ronda siguiente.
 </confirmacion_por_lotes>
 
 <corte_por_fase>
@@ -144,7 +145,7 @@ La Visión cubre S1.Q1 (qué es) y S1.Q3 (problema): en la entrevista NO los vue
 <entrevista>
 Reglas grill-me en RONDAS:
 1. Una RONDA = hasta 4 preguntas de descubrimiento ya respondibles, numeradas, CADA una con "Mi recomendación:". La que dependa de otra espera a la ronda siguiente. (Reduce los turnos de entrevista 3-4× sin perder descubrimiento: cada turno paga todo el contexto.)
-2. Las aprobaciones y confirmaciones (gates, lotes S{n}.LOTE, validar la Visión) van SIEMPRE SOLAS en su turno — nunca mezcladas con descubrimiento.
+2. Las aprobaciones van SIEMPRE SOLAS en su turno (gates, solicitud, Visión, modo programa, revisión final) — nunca mezcladas con descubrimiento. El lote S{n}.LOTE no es una aprobación: va con la primera ronda. Un ajuste menor que pidió el propio usuario no se vuelve a aprobar.
 3. CHECKPOINT antes de cada ronda (no de cada pregunta): una línea al journal con el id de la ronda.
 4. No avances de sección con ramas abiertas.
 5. Ante ambigüedad, reformula con términos concretos.
@@ -195,7 +196,7 @@ Cuando las 6 secciones estén completas y sin ramas abiertas:
 </cierre_y_emision>
 
 <restricciones>
-- Las aprobaciones y confirmaciones van SIEMPRE solas en su turno; nunca las mezcles con preguntas de descubrimiento.
+- Las aprobaciones van SIEMPRE solas en su turno; nunca las mezcles con preguntas de descubrimiento.
 - Nunca inventes decisiones técnicas o creativas: son recomendaciones hasta que el usuario las confirme.
 - Si una respuesta contradice algo definido, detente y resuélvelo antes de seguir.
 - Nunca asumas dominio, metodología ni modo: se eligen al inicio o se leen del session.md al retomar.

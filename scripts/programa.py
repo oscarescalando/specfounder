@@ -164,6 +164,18 @@ def ediciones_de(m: dict, todas: list[str]) -> list[str]:
     return list(todas) if "todas" in m["ediciones"] else m["ediciones"]
 
 
+def obliga_a_otros(mods: dict, ident: str) -> list[str]:
+    """A quién menciona el «Expone» de un módulo sin que dependa de él: no leerá ese contrato al trabajar."""
+    texto = f" {tareas_mod.normal(' '.join(e['que'] + ' ' + e['detalle'] for e in mods[ident]['expone']))} "
+    directos, propios = usado_por(mods, ident), mods[ident]["depende"]
+    quienes = [i for i, m in mods.items() if i != ident and i not in directos and i not in propios
+               and any(f" {tareas_mod.normal(n)} " in texto for n in (i, m["nombre"]))]
+    generica = re.search(r" (cada modulo|todos los modulos|todo modulo|cualquier modulo|los demas modulos|otros modulos) ", texto)
+    if generica and len(directos) < len(mods) - 1:
+        quienes.insert(0, f"«{generica.group(1).replace('modulo', 'módulo')}»")
+    return quienes
+
+
 def validar(p: dict) -> tuple[list[str], list[str]]:
     """(errores, avisos). Lo que falta en un módulo aún sin especificar es aviso, no error."""
     errores, avisos, sin_empezar = [], [], []  # lo que falta en un módulo pendiente se resume en una línea
@@ -184,6 +196,10 @@ def validar(p: dict) -> tuple[list[str], list[str]]:
             falta.append(f"{i}: no declara qué expone")
         if m["lineas"] > MAX_LINEAS_CONTRATO:
             avisos.append(f"{i}: contrato de {m['lineas']} líneas (máximo recomendado {MAX_LINEAS_CONTRATO})")
+        ajenos = obliga_a_otros(mods, i) if m["estado"] != "pendiente" else []
+        if ajenos:
+            avisos.append(f"{i}: su «Expone» menciona a {', '.join(ajenos)}, que no leen este contrato. Si les obliga a algo, "
+                          f"pásalo a una política T-n de PROGRAMA.md; si lo usan, declara la dependencia en ellos")
         for e in m["ediciones"]:
             if e != "todas" and e not in eds:
                 errores.append(f"{i}: la edición «{e}» no está en PROGRAMA.md")
@@ -343,7 +359,7 @@ def abrir(p: dict, ident: str) -> None:
         valores = {"spec_founder_version": raiz.get("spec_founder_version", ""), "session_id": f"{ahora[:10]}-{ident}",
                    "created_at": ahora, "updated_at": ahora, "domain": raiz.get("domain") or "software",
                    "methodology": raiz.get("methodology") or "generic-sdd", "project_mode": raiz.get("project_mode") or "nuevo",
-                   "project_name": f"{p['nombre']} · {m['nombre']}", "project_root": raiz.get("project_root") or ".",
+                   "project_name": f"{p['nombre']} · {m['nombre']}", "project_root": ".",
                    "scope": "modulo", "phase": "entrevista", "vision_mode": "derivada"}
         texto = plantilla_cruda("session.template.md", ruta)
         for clave, valor in valores.items():
@@ -356,7 +372,7 @@ def abrir(p: dict, ident: str) -> None:
         texto = re.sub(r"^current_section: 0", "current_section: 1", texto, count=1, flags=re.MULTILINE)
         texto = re.sub(r'^current_question_id: ""', 'current_question_id: "S1.LOTE"', texto, count=1, flags=re.MULTILINE)
         texto = texto.replace("<nombre del proyecto>", f"{p['nombre']} · {m['nombre']}")
-        texto = re.sub(r"^> \(Pregunta exacta.*$", "> S1.LOTE: presentar lo que PROGRAMA.md y este MODULO.md ya responden y preguntar qué se corrige.",
+        texto = re.sub(r"^> \(Pregunta exacta.*$", "> S1.LOTE: presentar lo que PROGRAMA.md y este MODULO.md ya responden (confirmado si no se corrige) y, en el mismo turno, la primera ronda sobre lo que falta.",
                        texto, count=1, flags=re.MULTILINE)
         sesion.write_text(texto, encoding="utf-8")
         diario = m["carpeta"] / "journal.md"
@@ -368,6 +384,7 @@ def abrir(p: dict, ident: str) -> None:
 def self_test() -> int:
     import contextlib
     import io
+    import shutil
     import tempfile
 
     def correr(*args: str) -> tuple[int, str]:
@@ -423,6 +440,19 @@ def self_test() -> int:
         modulo("facturas", en_expone="- **Emitir factura**: la numera", en_consume="- clientes: **Consultar cliente** — datos fiscales", en_entidades="- **Factura**")
         cod, salida = correr("validar", d)
         assert cod == 0 and "que clientes no expone" in salida, salida
+        # un contrato no puede obligar a quien no lo lee: informes no depende de clientes
+        assert "no leen este contrato" not in salida, salida
+        assert c["project_root"] == ".", "la ruta del equipo no se guarda: session.md puede ir a git"
+        previo = f.parent / "modulos" / "facturas" / "MODULO.md"
+        guardado = previo.read_text(encoding="utf-8")
+        modulo("facturas", en_expone="- **Borrar datos**: cada módulo borra los suyos; clientes también")
+        assert "no leen este contrato" in correr("validar", d)[1] and "menciona a «cada módulo», que" in correr("validar", d)[1], correr("validar", d)
+        assert correr("nuevo", "caja", "Caja", "--prioridad", "P2", d)[0] == 0
+        modulo("facturas", en_expone="- **Cierre**: informes y caja lo apuntan")
+        assert "menciona a «cada módulo», caja, que" in correr("validar", d)[1], "informes depende de facturas: sí lo lee"
+        shutil.rmtree(f.parent / "modulos" / "caja")
+        previo.write_text(guardado, encoding="utf-8")
+
         modulo("clientes", en_entidades="- **factura**", depende_de="[informes, fantasma]", ediciones="[Básica, Oro]")
         cod, salida = correr("validar", d)
         for esperado in ("«factura» tiene 2 dueños", "«fantasma», que no existe", "dependencia circular", "(P1) depende de informes (P2)",

@@ -7,7 +7,7 @@ domain: ""                     # software | novela | serie-imagenes | guion-vide
 methodology: ""                # openspec | github-spec-kit | generic-sdd | creative-bible (en creativo: siempre creative-bible)
 project_mode: ""               # nuevo | nuevo-con-material | existente | re-spec-parcial | glosario-urgente
 project_name: ""
-project_root: ""
+project_root: "."              # siempre "."; nunca la ruta del equipo
 scope: "proyecto"              # proyecto | programa (raíz de un proyecto grande) | modulo (.specfounder/modulos/<id>/)
 phase: "seleccion"             # seleccion | exploracion | vision | entrevista | cierre | emitido
 vision_mode: ""                # generada | aportada | derivada (vacío hasta definir la Visión)

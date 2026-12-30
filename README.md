@@ -408,7 +408,7 @@ Lo que **nunca** se sacrifica por eficiencia: rondas con solo preguntas ya respo
 
 ## Reglas inviolables (heredadas de v1, ampliadas)
 
-- **Rondas de hasta 4 preguntas de descubrimiento** ya respondibles, cada una con recomendación; la que dependa de otra espera a la ronda siguiente. Las **aprobaciones y confirmaciones van SIEMPRE solas** en su turno (gates, lotes `S{n}.LOTE`, validación de Visión).
+- **Rondas de hasta 4 preguntas de descubrimiento** ya respondibles, cada una con recomendación; la que dependa de otra espera a la ronda siguiente. Las **aprobaciones van SIEMPRE solas** en su turno (gates, solicitud, Visión, revisión final); el lote `S{n}.LOTE` con lo ya sabido va junto a la primera ronda.
 - **Corte por fase:** al cerrar cada fase la sesión se cierra de verdad, con la "Siguiente acción" exacta en `session.md`; nunca se continúa con el contexto saturado (~150k).
 - No avanzar de sección con ramas abiertas.
 - No inventar decisiones técnicas: siempre recomendación + confirmación.

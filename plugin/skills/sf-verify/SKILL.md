@@ -11,4 +11,6 @@ Lanza el sub-agente `sf-verifier` (criterios y veredictos en `${CLAUDE_PLUGIN_RO
 
 **Modo 2 — spec completo (cierre).** Antes, los gates de script: `validar_spec.py` y, en modo programa, `programa.py validar`. Un solo verificador recibe SPEC.draft.md, CONTEXT.draft.md y `adr/` (en modo programa, también PROGRAMA.md, su MODULO.md y los contratos de sus dependencias) y busca lo que un script no ve. Lo que **bloquea la emisión** se resuelve con el usuario antes de sf-emit; las advertencias se le muestran.
 
-En ambos, una línea en el journal con el conteo (`N refutados · M indecidibles · K verificados · J no verificados`). Lo no comprobado se declara `no verificado`, nunca se da por bueno.
+**Modo 3 — lo común (programa, antes de cerrarlo).** Un verificador recibe PROGRAMA.md, CONTEXT.draft.md y `adr/`, y busca pares que no pueden cumplirse a la vez. Lo que encuentre se resuelve con el usuario antes de abrir módulos.
+
+En todos, una línea en el journal con el conteo (`N refutados · M indecidibles · K verificados · J no verificados`). Lo no comprobado se declara `no verificado`, nunca se da por bueno.
