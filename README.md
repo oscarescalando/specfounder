@@ -161,7 +161,9 @@ En la raíz del **proyecto objetivo** (no en este repo) se crea:
 ├── solicitudes/        ← registro de solicitud original + normalizada (skill sf-solicitud)
 ├── TABLERO.md          ← (opcional, instalado) tablero vivo que alimentan los hooks, 0 tokens
 ├── adr/                ← ADRs borrador
-├── plantillas/         ← (opcional) tus propias plantillas; ganan a las del kit
+├── DISENO.draft.md     ← (opcional, sf-diseno) guía de diseño de la interfaz; se emite a docs/DISENO.md
+├── plantillas/         ← (opcional) tus propias plantillas; ganan a las del kit. sf-diseno deja
+│                          aquí la base de estilos: tokens.css y componentes.css
 ├── PROGRAMA.md         ← (proyectos grandes) lo común a todos los módulos
 └── modulos/<id>/       ← (proyectos grandes) contrato, spec y sesión de cada módulo
 ```

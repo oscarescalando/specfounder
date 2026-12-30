@@ -1,0 +1,52 @@
+/* tokens.css — Plantilla base de Facturador (Tailwind CSS v4).
+   Paleta confirmada por el usuario en la sesión de sf-diseno (modo C):
+   teal profundo como color de acción y ámbar como acento. Nada se diseña
+   fuera de estos tokens: ningún hex suelto en las vistas (principio P-2). */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme static {
+  /* — Marca (confirmado) — */
+  --color-primary-50: #f0fdfa;
+  --color-primary-100: #ccfbf1;
+  --color-primary-200: #99f6e4;
+  --color-primary-300: #5eead4;
+  --color-primary-400: #2dd4bf;
+  --color-primary-500: #14b8a6;
+  --color-primary-600: #0d9488;
+  --color-primary-700: #0f766e;
+  --color-primary-800: #115e59;
+  --color-primary-900: #134e4a;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+
+  /* — Semánticos de estado (plantilla) — */
+  --color-success-500: #16a34a;
+  --color-success-600: #15803d;
+  --color-warning-500: #d97706;
+  --color-danger-500: #dc2626;
+  --color-danger-600: #b91c1c;
+  --color-info-500: #2563eb;
+
+  /* — Neutros de superficie (plantilla, slate) — */
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-400: #94a3b8;
+  --color-neutral-500: #64748b;
+  --color-neutral-600: #475569;
+  --color-neutral-700: #334155;
+  --color-neutral-800: #1e293b;
+  --color-neutral-900: #0f172a;
+
+  /* — Tipografía (plantilla; de partida, se cambia cuando haya marca) — */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", monospace;
+
+  /* — Radios y sombras (plantilla) — */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.14);
+}
