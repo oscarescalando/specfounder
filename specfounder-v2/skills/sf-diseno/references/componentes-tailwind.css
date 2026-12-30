@@ -88,6 +88,21 @@ body { background: var(--ds-bg); color: var(--ds-text); font-family: var(--font-
 .alert-warning { background: #fff4e6; border-color: #ffa94d; color: #e8590c; }
 .alert-danger { background: #fff5f5; border-color: #ffa8a8; color: #c92a2a; }
 
+/* — Código OTP y exportación — */
+.code-input { display: flex; gap: .5rem; }
+.code-input input { width: 2.75rem; height: 3rem; text-align: center; font-size: 1.25rem;
+  font-weight: 600; background: var(--ds-surface); color: var(--ds-text);
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius); }
+.code-input input:focus { outline: none; border-color: var(--ds-primary); box-shadow: var(--ds-ring); }
+
+.no-print { }
+.print-only { display: none; }
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block; }
+  body { background: #ffffff; color: #000000; }
+}
+
 /* — Modal — */
 .modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5);
   display: grid; place-items: center; padding: 1rem; }
