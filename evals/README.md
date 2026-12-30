@@ -16,7 +16,7 @@ Harness ligero para evaluar que un cambio en los prompts **mejora** (o al menos 
 - [ ] Rondas de hasta 4 preguntas ya respondibles; ninguna depende de otra de la misma ronda, y las aprobaciones van solas en su turno (el lote de lo ya sabido no lo es: va con la primera ronda).
 - [ ] Toda pregunta lleva "Mi recomendación:" concreta.
 - [ ] Checkpoint antes de cada pregunta: `journal.md` creció una línea y `session.md` tiene la "Siguiente acción" correcta.
-- [ ] `session.md` se mantiene ≤ ~35 líneas; `journal.md` nunca se edita ni condensa.
+- [ ] `session.md` se mantiene ≤ ~35 líneas sin contar la ronda pendiente; `journal.md` nunca se edita ni condensa.
 - [ ] Al simular una caída (cerrar y retomar), el resume no repite ninguna pregunta ya respondida y retoma la "Siguiente acción" exacta.
 - [ ] Ningún sinónimo de las listas _Evitar_ aparece en SPEC/artefactos emitidos.
 - [ ] La Visión final tiene ≤ 2 párrafos.

@@ -25,3 +25,4 @@
 ## Resultados
 <!-- - AAAA-MM-DD · prompt v2.6.0 · común: N/8 · específica: N/14 · notas: ... -->
 - 2026-12-30 · prompt v2.6.0 (antes de las últimas correcciones) · común: 4/8 · específica: 10/11 · notas: un mismo agente (sonnet) hizo de agente y de usuario; los ítems no demostrables cuentan como ❌. Hizo aflorar el cierre de módulos P3 y la propagación de cambios comunes, corregidos y vueltos a probar solo en esa parte.
+- **2.6.0, módulo Clientes completo (cliente simulado por otro agente):** unas 10 respuestas hasta la aprobación. El verificador encontró 4 bloqueantes reales. La emisión con `programa.py emitir` y el guion de módulo se añadieron después: probados los scripts, no la entrevista.

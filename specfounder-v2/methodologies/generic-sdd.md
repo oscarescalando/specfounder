@@ -35,6 +35,8 @@ proyecto/
 | `modulos/<id>/SPEC.draft.md` | `docs/spec/<id>/SPEC.md` |
 | `modulos/<id>/MODULO.md` | `docs/spec/<id>/CONTRATO.md` |
 
+Lo hace `programa.py emitir <id>`: lo común y ese módulo, sin las ayudas de las plantillas.
+
 ## Handoff
 
 En modo programa, donde dice SPEC.md pon `docs/spec/PROGRAMA.md` y `docs/spec/<id>/`.

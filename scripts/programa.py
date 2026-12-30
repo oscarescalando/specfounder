@@ -19,6 +19,7 @@ Uso (RUTA = proyecto; por defecto, la carpeta actual):
                                                   marca «por revisar» los módulos ya empezados (todos, o los indicados)
   programa.py revisado ID [RUTA]                  quita la marca cuando el módulo ya refleja el cambio
   programa.py validar [RUTA]                      coherencia entre módulos
+  programa.py emitir [ID] [RUTA]                  SDD genérico: copia lo común y el módulo (o todos los cerrados) a docs/spec/
   programa.py indice [RUTA]                       regenera la tabla de módulos de PROGRAMA.md
   programa.py --self-test
 
@@ -165,8 +166,11 @@ def ediciones_de(m: dict, todas: list[str]) -> list[str]:
 
 
 def obliga_a_otros(mods: dict, ident: str) -> list[str]:
-    """A quién menciona el «Expone» de un módulo sin que dependa de él: no leerá ese contrato al trabajar."""
-    texto = f" {tareas_mod.normal(' '.join(e['que'] + ' ' + e['detalle'] for e in mods[ident]['expone']))} "
+    """A quién menciona el «Expone» de un módulo sin que dependa de él: no leerá ese contrato al trabajar.
+
+    Una línea que cita su política (T-n) no cuenta: la obligación ya está donde todos la leen."""
+    lineas = [e["que"] + " " + e["detalle"] for e in mods[ident]["expone"] if not re.search(r"\bT-\d+\b", e["detalle"])]
+    texto = f" {tareas_mod.normal(' '.join(lineas))} "
     directos, propios = usado_por(mods, ident), mods[ident]["depende"]
     quienes = [i for i, m in mods.items() if i != ident and i not in directos and i not in propios
                and any(f" {tareas_mod.normal(n)} " in texto for n in (i, m["nombre"]))]
@@ -178,7 +182,7 @@ def obliga_a_otros(mods: dict, ident: str) -> list[str]:
 
 def validar(p: dict) -> tuple[list[str], list[str]]:
     """(errores, avisos). Lo que falta en un módulo aún sin especificar es aviso, no error."""
-    errores, avisos, sin_empezar = [], [], []  # lo que falta en un módulo pendiente se resume en una línea
+    errores, avisos, sin_empezar, esperan = [], [], [], []  # lo que falta en un módulo pendiente se resume en una línea
     mods, eds = p["modulos"], p["ediciones"]
     if not mods:
         return ["el programa no tiene módulos: crea el primero con `programa.py nuevo`"], []
@@ -199,7 +203,7 @@ def validar(p: dict) -> tuple[list[str], list[str]]:
         ajenos = obliga_a_otros(mods, i) if m["estado"] != "pendiente" else []
         if ajenos:
             avisos.append(f"{i}: su «Expone» menciona a {', '.join(ajenos)}, que no leen este contrato. Si les obliga a algo, "
-                          f"pásalo a una política T-n de PROGRAMA.md; si lo usan, declara la dependencia en ellos")
+                          f"pásalo a una política T-n de PROGRAMA.md y cítala en esa línea; si lo usan, declara la dependencia en ellos")
         for e in m["ediciones"]:
             if e != "todas" and e not in eds:
                 errores.append(f"{i}: la edición «{e}» no está en PROGRAMA.md")
@@ -226,8 +230,10 @@ def validar(p: dict) -> tuple[list[str], list[str]]:
             if c["modulo"] not in m["depende"]:
                 errores.append(f"{i}: consume de «{c['modulo']}» sin declararlo en depende_de")
             elif otro and tareas_mod.normal(c["que"]) not in [tareas_mod.normal(x["que"]) for x in otro["expone"]]:
-                (avisos if otro["estado"] in ("pendiente", "en curso") else errores).append(
-                    f"{i}: consume «{c['que']}», que {c['modulo']} no expone")
+                if otro["estado"] == "pendiente":
+                    esperan.append(f"{c['modulo']} («{c['que']}», para {i})")
+                else:
+                    (avisos if otro["estado"] == "en curso" else errores).append(f"{i}: consume «{c['que']}», que {c['modulo']} no expone")
     for e, quienes in sorted(duenos.items()):
         if len(quienes) > 1:
             errores.append(f"la entidad «{e}» tiene {len(quienes)} dueños: {', '.join(quienes)}")
@@ -237,6 +243,8 @@ def validar(p: dict) -> tuple[list[str], list[str]]:
     por_revisar = [i for i, m in mods.items() if m["revisar"]]
     if por_revisar:
         avisos.append(f"por revisar tras un cambio: {', '.join(por_revisar)} (motivo en su {REVISAR}; al terminar, `programa.py revisado <id>`)")
+    if esperan:
+        avisos.append(f"normal por ahora, módulos sin empezar de los que ya se espera algo: {', '.join(esperan)}; `abrir` lo recordará")
     if sin_empezar:
         cuantos = len({x.split(":", 1)[0] for x in sin_empezar})
         avisos.append(f"{cuantos} módulos pendientes con el contrato por completar (se completa en la sesión de cada uno)")
@@ -276,6 +284,13 @@ def imprimir_carga(p: dict, ident: str) -> None:
     for r in rutas:
         print(f"- {r.relative_to(raiz)} ({kb(r):.1f} KB)")
     print("No abras el SPEC ni el journal de otros módulos: su contrato (MODULO.md) es lo que cuenta.")
+    mods = p["modulos"]
+    piden = [f"- {i}: {c['que']}{' — ' + c['para'] if c['para'] else ''}" for i, m in mods.items() for c in m["consume"] if c["modulo"] == ident]
+    if piden:
+        print("Otros módulos ya cuentan con que ofrezca:\n" + "\n".join(piden))
+    faltan = [d for d in mods[ident]["depende"] if d in mods and mods[d]["estado"] in ("pendiente", "en curso")]
+    if faltan:
+        print(f"Aviso: depende de {', '.join(faltan)}, aún sin especificar. Se puede seguir; al cerrarlos, comprueba que encajan con este.")
 
 
 def tabla_modulos(p: dict) -> str:
@@ -341,6 +356,32 @@ def anotar_cambio(p: dict, que: str, ids: list[str]) -> list[str]:
         previo = f.read_text(encoding="utf-8") if f.is_file() else "# Por revisar\n\n"
         f.write_text(f"{previo}- {datetime.now(timezone.utc):%Y-%m-%d} · {que}\n", encoding="utf-8")
     return marcados
+
+
+def emitir(p: dict, ident: str) -> tuple[list[str], str]:
+    """(rutas escritas, error). En SDD genérico la emisión es una copia: no gasta modelo."""
+    raiz, memoria, mods = p["memoria"].parent, p["memoria"], p["modulos"]
+    sesion = memoria / "session.md"
+    metodo = cabecera(sesion.read_text(encoding="utf-8")).get("methodology") if sesion.is_file() else ""
+    if metodo and metodo != "generic-sdd":
+        return [], f"la metodología es {metodo}: esa emisión la hace el sub-agente sf-emitter"
+    listos = [i for i, m in mods.items() if m["estado"] not in ("pendiente", "en curso") and not m["revisar"]]
+    if ident and ident not in listos:
+        return [], f"{ident} está {'por revisar' if mods[ident]['revisar'] else mods[ident]['estado']}: ciérralo antes de emitirlo"
+    destino = raiz / "docs" / "spec"
+    copias = [(p["archivo"], destino / "PROGRAMA.md"), (memoria / "CONTEXT.draft.md", raiz / "CONTEXT.md")]
+    copias += [(a, raiz / "docs" / "adr" / a.name) for a in sorted((memoria / "adr").glob("*.md"))]
+    for i in [ident] if ident else listos:
+        copias += [(mods[i]["carpeta"] / "SPEC.draft.md", destino / i / "SPEC.md"), (mods[i]["carpeta"] / "MODULO.md", destino / i / "CONTRATO.md")]
+    copias = [(a, b) for a, b in copias if a.is_file()]
+    if not (destino / "PROGRAMA.md").is_file():  # primera emisión: lo que ya haya ahí no es nuestro
+        ajenos = [str(b.relative_to(raiz)) for _, b in copias if b.is_file()]
+        if ajenos:
+            return [], f"ya existe {', '.join(ajenos)} y no lo creó SpecFounder: intégralo en .specfounder/ o muévelo, y repite"
+    for origen, final in copias:
+        final.parent.mkdir(parents=True, exist_ok=True)
+        final.write_text(sin_comentarios(origen.read_text(encoding="utf-8")), encoding="utf-8")
+    return [str(b.relative_to(raiz)) for _, b in copias], ""
 
 
 def plantilla_cruda(nombre: str, ruta: Path) -> str:
@@ -439,7 +480,10 @@ def self_test() -> int:
 
         modulo("facturas", en_expone="- **Emitir factura**: la numera", en_consume="- clientes: **Consultar cliente** — datos fiscales", en_entidades="- **Factura**")
         cod, salida = correr("validar", d)
-        assert cod == 0 and "que clientes no expone" in salida, salida
+        assert cod == 0 and "normal por ahora" in salida and "clientes («Consultar cliente», para facturas)" in salida, salida
+        salida = correr("cargar", "clientes", d)[1]
+        assert "ya cuentan con que ofrezca:\n- facturas: Consultar cliente — datos fiscales" in salida and "Aviso" not in salida, salida
+        assert "Aviso: depende de clientes, aún sin especificar" in correr("cargar", "facturas", d)[1]
         # un contrato no puede obligar a quien no lo lee: informes no depende de clientes
         assert "no leen este contrato" not in salida, salida
         assert c["project_root"] == ".", "la ruta del equipo no se guarda: session.md puede ir a git"
@@ -447,9 +491,24 @@ def self_test() -> int:
         guardado = previo.read_text(encoding="utf-8")
         modulo("facturas", en_expone="- **Borrar datos**: cada módulo borra los suyos; clientes también")
         assert "no leen este contrato" in correr("validar", d)[1] and "menciona a «cada módulo», que" in correr("validar", d)[1], correr("validar", d)
+        previo.write_text(guardado, encoding="utf-8")
+        modulo("facturas", en_expone="- **Borrar datos**: cada módulo borra los suyos (T-3)")
+        assert "no leen este contrato" not in correr("validar", d)[1], "si cita su política, ya está resuelto"
+
+        # emisión en SDD genérico: solo lo cerrado, sin las ayudas de las plantillas y sin pisar archivos ajenos
+        (previo.parent / "SPEC.draft.md").write_text("# SPEC\n<!-- ayuda -->\nTexto\n", encoding="utf-8")
+        (ruta / ".specfounder" / "CONTEXT.draft.md").write_text("# Glosario\n", encoding="utf-8")
+        (ruta / "CONTEXT.md").write_text("de otro\n", encoding="utf-8")
+        assert correr("emitir", d)[0] == 1 and (ruta / "CONTEXT.md").read_text(encoding="utf-8") == "de otro\n"
+        (ruta / "CONTEXT.md").unlink()
+        assert correr("emitir", "clientes", d)[0] == 1 and correr("emitir", "fantasma", d)[0] == 1
+        assert correr("emitir", "facturas", d)[0] == 0 and correr("emitir", d)[0] == 0
+        assert (ruta / "docs" / "spec" / "facturas" / "SPEC.md").read_text(encoding="utf-8") == "# SPEC\nTexto\n"
+        assert "| facturas |" in (ruta / "docs" / "spec" / "PROGRAMA.md").read_text(encoding="utf-8") and not (ruta / "docs" / "spec" / "clientes").exists()
+
         assert correr("nuevo", "caja", "Caja", "--prioridad", "P2", d)[0] == 0
         modulo("facturas", en_expone="- **Cierre**: informes y caja lo apuntan")
-        assert "menciona a «cada módulo», caja, que" in correr("validar", d)[1], "informes depende de facturas: sí lo lee"
+        assert "menciona a caja, que" in correr("validar", d)[1], "informes depende de facturas: sí lo lee"
         shutil.rmtree(f.parent / "modulos" / "caja")
         previo.write_text(guardado, encoding="utf-8")
 
@@ -494,7 +553,7 @@ def main(argv: list[str]) -> int:
     args = argv[1:]
     if "--self-test" in args:
         return self_test()
-    posicionales = {"iniciar": 1, "nuevo": 2, "abrir": 1, "cargar": 1, "afecta": 1, "cambio": 1, "revisado": 1, "estado": 0, "siguiente": 0, "validar": 0, "indice": 0}
+    posicionales = {"iniciar": 1, "nuevo": 2, "abrir": 1, "cargar": 1, "afecta": 1, "cambio": 1, "revisado": 1, "estado": 0, "siguiente": 0, "validar": 0, "indice": 0, "emitir": 0}
     if not args or args[0] not in posicionales:
         print(__doc__)
         return 2
@@ -509,6 +568,8 @@ def main(argv: list[str]) -> int:
             opciones[clave] = resto[i + 1]
             resto = resto[:i] + resto[i + 2:]
     n = posicionales[cmd]
+    if cmd == "emitir" and resto and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", resto[0]) and (len(resto) == 2 or not Path(resto[0]).is_dir()):
+        n = 1  # el ID es opcional
     if len(resto) < n or len(resto) > n + 1 or any(x.startswith("--") for x in resto):
         print(f"✗ argumentos incorrectos para «{cmd}»\n{__doc__}", file=sys.stderr)
         return 2
@@ -569,6 +630,13 @@ def main(argv: list[str]) -> int:
         (p["modulos"][resto[0]]["carpeta"] / REVISAR).unlink(missing_ok=True)
         escribir_indice(cargar(ruta))
         print(f"{resto[0]}: revisado")
+    elif cmd == "emitir":
+        escribir_indice(p)
+        rutas, error = emitir(cargar(ruta), resto[0] if n else "")
+        if error:
+            print(f"✗ {error}", file=sys.stderr)
+            return 1
+        print("EMIT: " + " · ".join(rutas))
     elif cmd == "indice":
         if not escribir_indice(p):
             print("✗ PROGRAMA.md no tiene el bloque modulos:inicio/fin", file=sys.stderr)
