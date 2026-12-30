@@ -10,6 +10,7 @@ Así queda un proyecto creado con SpecFounder v2.6.0. **Facturador** es un siste
 |---|---|
 | Ver el resultado | [`index.html`](index.html), con doble clic: es la portada y lleva a todo lo demás |
 | Ver el mapa de módulos y lo decidido | [`docs/especificacion.html`](docs/especificacion.html) |
+| Ver la guía de diseño de la interfaz | [`docs/DISENO.md`](docs/DISENO.md), con la guía viva de componentes en [`.specfounder/plantillas/componentes.html`](.specfounder/plantillas/componentes.html) |
 | Leer la conversación completa | [`HISTORIA.md`](HISTORIA.md), o [`historia.html`](historia.html) en el navegador |
 | Saber qué es cada archivo y cada código | [`REFERENCIA.md`](REFERENCIA.md) |
 
@@ -18,6 +19,7 @@ GitHub muestra los `.html` como código. Para verlos como página, descarga el r
 ## Qué hay hecho y qué no
 
 - **Hecho:** lo común a todo el sistema y 4 módulos especificados: Empresas, Clientes, Usuarios y permisos, y Notificaciones.
+- **Hecho además:** la guía de diseño de la interfaz ([`docs/DISENO.md`](docs/DISENO.md)), con la skill opcional `sf-diseno` (v2.7.0): tokens, layout, componentes y mapa de pantallas, sin código.
 - **Pendiente:** los otros 20 módulos tienen nombre, resumen, prioridad y dependencias, pero no su entrevista. El siguiente es Registro de cambios.
 - **No hay código ni tareas.** El ejemplo llega hasta la especificación.
 
@@ -66,6 +68,14 @@ Cada módulo sigue los mismos pasos:
 ### 4. Cuando un módulo cambia algo común
 
 En Notificaciones, el cliente pidió que el Contador pudiera reenviar facturas. Eso cambiaba una regla de todo el sistema, así que SpecFounder pidió permiso, corrigió la regla, marcó los tres módulos cerrados y los repasó. Está en la [sesión 9](HISTORIA.md#sesion-9).
+
+### 5. La guía de diseño (opcional, `sf-diseno`)
+
+Después de lo común, la skill opcional `sf-diseno` fijó cómo se ve la interfaz:
+
+1. Pidió primero una **paleta base de colores** (el prerrequisito de todo) y, al pedírsele propuesta, ofreció tres; quedó la teal de acción con acento ámbar.
+2. Trabajó en **modo C** (plantilla base del kit) y la adaptó: componentes propios `KPI` (panel y reportes) y `Stepper` (editor de factura por pasos).
+3. Dejó la plantilla en `.specfounder/plantillas/` (`tokens.css` con el bloque `@theme`, `componentes.css` y la guía viva `componentes.html`, que se abre con doble clic) y la guía aprobada en [`docs/DISENO.md`](docs/DISENO.md).
 
 ## Pruébalo tú
 

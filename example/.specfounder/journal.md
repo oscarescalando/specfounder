@@ -100,3 +100,5 @@
 - 2026-12-30T18:08:48Z · EMIT · notificaciones aprobado y emitido; empresas, clientes, usuarios y lo común reemitidos en docs/spec/; docs/especificacion.html, en la sesión siguiente
 - 2026-12-30T18:08:48Z · CORTE · aviso de contexto (141k de 130k); módulo notificaciones cerrado → siguiente: sf-html y elegir módulo (recomendado: registro)
 - 2026-12-30T18:17:16Z · EMIT · docs/especificacion.html regenerada con los 4 módulos cerrados (al preparar el ejemplo)
+- 2026-12-30T19:30:00Z · NOTA · diseno: sf-diseno modo C; paleta teal/ámbar propuesta y confirmada; tokens.css y componentes.css (con KPI y Stepper propios) en plantillas/; guía aprobada
+- 2026-12-30T19:30:01Z · EMIT · DISENO.draft.md emitida a docs/DISENO.md como v0.1; guía viva de componentes en .specfounder/plantillas/componentes.html
