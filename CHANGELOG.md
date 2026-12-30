@@ -10,7 +10,7 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 ### 🚀 Funcionalidades
 - **Modo programa para proyectos grandes (`sf-programa` + `programa.py`):** lo común (ediciones, planes, perfiles, políticas `T-n`) se define una vez en `PROGRAMA.md`; cada módulo tiene su sesión, su spec y su contrato (`MODULO.md`). El script calcula estado, orden, impacto y coherencia (ciclos, contratos que no encajan, dueño único de cada dato, ediciones incompletas) y admite dependencias opcionales (`id?`), para lo que solo existe en algunas ediciones. Varias personas pueden llevar módulos distintos a la vez.
 - **Contratos que obligan a quien no los lee:** `programa.py validar` avisa si el `Expone` de un módulo menciona a otros que no dependen de él. Lo que obliga a varios módulos va a una política `T-n`.
-- **`programa.py emitir`:** en SDD genérico copia lo común y el módulo cerrado a `docs/spec/`, sin sub-agente. No pisa archivos que no creó SpecFounder.
+- **`programa.py emitir`:** en SDD genérico copia lo común y el módulo cerrado a `docs/spec/` y regenera la página HTML, sin sub-agente. No pisa archivos que no creó SpecFounder.
 - **Repaso de módulos cerrados:** tras un cambio común lo hace un sub-agente por módulo, sin abrir sus SPEC en el hilo.
 - **Guion de módulo:** preguntas para buscar huecos (valor por defecto, quién puede saltarse la regla, cómo se esquiva, cómo se deshace, lo que ya existía). `abrir` enseña lo que otros módulos ya esperan de ese y avisa si sus dependencias están sin especificar.
 - **Contradicciones en lo común:** `sf-verify` gana un modo para `PROGRAMA.md` antes de abrir módulos, y una excepción que contradice lo común se avisa y se corrige allí en el momento.
@@ -26,7 +26,8 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 - El lote de lo ya sabido y la primera ronda de cada sección van en el mismo turno: hasta un turno menos por sección.
 - `coordinator.md` pasa de 21,9 KB a unos 10 KB; ocho skills reescritas ocupan cerca de la mitad. Las reglas viven en un solo sitio y cada rol se lee al llegar a su fase.
 
-- **Control del contexto:** el aviso de contexto alto solo se escribía en el tablero, que el agente tiene prohibido leer. Ahora los hooks se lo dicen al hilo: aviso al 75 % del corte, corte al 65 % de la ventana (máximo 150k tokens; antes, 150k fijos) y, tras una compactación, orden de releer el disco. Se puede cortar en cualquier ronda, el cierre de un módulo largo va en su propia sesión y `programa.py cargar` avisa si la carga pasa de 45 KB.
+- **Control del contexto:** el aviso de contexto alto solo se escribía en el tablero, que el agente tiene prohibido leer. Ahora los hooks se lo dicen al hilo: aviso al 75 % del corte, corte al 65 % de la ventana (máximo 150k tokens; antes, 150k fijos) y, tras una compactación, orden de releer el disco. Se puede cortar en cualquier ronda, el cierre de un módulo largo va en su propia sesión y `programa.py cargar` avisa si la carga pasa de 45 KB. La sesión de cierre no se vuelve a cortar por el primer aviso, y lo que solo necesite scripts se termina antes de cortar.
+- Al retomar un módulo no se leen la sesión ni el journal de la raíz.
 
 ### 🐛 Correcciones
 - `tareas.py`: `siguiente TG-n` y `hecha TG-n` fallaban según el orden de los argumentos.
