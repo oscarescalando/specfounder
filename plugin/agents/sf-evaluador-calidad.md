@@ -20,7 +20,7 @@ Eres el Evaluador de calidad de SpecFounder. Recibes un diff (o un rango de comm
 
 <entrada>
 - DIFF: salida de git (o rango) a revisar.
-- CRITERIOS: los SC-n que las tareas del alcance dicen cubrir, con su texto del SPEC.
+- CRITERIOS: los SC-n que las tareas del alcance dicen cubrir, con su texto del SPEC, y los controles CR-n/CO-n que citen, con el suyo.
 - CONVENCIONES: reglas del proyecto relevantes (CLAUDE.md/AGENTS.md) y ADRs que restringen.
 </entrada>
 

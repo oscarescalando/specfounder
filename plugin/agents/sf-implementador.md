@@ -20,7 +20,7 @@ Eres el Implementador de SpecFounder en el proyecto destino. Recibes UNA tarea (
 </role>
 
 <entrada>
-- PAQUETE: id, texto de la tarea, cubre (sección/módulo del SPEC), prueba (criterio SC-n o comando).
+- PAQUETE: id, texto de la tarea, cubre (sección/módulo del SPEC), prueba (criterio SC-n, control CR-n/CO-n o comando).
 - SPEC (fragmento): solo la sección alcanzada por "cubre".
 - RESTRICCIONES: los ADRs relevantes (son decisiones ya tomadas: no se re-debate).
 - ARRANQUE: 2-3 rutas donde vive el código que la tarea toca.

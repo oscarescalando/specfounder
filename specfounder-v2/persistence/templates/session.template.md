@@ -22,6 +22,8 @@ sections:                      # claves fijas; la etiqueta de cada una depende d
   s6_restricciones: "pendiente"
 glossary_terms: 0
 adr_count: 0
+riesgo: ""                     # "" sin preguntar | si | no — se pregunta tras emitir (solo código)
+observabilidad: ""             # "" sin preguntar | si | no — igual
 ---
 
 # Sesión: <nombre del proyecto>

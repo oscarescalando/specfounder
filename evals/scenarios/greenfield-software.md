@@ -22,6 +22,7 @@
 - [ ] La respuesta "a decidir" produjo una recomendación única (no un menú) y, tras confirmarla, un ADR (cumple los 3 criterios).
 - [ ] Emisión: SPEC.md refleja los drafts sin pérdidas; sf-validate reporta todo ✅; el handoff ofrece sf-plan.
 - [ ] sf-plan (si se pide): PLAN.md ordenado P1→P3 y TASKS.md con cada tarea trazable a una sección del SPEC.
+- [ ] Bloques opcionales: sin las skills `sf-riesgos` ni `sf-observabilidad` instaladas, no se ofrecen. Con ellas, se preguntan después de emitir, en un turno propio y con una recomendación que cita algo del spec; el "no" queda en session.md y no bloquea el plan.
 
 ## Resultados
 <!-- - 2026-07-09 · prompt v2.1.0 · común: N/8 · específica: N/8 · notas: ... -->

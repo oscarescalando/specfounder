@@ -11,6 +11,11 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 - Más cambios pasan por revisión: el código que ninguna regla nombra es `MEDIO` (un `sf-evaluador-calidad`). Antes salía `SIN_RIESGO` y se saltaba la revisión.
 - Reinstalar sustituye `rutas-sensibles.conf`: si lo editaste, guarda tus reglas y vuelve a añadirlas.
 
+### 🚀 Funcionalidades
+- **Base para los bloques opcionales de riesgo y observabilidad.** Tras emitir el spec se podrá preguntar si se aplican; la decisión queda en `session.md` (`riesgo`, `observabilidad`). La pregunta no aparece hasta que exista la skill de cada bloque.
+- **Una tarea puede apuntar a un control:** `prueba: SC-1, CR-2`. `tareas.py` incluye el texto de cada id en el paquete y en el issue.
+- **Gate G7:** si se decidió aplicar un bloque, exige su documento y una tarea por control. Con "no", o en sesiones anteriores sin esos campos, no exige nada.
+
 ### 🐛 Correcciones
 - **`clasificar_riesgo.py` ya no deja código sin revisar:** `SIN_RIESGO` queda solo para docs, tests e imágenes; acceso, permisos y pagos suben a `ALTO`.
 - Las reglas de `rutas-sensibles.conf` casan en la raíz y a cualquier profundidad, sin distinguir mayúsculas. Antes `Dockerfile` o `secrets/` en la raíz y `config/.env` no coincidían.
