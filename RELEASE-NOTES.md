@@ -1,4 +1,12 @@
-# Notas de versión — v2.6.0 (2026-12-30)
+# Notas de versión — v2.7.0 (2026-12-30)
+
+## 📢 Novedades
+- **Spec de diseño de la interfaz (`sf-diseno`, opcional):** guía de diseño (tokens, layout, componentes, mapa de pantallas, flujos) más la plantilla base de estilos del proyecto en `.specfounder/plantillas/`. Al aprobarse, se emite a `docs/DISENO.md` junto al resto del spec.
+- **Cuatro modos de crearla:** paso a paso, copiar de un diseño existente, partir de la plantilla base del kit o extraer de pantallas ya existentes. En todos, primero se confirma una paleta base de colores: nada se diseña sin ella.
+- **Plantilla base Tailwind CSS v4:** tokens en un bloque `@theme` y componentes en CSS plano — el prototipo sin build y la app final comparten los mismos tokens. La guía de diseño es neutra al framework; Tailwind es el default, no una obligación.
+- **Se ofrece al cerrar la emisión**, junto a sf-plan y sf-html, solo si el proyecto tiene UI.
+
+## v2.6.0 (2026-12-30)
 
 ## 📢 Novedades
 - **Proyectos grandes por módulos:** define lo común una vez y trabaja cada módulo en su propia sesión, sin arrastrar los demás.
