@@ -12,9 +12,10 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 - Reinstalar sustituye `rutas-sensibles.conf`: si lo editaste, guarda tus reglas y vuelve a añadirlas.
 
 ### 🚀 Funcionalidades
-- **Base para los bloques opcionales de riesgo y observabilidad.** Tras emitir el spec se podrá preguntar si se aplican; la decisión queda en `session.md` (`riesgo`, `observabilidad`). La pregunta no aparece hasta que exista la skill de cada bloque.
+- **Matriz de riesgo opcional (`sf-riesgos`, `sf-analista-riesgos` y `riesgos.py`):** tras emitir el spec se pregunta si se aplica. Cubre seguridad, fallos técnicos y riesgos del proyecto, en proyectos nuevos, existentes o funcionalidades nuevas. Cada riesgo crítico o alto lleva un control comprobable que pasa a una tarea; aceptar uno sin mitigarlo exige nombre, fecha y motivo. `riesgos.py cerrar` comprueba que lo importante está probado, con comando y resultado.
+- **Base común de los bloques opcionales:** la decisión queda en `session.md` (`riesgo`, `observabilidad`) y la pregunta va siempre después de emitir. Un bloque sin su guía no se ofrece.
 - **Una tarea puede apuntar a un control:** `prueba: SC-1, CR-2`. `tareas.py` incluye el texto de cada id en el paquete y en el issue.
-- **Gate G7:** si se decidió aplicar un bloque, exige su documento y una tarea por control. Con "no", o en sesiones anteriores sin esos campos, no exige nada.
+- **Gate G7:** si se decidió aplicar un bloque, exige su documento y una tarea por control. La matriz de riesgo debe estar completa y aprobada. Con "no", o en sesiones anteriores sin esos campos, no exige nada.
 
 ### 🐛 Correcciones
 - **`clasificar_riesgo.py` ya no deja código sin revisar:** `SIN_RIESGO` queda solo para docs, tests e imágenes; acceso, permisos y pagos suben a `ALTO`.

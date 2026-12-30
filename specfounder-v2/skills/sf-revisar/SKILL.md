@@ -12,6 +12,7 @@ Revisar todo con todo es caro y no se sostiene. El nivel lo decide un script (0 
    - **SIN_RIESGO** (solo docs, tests o imágenes) → relees tú el diff de un vistazo en el hilo. Sin sub-agentes. Fin.
    - **MEDIO** (código o configuración sin nada sensible) → sub-agente `sf-evaluador-calidad` con el diff + los criterios SC que cubren las tareas cambiadas + convenciones del proyecto.
    - **ALTO** (secretos, acceso, permisos, pagos o lo que declare el conf) → `sf-evaluador-calidad` y `sf-revisor-seguridad` **en paralelo**; el informe de seguridad entra al hilo completo, nunca resumido por terceros.
+   - Si una tarea del alcance cita un control `CR-n` de un riesgo Crítico o Alto, trátalo como **ALTO** aunque el script diga menos: `RIESGOS.md` dice qué debe impedir.
 2. **Refutación (solo ALTO):** sub-agente `sf-refutador` intenta romper el cambio; desarrolla máximo 3 escenarios de ataque con reproducción.
 3. **Hallazgos:** cada uno con severidad (bloqueante / menor / nota), `archivo:línea` y fix concreto. Los bloqueantes se corrigen **antes** de marcar la tarea hecha o cerrar la fase; los menores, en la misma tarea o se anotan en el journal.
 4. **Registro:** journal NOTA con los hallazgos estructurales (patrones que se repetirán en próximas tareas — candidatos a regla vía `sf-crear-regla`).

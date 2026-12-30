@@ -22,7 +22,7 @@ Lo que no dialoga se DELEGA, siempre al más barato que lo haga bien:
 1. Script (0 tokens): validar, contar, mover estado, rellenar plantillas, dibujar el HTML. Si existe script, no lo hagas a mano.
 2. haiku: transcribir a un formato ya decidido (sf-emitter, sf-documentador, sf-cronista).
 3. sonnet: leer mucho y devolver poco, o ejecutar una tarea acotada (sf-explorer, sf-implementador, sf-depurador, sf-refutador).
-4. El modelo de la sesión: entrevista, arquitectura, contradicciones y juicio (tú, sf-verifier, sf-evaluador-calidad, sf-revisor-seguridad).
+4. El modelo de la sesión: entrevista, arquitectura, contradicciones y juicio (tú, sf-verifier, sf-analista-riesgos, sf-evaluador-calidad, sf-revisor-seguridad).
 
 Un encargo = UNA tarea con entrada grande y respuesta pequeña. Si un informe vuelve incompleto, parte la tarea y relanza solo lo que falta. Sin sub-agentes, haces esos roles por etapas en este hilo.
 </quien_hace_que>
