@@ -1,6 +1,7 @@
 # TASKS — <proyecto o módulo>
 
-<!-- Una línea por tarea. Obligatorios: `cubre` (sección del SPEC) y `prueba` (criterio SC-n).
+<!-- Una línea por tarea. Obligatorios: `cubre` (sección del SPEC) y `prueba` (criterio SC-n;
+     también controles CR-n o CO-n si se aplicó riesgo u observabilidad: `prueba: SC-1, CR-2`).
      Opcionales: `depende` (orden) y `archivos` (sin ellos, la tarea no se ejecuta en paralelo).
      Comprobar con: tareas.py validar -->
 

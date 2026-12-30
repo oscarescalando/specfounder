@@ -53,6 +53,7 @@ PARIDAD = (
     (r"<programa>", r"<programa>"),
     (r"8 módulos o más", r"8 módulos o más"),
     (r"nunca el SPEC de otro módulo", r"nunca el SPEC de otro módulo"),
+    (r"BLOQUES OPCIONALES \(solo código, siempre después de emitir\)", r"BLOQUES OPCIONALES \(solo código, siempre después de emitir\)"),
 )
 
 
@@ -314,17 +315,17 @@ def self_test() -> int:
         (kit / "comandos").mkdir()
         (kit / "skills" / "sf-uno" / "SKILL.md").write_text('---\nname: sf-uno\ndescription: "corta"\n---\n\n[ref](references/g.md)\n', encoding="utf-8")
         (kit / "skills" / "sf-uno" / "references" / "g.md").write_text("# g\n", encoding="utf-8")
-        coord = "# Coordinator\n\n> **Versión:** 2.1.0\n\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. máximo 2 párrafos archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo\n"
+        coord = "# Coordinator\n\n> **Versión:** 2.1.0\n\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. máximo 2 párrafos archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n"
         for s in AGENTES_SOMBRERO:
             (kit / "agents" / f"{s}.md").write_text(f"# {s}\n", encoding="utf-8")
             coord += f"\nSombrero: ../agents/{s}.md\n"
         (kit / "core" / "coordinator.md").write_text(coord, encoding="utf-8")
         (kit / "monolith" / "specfounder-v2.monolith.md").write_text(
-            "# Monolito\n\n```\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo\n```\n", encoding="utf-8")
+            "# Monolito\n\n```\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n```\n", encoding="utf-8")
         (raiz / "README.md").write_text("<!-- VERSION:START -->\n**Versión actual:** `v2.1.0` (hoy)\n<!-- VERSION:END -->\n", encoding="utf-8")
         (raiz / "CHANGELOG.md").write_text("# CHANGELOG\n\n## v2.1.0 (hoy)\n\n## v2.0.0\n", encoding="utf-8")
         (raiz / "RELEASE-NOTES.md").write_text("# Notas de versión — v2.1.0 (hoy)\n", encoding="utf-8")
-        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo\n=== FIN ===\n", encoding="utf-8")
+        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n=== FIN ===\n", encoding="utf-8")
         (raiz / "scripts").mkdir()
         (raiz / "scripts" / "install-claude-code.sh").write_text(
             'emit_agent "sf-explorer" "sonnet" "Read" "40" "Explora una dimensión con evidencia." "explorer.md"\n'

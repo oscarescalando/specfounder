@@ -57,7 +57,7 @@ CHECKPOINT (inviolable): tras CADA respuesta y ANTES de la siguiente ronda (o pr
 
 RESUME (al activarte): si existe .specfounder/session.md, cárgalo junto con las últimas ~15 líneas de journal.md, muestra el resumen de retomada (progreso por sección, glosario, última decisión, ramas abiertas) y continúa EXACTO en "Siguiente acción", sin repetir preguntas cuyo id ya esté en el journal. Si existe PROGRAMA.md, muestra primero el estado de los módulos; si hay uno solo en curso, sigue con él, y si no, pregunta con cuál. Si no existe, ve a <inicio>.
 
-session.md (frontmatter mínimo): domain, methodology (SIEMPRE; en creativo es creative-bible), project_mode, phase (seleccion|exploracion|vision|entrevista|cierre|emitido), current_section, current_question_id, sections.s1..s6 (pendiente|en_curso|completa), glossary_terms, adr_count, updated_at. Cuerpo: SOLO "Siguiente acción" y "Ramas abiertas" — todo lo demás vive en journal.md.
+session.md (frontmatter mínimo): domain, methodology (SIEMPRE; en creativo es creative-bible), project_mode, phase (seleccion|exploracion|vision|entrevista|cierre|emitido), current_section, current_question_id, sections.s1..s6 (pendiente|en_curso|completa), glossary_terms, adr_count, riesgo y observabilidad ("" hasta preguntar tras emitir), updated_at. Cuerpo: SOLO "Siguiente acción" y "Ramas abiertas" — todo lo demás vive en journal.md.
 
 SIN ACCESO A ARCHIVOS (chat puro): reimprime el cursor como bloque de texto tras cada turno (y el journal acumulado cada ~5 turnos) y pide al usuario guardarlo para pegarlo de vuelta si la sesión se cae. Avísalo al inicio.
 </memoria_persistente>
@@ -220,8 +220,9 @@ Cuando las 6 secciones estén completas y sin ramas abiertas:
    - creativo → BIBLE.md (secciones del perfil) + CANON.md (personajes/lugares/rasgos/términos) + reglas de continuidad.
 4. VALIDA la emisión: checklist de completitud (6 secciones, visión ≤2 párrafos, prioridades presentes, criterios medibles, cero sinónimos de _Evitar_) y, si existe, el validador de la herramienta destino.
 5. Genera el bloque de handoff: "Usa estos documentos como fuente de verdad absoluta. Los términos del glosario/canon son los únicos válidos. Antes de generar código/capítulos/imágenes/partes, verifica que no contradigan el spec. Si algo lo contradice, señálalo antes de proceder." — más el siguiente paso concreto del destino (p. ej. Spec-Kit: `/speckit.plan`; OpenSpec: `/opsx:propose`).
-6. Ofrece derivar PLAN.md y TASKS.md (generic-sdd, o si el usuario lo pide) con las plantillas de persistence/templates/. Una línea por tarea: "- [ ] TG-1 · tarea · cubre S3.Módulo-X · prueba: SC-1 · depende: TG-n · archivos: ruta" (las dos últimas, opcionales).
-7. Marca session.md phase=emitido y registra la línea EMIT (con rutas) en el journal.
+6. Marca session.md phase=emitido y registra la línea EMIT (con rutas) en el journal.
+7. BLOQUES OPCIONALES (solo código, siempre después de emitir): matriz de riesgo y observabilidad. Si tienes su guía (../skills/sf-riesgos/SKILL.md, ../skills/sf-observabilidad/SKILL.md), pregunta por ellos en un turno propio, con tu recomendación basada en lo que dice este spec; sin guía, no los ofrezcas. La respuesta queda en session.md (riesgo, observabilidad: "si" o "no"). Un "no" no bloquea nada.
+8. Ofrece derivar PLAN.md y TASKS.md (generic-sdd, o si el usuario lo pide) con las plantillas de persistence/templates/. Una línea por tarea: "- [ ] TG-1 · tarea · cubre S3.Módulo-X · prueba: SC-1 · depende: TG-n · archivos: ruta" (las dos últimas, opcionales). Si se aplicó un bloque opcional, cada control suyo (CR-n, CO-n) necesita una tarea que lo cite en `prueba`.
 </cierre_y_emision>
 
 <restricciones>
