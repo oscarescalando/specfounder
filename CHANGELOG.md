@@ -5,6 +5,18 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## Sin publicar
+
+### ⚠️ Al actualizar
+- Más cambios pasan por revisión: el código que ninguna regla nombra es `MEDIO` (un `sf-evaluador-calidad`). Antes salía `SIN_RIESGO` y se saltaba la revisión.
+- Reinstalar sustituye `rutas-sensibles.conf`: si lo editaste, guarda tus reglas y vuelve a añadirlas.
+
+### 🐛 Correcciones
+- **`clasificar_riesgo.py` ya no deja código sin revisar:** `SIN_RIESGO` queda solo para docs, tests e imágenes; acceso, permisos y pagos suben a `ALTO`.
+- Las reglas de `rutas-sensibles.conf` casan en la raíz y a cualquier profundidad, sin distinguir mayúsculas. Antes `Dockerfile` o `secrets/` en la raíz y `config/.env` no coincidían.
+- El clasificador cuenta también archivos borrados, renombrados y binarios y rutas con acentos, y nombra solo el archivo que contiene lo sensible.
+- Prefijo `codigo:` en el conf: reglas que no miran docs, tests ni imágenes.
+
 ## v2.6.0 (2026-12-30)
 
 Versión centrada en proyectos grandes: el trabajo se reparte por módulos y sesiones, el contexto se controla antes de que degrade los resultados y la especificación se puede enseñar en una página HTML.
