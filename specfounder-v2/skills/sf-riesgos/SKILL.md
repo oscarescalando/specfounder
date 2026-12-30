@@ -17,7 +17,7 @@ Convierte el spec en riesgos calificados, controles comprobables y tareas. Es op
    - Críticos: de uno en uno, con su control y en cuánto queda. Cada uno en su turno.
    - Altos: juntos, en un turno. Moderados: juntos. Bajos: solo se informan.
    - No mitigar uno es decisión del usuario: `aceptado: Nombre, AAAA-MM-DD, motivo`, con sus palabras.
-7. **Aprobación**, sola en su turno. Escribe `Aprobada: Nombre, AAAA-MM-DD` y ejecuta `riesgos.py validar` hasta PASS. Línea NOTA en el journal con el recuento.
+7. **Aprobación**, sola en su turno. Escribe `Aprobada: Nombre, AAAA-MM-DD`, con responsable y fecha en cada riesgo de proyecto, y ejecuta `riesgos.py validar` hasta PASS. Línea NOTA en el journal con el recuento.
 8. **Sigue** con `sf-observabilidad` si también se eligió (los controles `operacion` le dicen qué vigilar) y después `sf-plan`, que lleva cada `CR-n` a una tarea.
 
 ## Durante y después de construir

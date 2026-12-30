@@ -15,7 +15,7 @@
 <!-- generado:inicio -->
 
 > Generado por `scripts/generar_referencia.py`. No se edita a mano: cambia un skill, un agente o un script y vuelve a generarlo.
-> Inventario: **25 skills · 15 agentes · 3 comandos × 4 herramientas · 7 dominios · 4 metodologías**.
+> Inventario: **26 skills · 15 agentes · 3 comandos × 4 herramientas · 7 dominios · 4 metodologías**.
 
 ## Skills (`specfounder-v2/skills/`)
 
@@ -34,6 +34,7 @@
 | `sf-implementar` | Ejecuta TASKS.md tarea a tarea delegando en el sub-agente sf-implementador, con gate G7, verificación contra el SC y un commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino. | 23 | — |
 | `sf-implementar-fase` | Implementa una fase completa de TASKS.md en lote — tareas independientes en implementadores paralelos, cada una verificada contra su SC, con corte y aprobación al final. Úsala para avanzar por fases enteras en lugar de tarea a tarea. | 18 | — |
 | `sf-map` | Mapea un sistema existente de forma agéntica antes de entrevistar. Inventaría el repo, lanza exploradores en paralelo por dimensión, sintetiza un SYSTEM-MAP.md con evidencia (archivo:línea) y prepara la confirmación por lotes. Úsala en modo existente o re-spec-parcial, antes de la entrevista. | 63 | — |
+| `sf-observabilidad` | Observabilidad opcional con OpenTelemetry sobre un spec ya emitido — qué flujos seguir, con qué pasos y cómo probarlo, en cualquier lenguaje. Úsala cuando el usuario acepta aplicarla tras emitir, o la pide para un flujo. | 30 | `arranque.md` |
 | `sf-plan` | Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo. | 26 | — |
 | `sf-plan-corto` | Carril corto de planificación — plan por fases sin SPEC completo para cambios pequeños y bien entendidos, validado con plan.py. Úsala cuando el cambio no justifica entrevista+spec (fix acotado, feature chica, refactor) y no toca decisiones difíciles de revertir. | 39 | — |
 | `sf-programa` | Conduce proyectos grandes repartidos en módulos relacionados — lo común en PROGRAMA.md, una sesión por módulo y contratos entre ellos. Úsala con 8 o más módulos, varias ediciones o planes, varias personas, o al retomar un proyecto con PROGRAMA.md. | 51 | — |
@@ -157,6 +158,17 @@ costo en tokens de las sesiones de Claude Code de un proyecto.
 medir_sesiones.py [RUTA_PROYECTO]     por defecto, el directorio actual
 medir_sesiones.py --dir CARPETA       carpeta de transcripciones ya resuelta
 medir_sesiones.py --self-test
+```
+
+### `scripts/observabilidad.py`
+
+contrato opcional de observabilidad (OBSERVABILIDAD.md) con OpenTelemetry, sin modelo.
+
+```
+observabilidad.py validar [RUTA] [--borrador]   ¿el contrato está completo? (--borrador: aún sin aprobar)
+observabilidad.py verificar CO-n --comando "<cmd>" --resultado "<salida>" [RUTA]   anota la evidencia
+observabilidad.py cerrar [RUTA]                 ¿están probados los controles? ¿algún envío inmediato en el código?
+observabilidad.py --self-test
 ```
 
 ### `scripts/plan.py`

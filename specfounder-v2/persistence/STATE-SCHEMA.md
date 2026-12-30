@@ -99,7 +99,7 @@ Se preguntan solo en dominios de código, después de emitir y solo si su skill 
 | `"no"` | el usuario decidió no aplicarlo | nada |
 | `"si"` | se aplica | que exista su documento y que cada control tenga una tarea |
 
-- Documentos: `RIESGOS.md` (controles `CR-n`) y `OBSERVABILIDAD.md` (controles `CO-n`), en `.specfounder/` o en la carpeta del módulo. Cada control es una línea `- **CR-1:** qué se exige`. Solo lleva id lo que hay que construir. `RIESGOS.md` sigue `templates/riesgos.template.md`: nivel y evidencia los escribe `riesgos.py`; la aprobación y lo aceptado, solo con la palabra del usuario.
+- Documentos: `RIESGOS.md` (controles `CR-n`) y `OBSERVABILIDAD.md` (controles `CO-n`), en `.specfounder/` o en la carpeta del módulo. Cada control es una línea `- **CR-1:** qué se exige`. Solo lleva id lo que hay que construir. `RIESGOS.md` sigue `templates/riesgos.template.md`: nivel y evidencia los escribe `riesgos.py`; la aprobación y lo aceptado, solo con la palabra del usuario. `OBSERVABILIDAD.md` sigue `templates/observabilidad.template.md`, con las mismas reglas y `observabilidad.py`.
 - La decisión vale para lo que se acaba de definir. Una funcionalidad nueva vuelve a `""` al emitirse y se pregunta otra vez; los ids ya usados no se reutilizan.
 
 ### IDs de pregunta estables
