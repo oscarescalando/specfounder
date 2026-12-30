@@ -7,6 +7,14 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 ## v2.6.0 (2026-12-30)
 
+Versión centrada en proyectos grandes: el trabajo se reparte por módulos y sesiones, el contexto se controla antes de que degrade los resultados y la especificación se puede enseñar en una página HTML.
+
+### ⚠️ Al actualizar
+- `sf-explore` se retira (alias de `sf-map` desde la v2.1): usa `sf-map`.
+- `tareas.py validar` exige `prueba:` en cada tarea y rechaza dependencias inexistentes o en círculo.
+- Si instalaste el kit dentro de un proyecto de Claude Code (sin el plugin), reinstálalo y añade el hook `PreCompact` a `settings.json`. En otros IDE, usa `instalar.py <ide> <proyecto> --actualizar`.
+- Las sesiones empezadas con versiones anteriores se retoman igual.
+
 ### 🚀 Funcionalidades
 - **Modo programa para proyectos grandes (`sf-programa` + `programa.py`):** lo común (ediciones, planes, perfiles, políticas `T-n`) se define una vez en `PROGRAMA.md`; cada módulo tiene su sesión, su spec y su contrato (`MODULO.md`). El script calcula estado, orden, impacto y coherencia (ciclos, contratos que no encajan, dueño único de cada dato, ediciones incompletas) y admite dependencias opcionales (`id?`), para lo que solo existe en algunas ediciones. Varias personas pueden llevar módulos distintos a la vez.
 - **Contratos que obligan a quien no los lee:** `programa.py validar` avisa si el `Expone` de un módulo menciona a otros que no dependen de él. Lo que obliga a varios módulos va a una política `T-n`.
@@ -20,17 +28,17 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 - **Extensión de dominio `software-saas.md`:** guion para sistemas que usan muchas empresas: aislamiento, sitio propio al registrarse, ediciones y planes, transacciones, auditoría, observabilidad y obligaciones.
 - **Plantillas** de programa, módulo, plan, tareas, ADR, issue, commit y PR. `tareas.py issue|commit|pr` las rellena; se pueden sustituir en `.specfounder/plantillas/`.
 - **Tareas en paralelo sin choques:** campos opcionales `depende:` y `archivos:` en TASKS.md; `tareas.py lote` devuelve hasta 3 tareas compatibles y `sf-implementar-fase` lo usa. `tareas.py siguiente` ya incluye el fragmento del SPEC.
+- **Control del contexto:** los hooks avisan al agente al 75 % del corte y piden cortar al 65 % de la ventana (máximo 150k tokens; antes, 150k fijos). Se puede cortar en cualquier ronda, el cierre de un módulo largo va en su propia sesión y, tras una compactación, el agente relee lo guardado en disco. `programa.py cargar` avisa si la carga pasa de 45 KB. `SPECFOUNDER_UMBRAL_CONTEXTO` ajusta el corte.
 - **Ejemplo completo en `example/`:** Facturador, un SaaS de 24 módulos con 4 especificados: portada, paso a paso, historia de la conversación, referencia, documentación HTML y memoria de trabajo.
 - **Reparto por modelo explícito (RENDIMIENTO.md §6):** script → haiku → sonnet → modelo de la sesión; `validar_kit.py` comprueba que coincide con los agentes instalados.
 
 ### ⚡ Rendimiento
 - El lote de lo ya sabido y la primera ronda de cada sección van en el mismo turno: hasta un turno menos por sección.
 - `coordinator.md` pasa de 21,9 KB a unos 10 KB; ocho skills reescritas ocupan cerca de la mitad. Las reglas viven en un solo sitio y cada rol se lee al llegar a su fase.
-
-- **Control del contexto:** el aviso de contexto alto solo se escribía en el tablero, que el agente tiene prohibido leer. Ahora los hooks se lo dicen al hilo: aviso al 75 % del corte, corte al 65 % de la ventana (máximo 150k tokens; antes, 150k fijos) y, tras una compactación, orden de releer el disco. Se puede cortar en cualquier ronda, el cierre de un módulo largo va en su propia sesión y `programa.py cargar` avisa si la carga pasa de 45 KB. La sesión de cierre no se vuelve a cortar por el primer aviso, y lo que solo necesite scripts se termina antes de cortar.
 - Al retomar un módulo no se leen la sesión ni el journal de la raíz.
 
 ### 🐛 Correcciones
+- El aviso de contexto alto solo se escribía en el tablero, que el agente tiene prohibido leer: nunca le llegaba.
 - `tareas.py`: `siguiente TG-n` y `hecha TG-n` fallaban según el orden de los argumentos.
 - Gate G7: no reconocía encabezados como `### Módulo: Gastos` frente a `S3.Módulo-Gastos`.
 - Gate G1: rechazaba la Visión de una línea de la propia plantilla.
@@ -41,9 +49,6 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 - `/ayuda` en Cursor, OpenCode y Codex leía un `AYUDA.md` que no se instalaba; `/iniciar` de OpenCode apuntaba al coordinator, que tampoco se instala.
 - Gate G1: un módulo P3 de un programa no podía cerrarse por no tener áreas P1.
 - `marketplace.json` seguía en 2.5.0; ahora `validar_kit.py` lo vigila.
-
-### 🗑️ Retirado
-- Skill `sf-explore`, alias de `sf-map` desde la v2.1.
 
 ## v2.5.3 (2026-12-11)
 
