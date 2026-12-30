@@ -97,9 +97,9 @@ def leer_modulo(carpeta: Path) -> dict:
     c = cabecera(texto)
     consume = []
     for ln in apartado(texto, "Consume").splitlines():
-        m = re.match(r"^-\s+`?([\w-]+)`?:\s+\*\*(.+?)\*\*\s*(?:[—–:-]+\s*(.*))?$", ln)
-        if m:
-            consume.append({"modulo": m.group(1), "que": m.group(2).strip(), "para": (m.group(3) or "").strip()})
+        m = re.match(r"^-\s+`?([\w-]+)`?:\s+(\*\*.+?\*\*(?:(?:,| y)\s*\*\*.+?\*\*)*)\s*(?:[—–:-]+\s*(.*))?$", ln)
+        for que in re.findall(r"\*\*(.+?)\*\*", m.group(2)) if m else []:
+            consume.append({"modulo": m.group(1), "que": que.strip(), "para": (m.group(3) or "").strip()})
     expone = [{"que": a.strip().rstrip(":"), "detalle": b.strip()} for a, b in
               re.findall(r"^-\s+\*\*(.+?)\*\*\s*:?\s*(.*)$", apartado(texto, "Expone"), flags=re.MULTILINE)]
     entidades = [e.strip().rstrip(":") for e in re.findall(r"^-\s+\*\*(.+?)\*\*", apartado(texto, "Entidades"), flags=re.MULTILINE)]
@@ -495,6 +495,9 @@ def self_test() -> int:
         modulo("facturas", en_expone="- **Borrar datos**: cada módulo borra los suyos (T-3)")
         assert "no leen este contrato" not in correr("validar", d)[1], "si cita su política, ya está resuelto"
 
+        modulo("facturas", en_consume="- clientes: **Consultar cliente**, **Buscar** y **Archivar** — datos")
+        assert [c["que"] for c in cargar(ruta)["modulos"]["facturas"]["consume"]][:3] == ["Consultar cliente", "Buscar", "Archivar"]
+
         # emisión en SDD genérico: solo lo cerrado, sin las ayudas de las plantillas y sin pisar archivos ajenos
         (previo.parent / "SPEC.draft.md").write_text("# SPEC\n<!-- ayuda -->\nTexto\n", encoding="utf-8")
         (ruta / ".specfounder" / "CONTEXT.draft.md").write_text("# Glosario\n", encoding="utf-8")
@@ -556,7 +559,7 @@ def main(argv: list[str]) -> int:
     posicionales = {"iniciar": 1, "nuevo": 2, "abrir": 1, "cargar": 1, "afecta": 1, "cambio": 1, "revisado": 1, "estado": 0, "siguiente": 0, "validar": 0, "indice": 0, "emitir": 0}
     if not args or args[0] not in posicionales:
         print(__doc__)
-        return 2
+        return 0 if args and args[0] in ("--help", "-h") else 2
     cmd, resto = args[0], args[1:]
     opciones = {"prioridad": "P1", "depende": "", "ediciones": "", "resumen": "", "modulos": ""}
     for clave in opciones:

@@ -100,6 +100,9 @@ Guion de módulo: el guion base ya lo responde casi todo PROGRAMA.md; lo que apo
 - ¿Qué pasa con lo que ya existía antes, y con lo archivado o borrado?
 - ¿Y si se repite, llega dos veces o lo hacen dos personas a la vez?
 - ¿Alguien puede deducir por otro lado lo que no debe ver?
+- ¿Se puede esquivar la regla por otro camino o en otro momento? (cambiar en vez de crear, aceptar más tarde, el plan más pequeño)
+- ¿Cómo se sale, se traspasa o se deshace?
+No las leas en voz alta: pregunta solo el hueco concreto que encuentres, con su ejemplo.
 Si un hueco pertenece a una sección ya cerrada, pregúntalo cuando aparezca con el id de su sección (S3.R{n} siguiente), corrige esa sección y sigue donde estabas.
 </adaptacion>
 ```

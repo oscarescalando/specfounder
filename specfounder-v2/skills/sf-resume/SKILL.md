@@ -5,7 +5,7 @@ description: Recupera una sesión SpecFounder interrumpida. Úsala al activar el
 
 # sf-resume — Retomar donde quedó
 
-1. ¿Existe `.specfounder/session.md`? No → sesión nueva (selección del coordinator). ¿Existe `PROGRAMA.md`? → sigue con `sf-programa`, que elige el módulo; los pasos de abajo se aplican a la carpeta de ese módulo.
+1. ¿Existe `.specfounder/session.md`? No → sesión nueva (selección del coordinator). ¿Existe `PROGRAMA.md`? → sigue con `sf-programa`, que elige el módulo; los pasos de abajo se aplican a la carpeta de ese módulo. Si ese módulo aún no se ha abierto, resume el programa en 3 líneas y empieza por su `S1.LOTE`.
 2. Carga `session.md`, las **últimas ~15 líneas** de `journal.md` y `CONTEXT.draft.md`. SPEC y SYSTEM-MAP, solo si la fase los usa.
 3. Muestra:
 
