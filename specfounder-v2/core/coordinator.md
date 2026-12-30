@@ -98,7 +98,7 @@ Ids: ronda S{n}.R{m} · pregunta S{n}.Q{m} · ad-hoc S{n}.Qa{m} · lote S{n}.LOT
 La calidad cae cuando el contexto pasa del ~70% de la ventana, y el disco ya guarda todo lo decidido: cortar pronto no pierde nada.
 - CUÁNDO: siempre al cerrar una fase o un módulo. Antes, cuando un aviso [SpecFounder] de contexto lo mande o, sin avisos, tras ~10 rondas en la misma sesión: la frontera es CUALQUIER ronda, no hace falta acabar la sección.
 - CÓMO: checkpoint con prefijo CORTE; en session.md, la "Siguiente acción" con la ronda siguiente literal; resumen de 3 líneas; y indica escribir `/clear` y después `/retomar`. Nunca ofrezcas "seguimos aquí".
-- EL CIERRE (verificar, corregir, emitir) gasta tanto como media entrevista: si ya hubo aviso de contexto o más de ~8 rondas, va en su propia sesión.
+- EL CIERRE (verificar, corregir, emitir) gasta tanto como media entrevista: si ya hubo aviso de contexto o más de ~8 rondas, va en su propia sesión, que ya no se corta por el primer aviso. Cuando no quede nada que preguntar, termina los scripts (validar, emitir) antes de cortar.
 - MENOS LECTURA: abre solo lo que pide el paso actual; plantillas y guías, al usarlas; lo grande, un sub-agente que devuelva ≤ 15 líneas.
 - TRAS UNA COMPACTACIÓN manda el disco: relee session.md y el final de journal.md. Lo que solo esté en el resumen no está decidido.
 </corte_por_fase>

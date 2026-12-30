@@ -334,7 +334,8 @@ def aviso_contexto(e, ev):
             e["avisado"] = "corte"
             return (medida + SI_CONDUCES + "corta en este turno. Guarda la respuesta del usuario (sf-checkpoint), deja la ronda "
                     "siguiente escrita literal en «Siguiente acción» y despídete con el corte (`/clear` y `/retomar`), sin "
-                    "preguntar nada más. Si ya se lo dijiste y prefiere seguir aquí, respétalo.")
+                    "preguntar nada más. Si ya no queda nada que preguntar y solo faltan scripts (validar, emitir), termínalos antes "
+                    "de cortar. Si ya se lo dijiste y prefiere seguir aquí, respétalo.")
         if e.get("avisado") != "corte":  # a mitad de un turno largo: una vez
             e["avisado"] = "corte"
             return (medida + SI_CONDUCES + "termina solo el paso en curso, guárdalo en disco y corta. Lo que falte y no necesite "
@@ -342,7 +343,8 @@ def aviso_contexto(e, ev):
     elif ctx >= tope * PARTE_AVISO and not e.get("avisado"):
         e["avisado"] = "aviso"
         return (medida + SI_CONDUCES + "queda margen para unas rondas. Sigue con la entrevista, sin abrir archivos grandes en el "
-                "hilo (delega la lectura). No cortes todavía, salvo que acabes la fase o toque el cierre: eso va en sesión nueva.")
+                "hilo (delega la lectura). No cortes todavía, salvo que termine la entrevista: el cierre va en sesión nueva. "
+                "Si esta ya es la sesión del cierre, sigue hasta acabarlo.")
     return ""
 
 
@@ -555,6 +557,8 @@ def self_test() -> int:
             assert turno(140_000) == "", "sin sesión guardada no se avisa"
             (Path(d) / ".specfounder" / "session.md").write_text("x", encoding="utf-8")
             assert turno(60_000) == "" and "No cortes todavía" in turno(100_000) and turno(101_000) == ""
+            avisos = aviso_contexto({"contexto": 100_000}, "Stop"), aviso_contexto({"contexto": 140_000}, "UserPromptSubmit")
+            assert "sesión del cierre" in avisos[0] and "solo faltan scripts" in avisos[1], avisos
             assert turno(140_000, "PostToolUse", tool_name="Write", agent_id="x") == "", "el contexto de un sub-agente no cuenta"
             assert "paso en curso" in turno(140_000, "PostToolUse", tool_name="Write") and turno(141_000, "PostToolUse", tool_name="Write") == ""
             assert "corta en este turno" in turno(142_000) and "corta en este turno" in turno(143_000)

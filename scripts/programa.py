@@ -19,7 +19,7 @@ Uso (RUTA = proyecto; por defecto, la carpeta actual):
                                                   marca «por revisar» los módulos ya empezados (todos, o los indicados)
   programa.py revisado ID [RUTA]                  quita la marca cuando el módulo ya refleja el cambio
   programa.py validar [RUTA]                      coherencia entre módulos
-  programa.py emitir [ID] [RUTA]                  SDD genérico: copia lo común y el módulo (o todos los cerrados) a docs/spec/
+  programa.py emitir [ID] [RUTA]                  SDD genérico: copia lo común y el módulo (o todos los cerrados) a docs/spec/ y regenera la página HTML
   programa.py indice [RUTA]                       regenera la tabla de módulos de PROGRAMA.md
   programa.py --self-test
 
@@ -390,6 +390,17 @@ def emitir(p: dict, ident: str) -> tuple[list[str], str]:
     return [str(b.relative_to(raiz)) for _, b in copias], ""
 
 
+def pagina_html(ruta: Path) -> str:
+    """Regenera docs/especificacion.html para que nunca quede por detrás de lo emitido. No pisa una página ajena."""
+    import spec_html  # aquí y no arriba: spec_html importa este módulo
+    final = ruta / "docs" / "especificacion.html"
+    if final.is_file() and "a partir de los archivos del proyecto." not in final.read_text(encoding="utf-8", errors="replace"):
+        return "docs/especificacion.html no la generó SpecFounder: sin tocar"
+    final.parent.mkdir(parents=True, exist_ok=True)
+    final.write_text(spec_html.construir(ruta, datetime.now().date().isoformat()), encoding="utf-8")
+    return "docs/especificacion.html"
+
+
 def plantilla_cruda(nombre: str, ruta: Path) -> str:
     """Con sus comentarios: aquí son la ayuda de quien rellena el archivo."""
     return tareas_mod.ruta_plantilla(nombre, ruta).read_text(encoding="utf-8")
@@ -512,6 +523,10 @@ def self_test() -> int:
         (ruta / "CONTEXT.md").unlink()
         assert correr("emitir", "clientes", d)[0] == 1 and correr("emitir", "fantasma", d)[0] == 1
         assert correr("emitir", "facturas", d)[0] == 0 and correr("emitir", d)[0] == 0
+        web = ruta / "docs" / "especificacion.html"
+        assert "Facturas" in web.read_text(encoding="utf-8"), "emitir deja la página al día"
+        web.write_text("ajena", encoding="utf-8")
+        assert "sin tocar" in correr("emitir", d)[1] and web.read_text(encoding="utf-8") == "ajena"
         assert (ruta / "docs" / "spec" / "facturas" / "SPEC.md").read_text(encoding="utf-8") == "# SPEC\nTexto\n"
         assert "| facturas |" in (ruta / "docs" / "spec" / "PROGRAMA.md").read_text(encoding="utf-8") and not (ruta / "docs" / "spec" / "clientes").exists()
 
@@ -645,7 +660,7 @@ def main(argv: list[str]) -> int:
         if error:
             print(f"✗ {error}", file=sys.stderr)
             return 1
-        print("EMIT: " + " · ".join(rutas))
+        print("EMIT: " + " · ".join([*rutas, pagina_html(ruta)]))
     elif cmd == "indice":
         if not escribir_indice(p):
             print("✗ PROGRAMA.md no tiene el bloque modulos:inicio/fin", file=sys.stderr)

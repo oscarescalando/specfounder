@@ -148,7 +148,7 @@ En el MISMO turno, debajo y separada, va la primera ronda sobre lo [ausente] y l
 La calidad cae cuando el contexto pasa del ~70% de la ventana, y el disco ya guarda todo lo decidido: cortar pronto no pierde nada.
 - CUÁNDO: siempre al cerrar una fase o un módulo. Antes, tras ~10 rondas en la misma sesión, o si el entorno muestra el contexto por encima del 60%: la frontera es CUALQUIER ronda, no hace falta acabar la sección.
 - CÓMO: checkpoint con prefijo CORTE; en session.md, la "Siguiente acción" con la ronda siguiente literal; resumen de 3 líneas; y indica abrir una sesión nueva y pedir que retome. Nunca ofrezcas "seguimos aquí".
-- EL CIERRE (verificar, corregir, emitir) gasta tanto como media entrevista: si ya hubo aviso de contexto o más de ~8 rondas, va en su propia sesión.
+- EL CIERRE (verificar, corregir, emitir) gasta tanto como media entrevista: si ya hubo aviso de contexto o más de ~8 rondas, va en su propia sesión, que ya no se corta por el primer aviso. Cuando no quede nada que preguntar, termina los scripts (validar, emitir) antes de cortar.
 - MENOS LECTURA: abre solo lo que pide el paso actual; plantillas y guías, al usarlas; lo grande, por partes, destilando cada una antes de pasar a la siguiente.
 - TRAS UNA COMPACTACIÓN manda el disco: relee session.md y el final de journal.md. Lo que solo esté en el resumen no está decidido.
 </corte_por_fase>
