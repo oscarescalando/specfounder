@@ -10,11 +10,12 @@ sino que ordena LEERLO cuando se pida trabajo de spec. Con `--siempre` se incrus
 
 Uso:
   instalar.py <ide> <proyecto> [--siempre]     ide: opencode | codex | cursor | antigravity
+  instalar.py <ide> <proyecto> --actualizar    sustituye un kit de una versión anterior
   instalar.py <ide> --comprobar <proyecto>     ¿lo instalado sigue al día con el monolito canónico?
   instalar.py --self-test
 
 Instala, según declare la superficie del host:
-  - kit mínimo (specfounder-v2/monolith + persistence): SIEMPRE — el puntero de la regla lo necesita
+  - kit mínimo (specfounder-v2/monolith + persistence + AYUDA.md): SIEMPRE — el puntero de la regla lo necesita
   - gates (.specfounder/scripts/*.py + rutas-sensibles.conf): SIEMPRE, en cualquier host — son python3 plano
   - comandos (iniciar/retomar/ayuda): solo si el host los declara (codex: globales ~/.codex/prompts)
   - regla (AGENTS.md / .cursor/rules/*.mdc): puntero al monolito, o monolito incrustado con --siempre
@@ -36,7 +37,8 @@ import validar_kit  # noqa: E402
 
 COMANDOS = ("iniciar", "retomar", "ayuda")
 GATES = ("validar_spec.py", "validar_preparacion.py", "tareas.py", "plan.py",
-         "clasificar_riesgo.py", "tablero.py", "medir_sesiones.py", "capacidad.py")
+         "clasificar_riesgo.py", "tablero.py", "medir_sesiones.py", "capacidad.py",
+         "programa.py", "spec_html.py")
 CONF = "rutas-sensibles.conf"
 KIT_MINIMO = ("monolith", "persistence")  # lo que la regla-puntero y el monolito necesitan en el destino
 INI = "<!-- specfounder:inicio -->"
@@ -55,19 +57,26 @@ def bloque_canonico() -> str:
     return validar_kit.bloque_monolito(mono)
 
 
-def instalar_kit(proyecto: Path) -> list[str]:
-    """Vende el kit mínimo al destino. Si el monolito ya está y difiere del canónico: avisa (drift), no pisa."""
+def instalar_kit(proyecto: Path, actualizar: bool = False) -> list[str]:
+    """Vende el kit mínimo al destino. Si el monolito del destino difiere del canónico, avisa y no toca
+    nada salvo con `actualizar`. Si coincide, solo completa los archivos que falten."""
     avisos: list[str] = []
     canon = bloque_canonico()
+    destino_mono = proyecto / "specfounder-v2" / "monolith" / "specfounder-v2.monolith.md"
+    difiere = destino_mono.is_file() and validar_kit.bloque_monolito(destino_mono.read_text(encoding="utf-8")) != canon
+    if difiere and not actualizar:
+        return ["⚠ el kit del proyecto (specfounder-v2/) es de otra versión o está modificado: NO se ha tocado."
+                " Repite con --actualizar para sustituirlo"]
     for pieza in KIT_MINIMO:
         src, dst = RAIZ / "specfounder-v2" / pieza, proyecto / "specfounder-v2" / pieza
-        if dst.is_dir() and (dst.parent / "monolith" / "specfounder-v2.monolith.md").is_file():
-            destino_mono = dst.parent / "monolith" / "specfounder-v2.monolith.md"
-            if validar_kit.bloque_monolito(destino_mono.read_text(encoding="utf-8")) != canon:
-                avisos.append(f"⚠ specfounder-v2/monolith del proyecto DIFIERE del canónico — corrígelo o revisa con --comprobar")
-                continue
-        if not dst.is_dir():
-            shutil.copytree(src, dst)
+        for f in src.rglob("*"):
+            d = dst / f.relative_to(src)
+            if f.is_file() and (actualizar or not d.exists()):
+                d.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(f, d)
+    ayuda = proyecto / "specfounder-v2" / "AYUDA.md"
+    if actualizar or not ayuda.exists():
+        shutil.copy(RAIZ / "AYUDA.md", ayuda)
     return avisos
 
 
@@ -192,6 +201,14 @@ def self_test() -> int:
                 m.write_text(t.replace("\n```\n", "\n```\nlinea trampa\n", 1), encoding="utf-8")
                 fallos = [m2 for ok, m2 in comprobar("codex", q) if not ok]
                 assert any("coincide con el canónico" in x for x in fallos), fallos
+                # reinstalar no pisa sin permiso; --actualizar sí, y completa lo que falte
+                (q / "specfounder-v2" / "AYUDA.md").unlink()
+                main(["instalar.py", "codex", str(q)])
+                assert "linea trampa" in m.read_text(encoding="utf-8")
+                main(["instalar.py", "codex", str(q), "--actualizar"])
+                assert "linea trampa" not in m.read_text(encoding="utf-8")
+                assert (q / "specfounder-v2" / "AYUDA.md").is_file()
+                assert all(ok for ok, _ in comprobar("codex", q))
             # claude-code se delega al instalador dedicado
             out = subprocess.run([sys.executable, __file__, "claude-code", str(p)], capture_output=True, text=True)
             assert "install-claude-code.sh" in out.stdout, out.stdout
@@ -208,8 +225,9 @@ def main(argv: list[str]) -> int:
     if "--self-test" in args:
         return self_test()
     siempre = "--siempre" in args
+    actualizar = "--actualizar" in args
     comprobar_mode = "--comprobar" in args
-    args = [a for a in args if a not in ("--siempre", "--comprobar")]
+    args = [a for a in args if a not in ("--siempre", "--comprobar", "--actualizar")]
     if len(args) < 2:
         print(__doc__)
         return 2
@@ -233,12 +251,13 @@ def main(argv: list[str]) -> int:
         return 1 if fallos else 0
 
     print(f"Instalando SpecFounder en {ide} → {proyecto} (según superficie declarada, fail-closed)")
-    avisos = instalar_kit(proyecto)
-    print("  ✓ Kit mínimo → specfounder-v2/ (monolith + persistence)")
+    avisos = instalar_kit(proyecto, actualizar)
+    if not avisos:
+        print("  ✓ Kit mínimo → specfounder-v2/ (monolith + persistence + AYUDA.md)")
     for a in avisos:
-        print(f"    {a}")
+        print(f"  {a}")
     g = instalar_gates(proyecto)
-    print(f"  ✓ Gates deterministas → {g.relative_to(proyecto)}/ (8 scripts + conf, con --self-test)")
+    print(f"  ✓ Gates deterministas → {g.relative_to(proyecto)}/ ({len(GATES)} scripts + conf, con --self-test)")
     c = instalar_comandos(ide, proyecto)
     if c:
         print(f"  ✓ Comandos iniciar/retomar/ayuda → {c}/")

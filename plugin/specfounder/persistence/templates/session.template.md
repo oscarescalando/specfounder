@@ -1,5 +1,5 @@
 ---
-spec_founder_version: "2.1.0"
+spec_founder_version: "2.6.0"
 session_id: "AAAA-MM-DD-slug-proyecto"
 created_at: "AAAA-MM-DDTHH:MM:SSZ"
 updated_at: "AAAA-MM-DDTHH:MM:SSZ"
@@ -8,6 +8,7 @@ methodology: ""                # openspec | github-spec-kit | generic-sdd | crea
 project_mode: ""               # nuevo | nuevo-con-material | existente | re-spec-parcial | glosario-urgente
 project_name: ""
 project_root: ""
+scope: "proyecto"              # proyecto | programa (raíz de un proyecto grande) | modulo (.specfounder/modulos/<id>/)
 phase: "seleccion"             # seleccion | exploracion | vision | entrevista | cierre | emitido
 vision_mode: ""                # generada | aportada | derivada (vacío hasta definir la Visión)
 current_section: 0             # 0 = en selección; luego 1..6

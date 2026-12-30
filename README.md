@@ -1,7 +1,7 @@
 # Sistema de Prompts — SpecFounder
 
 <!-- VERSION:START -->
-**Versión actual:** `v2.5.3` (2026-12-11) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
+**Versión actual:** `v2.6.0` (2026-12-30) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
 <!-- VERSION:END -->
 
 Repositorio de **especificaciones de agentes** para Spec-Driven Development (SDD). Su objetivo es construir la **capa de fundación del spec** de cualquier proyecto —de **código** (cualquier tecnología) o **creativo** (novela, serie de imágenes, guion…)— con **igualdad semántica**: que los términos del usuario sean exactamente los que la IA asimila como propios.
@@ -56,8 +56,8 @@ Contiene dos generaciones del agente:
     ```bash
     # Instalación del plugin (probada de punta a punta en v2.5.1)
     claude plugin marketplace add <ruta-o-repo-de-specfounder>   # registra este repo como marketplace
-    claude plugin install specfounder@specfounder                # comandos, 10 agentes, 22 skills, 6 hooks
-    claude plugin details specfounder                            # inventario + costo always-on (~2,1k tokens)
+    claude plugin install specfounder@specfounder                # comandos, 10 agentes, 24 skills, 6 hooks
+    claude plugin details specfounder                            # inventario + costo always-on
     ```
 
 ---
@@ -70,7 +70,7 @@ La sesión la conduce **el hilo principal de la conversación** (una entrevista 
 Hilo principal (coordinator — dueño del estado y del checkpoint)
 │  sombreros interactivos:
 │    Generador de Visión → en proyectos nuevos, construye o valida la Visión (Sección 1)
-│    Entrevistador       → grill-me, una pregunta por turno + confirmación por lotes en brownfield
+│    Entrevistador       → grill-me en rondas de hasta 4 preguntas + confirmación por lotes en brownfield
 │    Glosarista          → CONTEXT/CANON canónico, detecta contradicciones al momento
 │    Arquitecto/ADR      → detecta ADRs (3 criterios) y propone arquitectura
 │
@@ -105,11 +105,13 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 │   ├── construir_plugin.py            ← genera plugin/ (distribución Claude Code) con drift check
 │   ├── capacidad.py                   ← inventario de capacidad de verificación del proyecto destino
 │   ├── build-empezar-aqui.sh          ← regenera EMPEZAR-AQUI.md desde el monolito canónico
-│   ├── validar_kit.py                 ← 197 comprobaciones del kit: versión, presupuesto always-on, paridad, topes
+│   ├── validar_kit.py                 ← comprobaciones del kit: versión, presupuesto always-on, paridad, topes
 │   ├── generar_referencia.py          ← genera el catálogo de specfounder-v2/REFERENCIA.md
 │   ├── validar_spec.py                ← gate G1: valida la forma y completitud del SPEC.draft (0 tokens)
 │   ├── validar_preparacion.py         ← gate G7: ¿listo para implementar? G1 + trazabilidad SPEC↔TASKS
-│   ├── tareas.py                      ← cola de tareas sobre TASKS.md (lista/siguiente/hecha/validar)
+│   ├── tareas.py                      ← cola de tareas: siguiente, lote paralelo, textos de issue/commit/PR
+│   ├── programa.py                    ← proyectos grandes: módulos, contratos, orden y coherencia
+│   ├── spec_html.py                   ← documentación HTML para personas con el mapa de relaciones
 │   ├── plan.py                        ← planes cortos por fases del carril sf-plan-corto
 │   ├── clasificar_riesgo.py           ← nivel de riesgo de un diff (ALTO/MEDIO/SIN_RIESGO) + rutas-sensibles.conf
 │   ├── tablero.py                     ← tablero vivo de la sesión (lo alimentan los hooks)
@@ -124,17 +126,17 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
     │                                    sub-agentes spec: explorer, verifier, emitter, cronista
     │                                    sub-agentes ciclo destino: implementador, evaluador-calidad, revisor-seguridad,
     │                                    refutador, depurador, documentador
-    ├── domains/                       ← perfiles: _spine, software, novela, serie-imagenes, guion-video, _custom
+    ├── domains/                       ← perfiles: _spine, software (+ software-saas), novela, serie-imagenes, guion-video, _custom
     ├── monolith/                      ← prompt portable todo-en-uno (fuente canónica del prompt)
     ├── comandos/                      ← archivos /iniciar listos para copiar por herramienta
     ├── methodologies/                 ← openspec, github-spec-kit, generic-sdd, creative-bible (formatos literales + handoff)
     ├── skills/                        ← fundación: sf-domain, sf-vision, sf-solicitud, sf-map, sf-verify, sf-checkpoint,
-    │                                    sf-resume, sf-glossary-sync, sf-explore (alias), sf-emit, sf-validate,
+    │                                    sf-resume, sf-glossary-sync, sf-programa, sf-html, sf-emit, sf-validate,
     │                                    sf-plan, sf-drift, sf-tablero
     │                                    ciclo destino: sf-plan-corto, sf-implementar, sf-implementar-fase, sf-revisar,
     │                                    sf-capacidad, sf-documentar, sf-retro, sf-crear-regla
     │                                    (convención: skills/ANATOMIA.md · catálogo: REFERENCIA.md)
-    ├── persistence/                   ← STATE-SCHEMA.md + templates (session, journal, spec, system-map, context, solicitud)
+    ├── persistence/                   ← STATE-SCHEMA.md + templates (estado, spec, programa, módulo, plan, tareas, ADR, issue, commit, PR)
     ├── gates/                         ← doble barrera de commits para proyectos destino (--con-barrera)
     ├── integrations/                  ← claude-code, codex, opencode, cursor, antigravity + SUPERFICIES.md
     │                                    (tabla generada de qué soporta cada IDE — fail-closed)
@@ -156,7 +158,10 @@ En la raíz del **proyecto objetivo** (no en este repo) se crea:
 ├── SYSTEM-MAP.md       ← (modo existente) mapa del sistema con evidencia archivo:línea
 ├── solicitudes/        ← registro de solicitud original + normalizada (skill sf-solicitud)
 ├── TABLERO.md          ← (opcional, instalado) tablero vivo que alimentan los hooks, 0 tokens
-└── adr/                ← ADRs borrador
+├── adr/                ← ADRs borrador
+├── plantillas/         ← (opcional) tus propias plantillas; ganan a las del kit
+├── PROGRAMA.md         ← (proyectos grandes) lo común a todos los módulos
+└── modulos/<id>/       ← (proyectos grandes) contrato, spec y sesión de cada módulo
 ```
 
 - **Checkpoint:** tras *cada* respuesta y *antes* de la siguiente pregunta: una línea al journal (append), drafts según el tipo de dato, y reescritura del `session.md` mínimo con la **"Siguiente acción" exacta**. Barato por estructura, no por instrucción.
@@ -165,6 +170,24 @@ En la raíz del **proyecto objetivo** (no en este repo) se crea:
 Detalle completo del esquema y los protocolos: [`specfounder-v2/persistence/STATE-SCHEMA.md`](specfounder-v2/persistence/STATE-SCHEMA.md).
 
 > **¿Versionar `.specfounder/` en git?** Es una decisión que el agente te pregunta al crear el directorio: versionarlo hace que la sesión sobreviva a cambios de máquina y sea compartible en equipo (recomendado en equipos); ignorarlo deja el progreso local. Los artefactos finales (los que emite el Adaptador) sí se versionan siempre.
+
+---
+
+## Proyectos grandes: modo programa
+
+Un sistema con 12 módulos relacionados, varias ediciones y planes no se levanta en una sesión ni cabe en un solo spec. Con 8 módulos o más, el agente propone el **modo programa** (skill `sf-programa`):
+
+1. **Lo común, una sola vez** → `PROGRAMA.md`: visión, ediciones, planes, perfiles y políticas que cumplen todos los módulos. Para un SaaS que usarán muchas empresas hay un guion propio ([`software-saas.md`](specfounder-v2/domains/software-saas.md)): aislamiento de datos, sitio propio al registrarse, planes, transacciones, auditoría y observabilidad.
+2. **Una sesión por módulo**, cada una con su spec y su **contrato** (`MODULO.md`: qué ofrece, qué necesita de otros, de qué datos es dueño). La sesión lee los contratos de sus dependencias, nunca sus specs: el módulo 14 cuesta lo mismo que el 2.
+3. **Los scripts llevan la cuenta** (0 tokens): `programa.py estado` dice qué módulos tocan y cuáles pueden avanzar a la vez; `validar` detecta ciclos, contratos que no encajan y ediciones incompletas; `afecta <módulo>` dice a quién alcanza un cambio y `cambio` deja «por revisar» los módulos ya empezados.
+
+### Documentación HTML para personas
+
+`python3 .claude/specfounder/scripts/spec_html.py` genera `docs/especificacion.html`: un solo archivo, sin servidor ni internet, con el mapa de relaciones entre módulos, qué incluye cada edición, el glosario, las decisiones y el avance. Sale de los propios archivos del spec, así que se regenera y nunca se escribe a mano. También sirve para un spec de un solo módulo.
+
+## Plantillas
+
+Spec, plan, tareas, ADR, issue, commit y PR salen de [`persistence/templates/`](specfounder-v2/persistence/templates/), siempre con la misma forma. `tareas.py issue|commit TG-n` y `tareas.py pr` las rellenan desde TASKS.md sin gastar tokens. Para usar las tuyas, pon un archivo con el mismo nombre en `.specfounder/plantillas/`.
 
 ---
 
@@ -232,7 +255,7 @@ Cada guía indica exactamente dónde colocar los prompts:
    - Tras crear `.specfounder/`, el agente ofrece registrar tu **solicitud original** (`sf-solicitud`): tu texto queda intocable, el prompt normalizado se aprueba contigo antes de seguir — trazabilidad entre lo que pediste y lo que el spec dice. La entrevista corre en **rondas** (hasta 4 preguntas respondibles con recomendación; las aprobaciones van solas) y cada fase cierra sesión con la siguiente acción exacta (**corte por fase**).
 4. *(Proyecto existente)* el agente **mapea el material** con `sf-map`: inventario + exploradores en paralelo → `SYSTEM-MAP.md` con evidencia; las inferencias pasan por `sf-verify`. En la entrevista, cada sección arranca **confirmando por lotes** lo ya respondido.
 5. *(Proyecto nuevo)* el agente lanza el **Generador de Visión**: eliges entre construir la Visión (3+ alternativas + recomendación) o aportar la tuya. La Visión final (≤ 2 párrafos) fija la Sección 1.
-6. **Entrevista grill-me** por las secciones restantes (con el vocabulario del dominio). Una pregunta por turno, siempre con recomendación. Captura además **criterios de éxito medibles**, **fuera de alcance** y **prioridades P1/P2/P3**. El glosario/canon y las decisiones irreversibles se construyen en paralelo.
+6. **Entrevista grill-me** por las secciones restantes (con el vocabulario del dominio). Rondas de hasta 4 preguntas, siempre con recomendación. Captura además **criterios de éxito medibles**, **fuera de alcance** y **prioridades P1/P2/P3**. El glosario/canon y las decisiones irreversibles se construyen en paralelo.
 7. **Si se corta la sesión:** vuelve a activar el agente (o usa la skill `sf-resume`). Verás el resumen y continuarás donde quedaste.
 8. **Cierre:** `sf-verify` hace la pasada anti-contradicciones y revisas SPEC/Biblia + glosario + decisiones.
 9. **Emisión:** el Adaptador genera los artefactos con el **formato literal** del destino, `sf-validate` los comprueba (incluye `openspec validate` si aplica) y entrega el **handoff** con el siguiente paso concreto (`/speckit.plan`, `/opsx:propose`, o `sf-plan` en SDD genérico).
@@ -370,9 +393,16 @@ SpecFounder es eficiente por diseño, con tres palancas en orden de impacto (det
 - **Corte por fase** — el 80% del costo se pagaba en turnos con contexto saturado: cada fase (y cada sección completa) cierra sesión con la "Siguiente acción" exacta para la siguiente.
 - **Checkpoint estructuralmente barato** — `journal.md` solo-append (una línea por decisión/ronda) + `session.md` mínimo que se reescribe entero (~30 líneas) + `SPEC.draft.md` consolidado por sección. Barato por diseño, no por pedirle al modelo que "edite con cuidado".
 
-El **modelo por rol** aplica donde de verdad se puede: los sub-agentes (`sf-explorer` → sonnet, `sf-emitter` → haiku, `/ayuda` → haiku); el hilo de la entrevista usa el modelo de la sesión (elige uno de máximo razonamiento para specs complejos, equilibrio para el resto).
+**Quién hace cada cosa** (detalle en RENDIMIENTO.md §6):
 
-Lo que **nunca** se sacrifica por eficiencia: una pregunta de descubrimiento por turno, checkpoint antes de cada pregunta, igualdad semántica, evidencia en el mapa, Visión ≤ 2 párrafos y los 3 criterios de ADR.
+| Quién | Qué hace |
+|---|---|
+| Scripts (0 tokens) | validar, llevar tareas y módulos, rellenar plantillas, generar el HTML |
+| `haiku` | emitir artefactos, documentación, resumen del tablero, `/ayuda` |
+| `sonnet` | explorar código, implementar, depurar, intentar romper cambios |
+| El modelo de tu sesión (el más fuerte) | entrevista, arquitectura, contradicciones, calidad y seguridad |
+
+Lo que **nunca** se sacrifica por eficiencia: rondas con solo preguntas ya respondibles y aprobaciones siempre solas, checkpoint antes de cada ronda, igualdad semántica, evidencia en el mapa, Visión ≤ 2 párrafos y los 3 criterios de ADR.
 
 ---
 

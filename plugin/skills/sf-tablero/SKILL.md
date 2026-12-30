@@ -9,7 +9,7 @@ El tablero (`TABLERO.md` + `.tablero.json` en `.specfounder/`) lo actualizan los
 
 ## Regla principal
 
-**Nunca leas el tablero ni lo pegues en el chat**: responde con el enlace (`cat .specfounder/TABLERO.md` en otra terminal, o `python3 .claude/specfounder/scripts/tablero.py ver`). El tablero es para la persona; pegarlo consume lo que ahorra.
+**Nunca leas el tablero ni lo pegues en el chat**: responde con el enlace (`cat .specfounder/TABLERO.md` en otra terminal, o `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tablero.py" ver`). El tablero es para la persona; pegarlo consume lo que ahorra.
 
 ## Qué sí hace el hilo
 

@@ -43,6 +43,23 @@ EVENTOS_TABLERO = {
 }
 
 
+RAIZ_PLUGIN = "${CLAUDE_PLUGIN_ROOT}"
+PIEZAS = "|".join(re.escape(x) for x in validar_kit.REAPUNTAR)
+
+
+def reapuntar(texto: str) -> str:
+    """Rutas del kit → rutas del plugin, en los .md que Claude Code carga él mismo.
+
+    Claude Code sustituye ${CLAUDE_PLUGIN_ROOT} por la ruta real en skills, comandos y agentes,
+    así que funcionan sea cual sea la carpeta de trabajo. En los archivos que el modelo abre
+    con Read (references/) NO se sustituye: esos conservan rutas relativas.
+    """
+    texto = re.sub(r"\.claude/specfounder/scripts/([\w-]+\.(?:py|conf))", rf'"{RAIZ_PLUGIN}/scripts/\1"', texto)
+    texto = texto.replace(".claude/specfounder/scripts/", f"{RAIZ_PLUGIN}/scripts/")
+    texto = re.sub(rf"(?:\.\./)+({PIEZAS})", rf"{RAIZ_PLUGIN}/specfounder/\1", texto)
+    return re.sub(r"(?<![\w/])specfounder-v2/", f"{RAIZ_PLUGIN}/specfounder/", texto)
+
+
 def version() -> str:
     readme = (RAIZ / "README.md").read_text(encoding="utf-8")
     m = VERSION_RE.search(readme)
@@ -71,7 +88,7 @@ def construir(destino: Path) -> list[str]:
     (destino / "commands").mkdir(parents=True, exist_ok=True)
     for f_cmd in sorted((kit / "comandos").glob("*.claude-code.md")):
         nombre = f_cmd.name.replace(".claude-code.md", "")
-        texto = COMENTARIO_INSTALL.sub("", f_cmd.read_text(encoding="utf-8")).lstrip()
+        texto = reapuntar(COMENTARIO_INSTALL.sub("", f_cmd.read_text(encoding="utf-8")).lstrip())
         f = destino / "commands" / f"{nombre}.md"
         f.write_text(texto, encoding="utf-8")
         escritos.append(str(f.relative_to(destino)))
@@ -85,21 +102,17 @@ def construir(destino: Path) -> list[str]:
         fm = (f"---\nname: {nombre}\ndescription: {a['desc']}\nmodel: {a['model']}\n"
               f"tools: {a['tools']}\nmaxTurns: {a['maxTurns']}\n---\n\n")
         f = destino / "agents" / f"{nombre}.md"
-        f.write_text(fm + src.read_text(encoding="utf-8"), encoding="utf-8")
+        f.write_text(fm + reapuntar(src.read_text(encoding="utf-8")), encoding="utf-8")
         escritos.append(str(f.relative_to(destino)))
 
-    # 4. Skills: copia con los ../ y ../../ a piezas del kit reapuntados a plugin/specfounder/
-    # (desde plugin/skills/<skill>/: ../../specfounder/<pieza> = la copia del kit en la raíz del plugin)
-    ALT = "|".join(re.escape(x) for x in validar_kit.REAPUNTAR)
-    RE_DOS = re.compile(r"\.\./\.\./(" + ALT + r")")          # ../../persistence → ../../specfounder/persistence
-    RE_UNO = re.compile(r"(?<![\./])\.\./(" + ALT + r")")     # ../persistence   → ../../specfounder/persistence
+    # 4. Skills: SKILL.md con rutas absolutas del plugin; references/ con rutas relativas
     for d in sorted((kit / "skills").glob("*/")):
         if not (d / "SKILL.md").is_file():
             continue
         shutil.copytree(d, destino / "skills" / d.name, dirs_exist_ok=True)
         for f_md in (destino / "skills" / d.name).rglob("*.md"):
             t = f_md.read_text(encoding="utf-8")
-            t2 = RE_UNO.sub(r"../../specfounder/\1", RE_DOS.sub(r"../../specfounder/\1", t))
+            t2 = reapuntar(t) if f_md.name == "SKILL.md" else re.sub(rf"(?:\.\./)+({PIEZAS})", r"../../../specfounder/\1", t)
             if t2 != t:
                 f_md.write_text(t2, encoding="utf-8")
         escritos.append(f"skills/{d.name}/")
@@ -111,9 +124,9 @@ def construir(destino: Path) -> list[str]:
     shutil.copy(kit / "RENDIMIENTO.md", destino / "specfounder" / "RENDIMIENTO.md")
     escritos.append("specfounder/")
 
-    # 4c. Guía de usuario: la /ayuda la lee relativa al paquete (../AYUDA.md)
-    shutil.copy(RAIZ / "AYUDA.md", destino / "AYUDA.md")
-    escritos.append("AYUDA.md")
+    # 4c. Guía de usuario que lee /ayuda (misma posición que en la instalación por instalador)
+    shutil.copy(RAIZ / "AYUDA.md", destino / "specfounder" / "AYUDA.md")
+    escritos.append("specfounder/AYUDA.md")
 
     # 5. Hooks del tablero + scripts de gates (los comandos usan ${CLAUDE_PLUGIN_ROOT})
     raiz_plugin = "${CLAUDE_PLUGIN_ROOT}"
@@ -126,7 +139,8 @@ def construir(destino: Path) -> list[str]:
     escritos.append(str(f.relative_to(destino)))
     (destino / "scripts").mkdir(parents=True, exist_ok=True)
     for s in ("validar_spec.py", "validar_preparacion.py", "tareas.py", "plan.py",
-              "clasificar_riesgo.py", "capacidad.py", "tablero.py", "medir_sesiones.py", "rutas-sensibles.conf"):
+              "clasificar_riesgo.py", "capacidad.py", "programa.py", "spec_html.py",
+              "tablero.py", "medir_sesiones.py", "rutas-sensibles.conf"):
         shutil.copy(RAIZ / "scripts" / s, destino / "scripts" / s)
         escritos.append(f"scripts/{s}")
     return escritos
@@ -183,7 +197,13 @@ def self_test() -> int:
         assert set(hooks["hooks"]) == set(EVENTOS_TABLERO)
         assert "${CLAUDE_PLUGIN_ROOT}" in hooks["hooks"]["Stop"][0]["hooks"][0]["command"]
         assert (destino / "scripts" / "tareas.py").is_file()
-        assert (destino / "AYUDA.md").is_file()
+        assert (destino / "specfounder" / "AYUDA.md").is_file()
+        # Toda ruta del plugin que citan skills, comandos y agentes existe, y no queda ninguna del instalador.
+        for f in [*destino.glob("skills/*/SKILL.md"), *destino.glob("commands/*.md"), *destino.glob("agents/*.md")]:
+            t = f.read_text(encoding="utf-8")
+            assert ".claude/specfounder" not in t, f"{f.name}: ruta del instalador en el plugin"
+            for ruta in re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]*\w)", t):
+                assert (destino / ruta).exists(), f"{f}: no existe {ruta}"
         # determinismo: dos construcciones son idénticas
         with tempfile.TemporaryDirectory() as d2:
             otro = Path(d2) / "plugin"
@@ -200,6 +220,13 @@ def main(argv: list[str]) -> int:
     if "--comprobar" in args:
         return comprobar()
     escritos = construir(PLUGIN)
+    # plugin/ es generado: lo que ya no sale de las fuentes se retira.
+    with tempfile.TemporaryDirectory() as d:
+        construir(Path(d))
+        vigentes = set(arbol(Path(d)))
+    for viejo in sorted(set(arbol(PLUGIN)) - vigentes):
+        (PLUGIN / viejo).unlink()
+        print(f"  ↷ retirado {viejo}")
     print(f"✓ plugin/ generado ({len(escritos)} entradas, versión {version()}).")
     print("  Instálalo con: claude plugin install desde este repo, o añádelo a tu marketplace.")
     return 0

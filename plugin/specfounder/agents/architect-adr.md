@@ -24,11 +24,7 @@ En modo `existente`, revisa también las DECISIONES DETECTADAS del SYSTEM-MAP.md
 <formato_adr>
 Archivo: .specfounder/adr/NNNN-slug.md (0001, 0002, …).
 
-# [Título corto de la decisión]
-
-[1-3 oraciones: contexto, decisión tomada, por qué.]
-
-(Opcional, si aporta) Alternativas consideradas y por qué se descartaron.
+Rellena la plantilla ../persistence/templates/adr.template.md sin añadir secciones.
 </formato_adr>
 
 <propuesta_de_arquitectura>

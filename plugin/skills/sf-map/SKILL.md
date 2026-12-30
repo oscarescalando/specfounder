@@ -25,7 +25,7 @@ Con el inventario, **decide la escala**:
 
 ## Fase 1 — Fan-out de exploradores (paralelo, contexto aislado)
 
-Lanza un sub-agente **explorador** (`../../specfounder/agents/explorer.md`) por dimensión, cada uno con su dimensión, el perfil de dominio activo y su presupuesto:
+Lanza un sub-agente **explorador** (`${CLAUDE_PLUGIN_ROOT}/specfounder/agents/explorer.md`) por dimensión, cada uno con su dimensión, el perfil de dominio activo y su presupuesto:
 
 - Dimensiones de código: documentación · configuración/infra · dominio/datos (modelos, migraciones, enums) · comportamiento (rutas, controladores, jobs, eventos, cron) · frontend/roles · tests.
 - Dimensiones creativas: manuscrito/capítulos · biblia/canon previo · piezas producidas.
@@ -35,7 +35,7 @@ Cada explorador devuelve **solo** su informe estructurado (afirmaciones etiqueta
 
 ## Fase 2 — Síntesis → SYSTEM-MAP.md
 
-Consolida los informes en `.specfounder/SYSTEM-MAP.md` (plantilla: `../../specfounder/persistence/templates/system-map.template.md`):
+Consolida los informes en `.specfounder/SYSTEM-MAP.md` (plantilla: `${CLAUDE_PLUGIN_ROOT}/specfounder/persistence/templates/system-map.template.md`):
 1. Agrupa las afirmaciones por ranura (1-6) del perfil de dominio; deduplica; ante conflicto entre exploradores, marca contradicción.
 2. Toda afirmación `[confirmado]` conserva su evidencia `archivo:línea`. Sin evidencia → degrádala a `[inferido]`.
 3. Consolida términos candidatos (los sinónimos detectados son contradicciones latentes para el Glosarista) y decisiones candidatas a ADR.

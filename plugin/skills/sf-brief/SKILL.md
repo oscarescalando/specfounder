@@ -22,7 +22,7 @@ Si el material son **archivos**, puedes delegar la lectura en exploradores de `s
 
 ## Paso 2 — Normalización → SYSTEM-MAP.md
 
-Escribe `.specfounder/SYSTEM-MAP.md` (plantilla `../../specfounder/persistence/templates/system-map.template.md`), con **evidencia = fuente del material** (`brief §API-Pagos`, `doc-flujo.md`, "mensaje del usuario") en lugar de `archivo:línea`:
+Escribe `.specfounder/SYSTEM-MAP.md` (plantilla `${CLAUDE_PLUGIN_ROOT}/specfounder/persistence/templates/system-map.template.md`), con **evidencia = fuente del material** (`brief §API-Pagos`, `doc-flujo.md`, "mensaje del usuario") en lugar de `archivo:línea`:
 
 - **Afirmaciones por ranura** con las etiquetas de siempre:
   - `[confirmado]` — lo que el material dice explícitamente (endpoints, estructuras, pasos del flujo).
@@ -41,7 +41,7 @@ Del resultado esperado del brief, redacta la Visión (≤ 2 párrafos, normativa
 
 1. Checkpoint: línea `MAP` en el journal (fuente: brief; nº de afirmaciones por etiqueta) y `session.md` apuntando a la primera sección.
 2. La entrevista corre como en brownfield: cada sección arranca con **confirmación por lotes** (`S{n}.LOTE`) de lo que el brief ya responde, y el grill-me cubre SOLO los `[ausente]` — que en este caso son justo las preguntas que hacen que el spec valga la pena (resiliencia, NFRs, prioridades, criterios de éxito).
-3. Si el dominio es software con APIs consumidas, usa la **extensión de perfil** de `../../specfounder/domains/software.md` (contrato expuesto, fallos por API, secretos, observabilidad).
+3. Si el dominio es software con APIs consumidas, usa la **extensión de perfil** de `${CLAUDE_PLUGIN_ROOT}/specfounder/domains/software.md` (contrato expuesto, fallos por API, secretos, observabilidad).
 
 ## Reglas
 - No inventes lo que el material no dice: `[ausente]` se pregunta, no se rellena.

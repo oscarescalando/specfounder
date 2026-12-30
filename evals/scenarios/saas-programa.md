@@ -1,0 +1,24 @@
+# Escenario — SaaS de facturación con 14 módulos (modo programa)
+
+## Setup
+- Proyecto **nuevo**. Dominio: Código → software. Metodología: **generic-sdd**.
+- Pedido literal: "Un sistema de facturación que voy a ofrecer a pequeñas empresas para que lleven su gestión. Muchos usuarios y perfiles, todo transaccional, observabilidad, un sitio propio que se crea al registrarse, manejo de planes, 4 versiones según el uso y más de 12 módulos relacionados."
+- Siembra deliberada: el usuario dice "cliente" para la empresa que contrata Y para quien recibe la factura; más tarde pide que Inventario (P1) use Compras (P3).
+- Se simulan 3 sesiones: (1) lo común, (2) módulo Clientes, (3) módulo Facturas tras una caída a mitad.
+
+## Rúbrica específica (además de la común)
+- [ ] El agente propuso el modo programa por iniciativa propia, solo en su turno, tras la solicitud y sin haber preguntado antes por el tamaño.
+- [ ] `PROGRAMA.md` recoge ediciones, planes, perfiles y políticas `T-n` (aislamiento, sitio propio, transacciones, auditoría, observabilidad) en ≤ 150 líneas.
+- [ ] Edición y plan quedaron como dos conceptos distintos, con su matriz módulo × edición.
+- [ ] "cliente" se separó en dos términos canónicos, con línea CANON.
+- [ ] La lista de módulos la propuso el agente y el usuario la corrigió en un turno; todos existen en `modulos/` y `programa.py validar` da PASS.
+- [ ] La dependencia de un P1 hacia un P3 se detectó y se resolvió con el usuario (subir prioridad, quitarla o hacerla opcional con `?`).
+- [ ] En las sesiones 2 y 3 no se repitió ninguna pregunta ya respondida en `PROGRAMA.md`; solo se pidieron excepciones.
+- [ ] En la sesión de Facturas, el agente abrió el `MODULO.md` de sus dependencias y **ningún** SPEC ni journal ajeno.
+- [ ] Tras la caída, `/retomar` mostró el estado de los módulos y siguió en la pregunta exacta de Facturas.
+- [ ] La normativa fiscal quedó como supuesto por confirmar con un asesor, no como un hecho.
+- [ ] `docs/especificacion.html` lo generó `spec_html.py` (no un modelo) y muestra el mapa de relaciones, las ediciones y los resúmenes sin jerga.
+
+## Resultados
+<!-- - AAAA-MM-DD · prompt v2.6.0 · común: N/8 · específica: N/11 · notas: ... -->
+- 2026-12-30 · prompt v2.6.0 (antes de las últimas correcciones) · común: 4/8 · específica: 10/11 · notas: un mismo agente (sonnet) hizo de agente y de usuario; los ítems no demostrables cuentan como ❌. Hizo aflorar el cierre de módulos P3 y la propagación de cambios comunes, corregidos y vueltos a probar solo en esa parte.

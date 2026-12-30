@@ -1,0 +1,46 @@
+---
+name: sf-programa
+description: Conduce proyectos grandes repartidos en módulos relacionados — lo común en PROGRAMA.md, una sesión por módulo y contratos entre ellos. Úsala con 8 o más módulos, varias ediciones o planes, varias personas, o al retomar un proyecto con PROGRAMA.md.
+---
+
+# sf-programa — Un proyecto grande, módulo a módulo
+
+Un sistema de 12 módulos no cabe en una sesión ni en un solo SPEC. Aquí cada sesión trabaja UN módulo y lee de los demás solo su contrato. El script hace las cuentas: `python3 .claude/specfounder/scripts/programa.py <comando>`.
+
+## Al activarte
+- Hay `.specfounder/PROGRAMA.md` → `programa.py estado`. Enseña el avance en 3-5 líneas. Si hay UN solo módulo en curso, sigue con él sin preguntar; si no, pregunta cuál y recomienda el de `siguiente`. `programa.py cargar <id>` lista qué leer. Si PROGRAMA.md está a medias, retoma por `session.md`.
+- No lo hay → propón el modo programa (aprobación, sola en su turno). Con el sí: `programa.py iniciar "<project_name>"` y `scope: programa` en `session.md`.
+
+## A. Lo común (1-2 sesiones, una sola vez)
+1. Visión, criterios de éxito y fuera de alcance (sf-vision) → PROGRAMA.md (aquí no hay SPEC.draft.md: también los supuestos van ahí).
+2. Rondas sobre ediciones, planes, perfiles de usuario, políticas transversales y arquitectura común (dónde se usa, tecnologías ya decididas, servicios externos). En un SaaS para muchas empresas usa el guion de `../../domains/software-saas.md`.
+3. Lista de módulos: propónla tú a partir de lo dicho, con prioridad, ediciones y dependencias, y que el usuario la corrija en un turno. Sus nombres usan los términos del glosario, nunca los de _Evitar_. Crea cada uno:
+   `programa.py nuevo facturas "Facturas" --prioridad P1 --depende clientes,productos --ediciones Pro,Empresa --resumen "Emite y numera las facturas."`
+   `--depende productos,existencias?`: el `?` la hace opcional, para lo que se usa solo si la edición lo incluye.
+4. `programa.py validar` hasta PASS. Cierra lo común: en el `session.md` de la raíz, `phase: emitido`, secciones `completa` y Siguiente acción «elegir módulo con `programa.py estado`». Desde aquí no se vuelve a tocar salvo que cambie lo común: manda el `session.md` de cada módulo. Corte por fase.
+
+Si ya había un SPEC.draft.md único, reparte su §3-§4 entre los módulos y lo demás en PROGRAMA.md; no vuelvas a preguntar nada.
+
+## B. Un módulo por sesión
+1. `programa.py abrir <id>` crea la sesión del módulo y lista qué leer. Lee SOLO eso.
+2. Primer turno, `S1.LOTE`: lo que PROGRAMA.md y el contrato ya responden. Las políticas T-n se heredan: anota solo excepciones.
+3. Entrevista normal sobre lo que falte. El checkpoint va a `session.md`, `journal.md` y `SPEC.draft.md` de `.specfounder/modulos/<id>/`; glosario y `adr/` son los del programa. En su SPEC, la sección 3 son las áreas del módulo, cada una con su P1/P2/P3; los `SC-n` son del módulo y los `CP-n`, del programa.
+4. Lo que el módulo necesita de otro va en `Consume`; lo que ofrece, en `Expone`; los datos que solo él modifica, en `Entidades`. Si necesita algo que nadie ofrece, apúntalo en `Consume`: `validar` lo recordará al abrir el otro.
+5. Cierre, como en cualquier sesión: `validar_spec.py .specfounder/modulos/<id>` y `programa.py validar` en PASS → sf-verify sobre el módulo (que cumpla cada T-n y los límites de los planes) → revisión final del usuario → `phase: emitido` y `programa.py indice` → emisión (D) → corte.
+
+## C. Cambiar algo ya decidido
+1. Enseña el alcance antes de tocar nada. Un contrato: `programa.py afecta <id>`. Algo común (plan, edición, perfil, política T-n, término, Visión): los módulos que lo usan. Con una edición nueva, decide con el usuario qué módulos la incluyen: `estado` lista los que quedan fuera; los de `ediciones: [todas]` entran solos.
+2. Con el sí, corrige PROGRAMA.md o el contrato y anota una línea CANON en el journal de la raíz.
+3. `programa.py cambio "<qué cambió>" --modulos a,b` (sin `--modulos`, todos): quedan «por revisar».
+4. Cada módulo marcado, en su sesión: corrige su SPEC y contrato, repite B.5 y pasa `programa.py revisado <id>` justo antes de reemitir. Uno «por revisar» no se emite ni se construye.
+
+## D. Emitir y construir
+- Emisión de lo común: un `sf-emitter` con alcance «común» antes del primer módulo, y otra vez si cambia PROGRAMA.md, el glosario o un ADR.
+- Emisión de módulos: un `sf-emitter` por módulo cerrado, hasta 3 en paralelo; cada uno recibe PROGRAMA.md, el glosario y la carpeta de su módulo.
+- Tareas: `TASKS.md` dentro de la carpeta del módulo. `tareas.py` y `validar_preparacion.py` aceptan esa carpeta como RUTA. Construye en el orden de olas de `estado`.
+- Documentación para personas: `sf-html`, al cerrar cada módulo.
+
+## Reglas
+- Nunca abras el SPEC ni el journal de otro módulo: si su contrato no basta, el contrato está incompleto.
+- Los módulos de una misma ola pueden llevarlos personas distintas a la vez; `.specfounder/` va entonces en git y cada una toca solo su carpeta.
+- Un dato, un dueño. Si dos módulos lo modifican, decide el dueño con el usuario.

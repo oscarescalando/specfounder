@@ -34,6 +34,10 @@ Actívala cuando el sistema a especificar **consume APIs de terceros o de otros 
 
 **ADRs típicos de esta extensión:** elección de cada API de tercero (difícil de revertir), síncrono vs colas/eventos, estrategia de reintentos/idempotencia global.
 
+## Extensión — SaaS para muchas empresas
+
+Si muchas empresas cliente usarán el mismo sistema (cada una con sus usuarios, su plan o su propia dirección), carga `software-saas.md`: aislamiento, alta, ediciones y planes, transacciones, auditoría y observabilidad.
+
 ## Canon / Glosario
 Términos únicos del dominio del software (entidades, conceptos de negocio). No conceptos generales de programación.
 
