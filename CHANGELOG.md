@@ -26,6 +26,8 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 - El lote de lo ya sabido y la primera ronda de cada sección van en el mismo turno: hasta un turno menos por sección.
 - `coordinator.md` pasa de 21,9 KB a unos 10 KB; ocho skills reescritas ocupan cerca de la mitad. Las reglas viven en un solo sitio y cada rol se lee al llegar a su fase.
 
+- **Control del contexto:** el aviso de contexto alto solo se escribía en el tablero, que el agente tiene prohibido leer. Ahora los hooks se lo dicen al hilo: aviso al 75 % del corte, corte al 65 % de la ventana (máximo 150k tokens; antes, 150k fijos) y, tras una compactación, orden de releer el disco. Se puede cortar en cualquier ronda, el cierre de un módulo largo va en su propia sesión y `programa.py cargar` avisa si la carga pasa de 45 KB.
+
 ### 🐛 Correcciones
 - `tareas.py`: `siguiente TG-n` y `hecha TG-n` fallaban según el orden de los argumentos.
 - Gate G7: no reconocía encabezados como `### Módulo: Gastos` frente a `S3.Módulo-Gastos`.

@@ -56,7 +56,7 @@ Contiene dos generaciones del agente:
     ```bash
     # Instalación del plugin (probada de punta a punta en v2.5.1)
     claude plugin marketplace add <ruta-o-repo-de-specfounder>   # registra este repo como marketplace
-    claude plugin install specfounder@specfounder                # comandos, 10 agentes, 24 skills, 6 hooks
+    claude plugin install specfounder@specfounder                # comandos, 10 agentes, 24 skills, 7 hooks
     claude plugin details specfounder                            # inventario + costo always-on
     ```
 
@@ -180,6 +180,16 @@ Un sistema con 12 módulos relacionados, varias ediciones y planes no se levanta
 1. **Lo común, una sola vez** → `PROGRAMA.md`: visión, ediciones, planes, perfiles y políticas que cumplen todos los módulos. Para un SaaS que usarán muchas empresas hay un guion propio ([`software-saas.md`](specfounder-v2/domains/software-saas.md)): aislamiento de datos, sitio propio al registrarse, planes, transacciones, auditoría y observabilidad.
 2. **Una sesión por módulo**, cada una con su spec y su **contrato** (`MODULO.md`: qué ofrece, qué necesita de otros, de qué datos es dueño). La sesión lee los contratos de sus dependencias, nunca sus specs: el módulo 14 cuesta lo mismo que el 2.
 3. **Los scripts llevan la cuenta** (0 tokens): `programa.py estado` dice qué módulos tocan y cuáles pueden avanzar a la vez; `validar` detecta ciclos, contratos que no encajan y ediciones incompletas; `afecta <módulo>` dice a quién alcanza un cambio y `cambio` deja «por revisar» los módulos ya empezados.
+
+### Cómo se controla el contexto
+
+Una conversación muy llena empieza a dar peores respuestas, y un módulo grande puede llenarla por sí solo. Por eso lo importante vive en `.specfounder/`, no en el chat, y el sistema corta antes de llegar a ese punto:
+
+1. **Avisa** cuando la conversación se acerca al límite: deja de abrir archivos grandes.
+2. **Corta** al 65 % de la ventana del modelo, con un máximo de 150.000 tokens. Guarda tu respuesta, deja escrita la ronda siguiente y te pide `/clear` y `/retomar`. Sigues en la misma pregunta.
+3. **Relee el disco** si Claude Code resume la conversación por su cuenta, para no fiarse de un resumen incompleto.
+
+Los avisos automáticos solo existen en Claude Code; en otros entornos, el agente corta tras unas 10 rondas. Tú decides: si prefieres seguir en la misma sesión, dilo. Los conectores (MCP) que no uses también ocupan espacio desde el primer mensaje: desactivarlos en el proyecto da más rondas por sesión. Para cambiar el límite, usa la variable `SPECFOUNDER_UMBRAL_CONTEXTO` (en tokens, por ejemplo `100000`).
 
 ### Documentación HTML para personas
 
@@ -390,7 +400,7 @@ SpecFounder es eficiente por diseño, con tres palancas en orden de impacto (det
 - **Exploración en contexto aislado** — en modo existente, el código crudo lo leen los exploradores de `sf-map` en sus propias ventanas; al hilo de la entrevista solo llega el `SYSTEM-MAP.md` destilado. Sin esto, cada archivo leído se re-procesaría en los ~40 turnos siguientes: es el mayor ahorro del sistema.
 - **Confirmación por lotes** — menos turnos: en brownfield, cada sección arranca con UN turno que confirma lo mapeado (con evidencia) en vez de re-preguntarlo. De ~40 turnos a ~12-15.
 - **Rondas de entrevista** — menos turnos también en greenfield: hasta 4 preguntas respondibles por turno, cada una con recomendación; las aprobaciones van solas. Medido en el derivado de este sistema: 3-4× menos turnos de entrevista.
-- **Corte por fase** — el 80% del costo se pagaba en turnos con contexto saturado: cada fase (y cada sección completa) cierra sesión con la "Siguiente acción" exacta para la siguiente.
+- **Control del contexto** — en Claude Code, los hooks miden la conversación en cada respuesta: avisan cuando queda poco margen y mandan cortar al 65 % de la ventana (máximo 150k tokens). Ver «Cómo se controla el contexto».
 - **Checkpoint estructuralmente barato** — `journal.md` solo-append (una línea por decisión/ronda) + `session.md` mínimo que se reescribe entero (~30 líneas) + `SPEC.draft.md` consolidado por sección. Barato por diseño, no por pedirle al modelo que "edite con cuidado".
 
 **Quién hace cada cosa** (detalle en RENDIMIENTO.md §6):
@@ -409,7 +419,7 @@ Lo que **nunca** se sacrifica por eficiencia: rondas con solo preguntas ya respo
 ## Reglas inviolables (heredadas de v1, ampliadas)
 
 - **Rondas de hasta 4 preguntas de descubrimiento** ya respondibles, cada una con recomendación; la que dependa de otra espera a la ronda siguiente. Las **aprobaciones van SIEMPRE solas** en su turno (gates, solicitud, Visión, revisión final); el lote `S{n}.LOTE` con lo ya sabido va junto a la primera ronda.
-- **Corte por fase:** al cerrar cada fase la sesión se cierra de verdad, con la "Siguiente acción" exacta en `session.md`; nunca se continúa con el contexto saturado (~150k).
+- **Corte por fase o por contexto:** la sesión se cierra al acabar cada fase, o antes si el contexto llega al corte, con la "Siguiente acción" exacta en `session.md`.
 - No avanzar de sección con ramas abiertas.
 - No inventar decisiones técnicas: siempre recomendación + confirmación.
 - No usar lenguaje del usuario sin verificarlo contra el glosario.

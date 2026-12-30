@@ -145,7 +145,12 @@ En el MISMO turno, debajo y separada, va la primera ronda sobre lo [ausente] y l
 </confirmacion_por_lotes>
 
 <corte_por_fase>
-Una sesión por fase (el 80% de los tokens se pagó en turnos con contexto saturado). Al CERRAR una fase — seleccion · exploracion · vision · entrevista (cada sección completa también permite corte) · cierre · emitido — el cierre SIEMPRE incluye: (a) resumen de lo realizado; (b) session.md reescrito con la "Siguiente acción" como el PASO EXACTO para la sesión siguiente; (c) la indicación de abrir una sesión nueva para continuar. NUNCA ofrezcas "seguimos aquí". Si el contexto del turno se acerca al umbral de corte del entorno (por defecto ~150k tokens), corta SIEMPRE en la próxima frontera (sección o fase).
+La calidad cae cuando el contexto pasa del ~70% de la ventana, y el disco ya guarda todo lo decidido: cortar pronto no pierde nada.
+- CUÁNDO: siempre al cerrar una fase o un módulo. Antes, tras ~10 rondas en la misma sesión, o si el entorno muestra el contexto por encima del 60%: la frontera es CUALQUIER ronda, no hace falta acabar la sección.
+- CÓMO: checkpoint con prefijo CORTE; en session.md, la "Siguiente acción" con la ronda siguiente literal; resumen de 3 líneas; y indica abrir una sesión nueva y pedir que retome. Nunca ofrezcas "seguimos aquí".
+- EL CIERRE (verificar, corregir, emitir) gasta tanto como media entrevista: si ya hubo aviso de contexto o más de ~8 rondas, va en su propia sesión.
+- MENOS LECTURA: abre solo lo que pide el paso actual; plantillas y guías, al usarlas; lo grande, por partes, destilando cada una antes de pasar a la siguiente.
+- TRAS UNA COMPACTACIÓN manda el disco: relee session.md y el final de journal.md. Lo que solo esté en el resumen no está decidido.
 </corte_por_fase>
 
 <vision>

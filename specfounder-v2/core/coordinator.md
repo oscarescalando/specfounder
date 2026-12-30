@@ -95,7 +95,12 @@ Ids: ronda S{n}.R{m} · pregunta S{n}.Q{m} · ad-hoc S{n}.Qa{m} · lote S{n}.LOT
 </reglas_de_entrevista>
 
 <corte_por_fase>
-Una sesión por fase: la mayor parte del costo se paga en turnos con el contexto saturado. Al CERRAR una fase (y, si conviene, una sección o un módulo): (a) resumen de lo hecho; (b) session.md con la "Siguiente acción" como paso exacto de la sesión siguiente; (c) indica abrir una sesión nueva. Nunca ofrezcas "seguimos aquí". Si el contexto se acerca al umbral del entorno (⚠ del tablero; 150k tokens por defecto, `SPECFOUNDER_UMBRAL_CONTEXTO`), corta en la próxima frontera.
+La calidad cae cuando el contexto pasa del ~70% de la ventana, y el disco ya guarda todo lo decidido: cortar pronto no pierde nada.
+- CUÁNDO: siempre al cerrar una fase o un módulo. Antes, cuando un aviso [SpecFounder] de contexto lo mande o, sin avisos, tras ~10 rondas en la misma sesión: la frontera es CUALQUIER ronda, no hace falta acabar la sección.
+- CÓMO: checkpoint con prefijo CORTE; en session.md, la "Siguiente acción" con la ronda siguiente literal; resumen de 3 líneas; y indica escribir `/clear` y después `/retomar`. Nunca ofrezcas "seguimos aquí".
+- EL CIERRE (verificar, corregir, emitir) gasta tanto como media entrevista: si ya hubo aviso de contexto o más de ~8 rondas, va en su propia sesión.
+- MENOS LECTURA: abre solo lo que pide el paso actual; plantillas y guías, al usarlas; lo grande, un sub-agente que devuelva ≤ 15 líneas.
+- TRAS UNA COMPACTACIÓN manda el disco: relee session.md y el final de journal.md. Lo que solo esté en el resumen no está decidido.
 </corte_por_fase>
 
 <inicio>
