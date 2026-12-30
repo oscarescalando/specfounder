@@ -47,7 +47,7 @@ cp "$SRC/RENDIMIENTO.md" "$REF/"
 # Gates deterministas (0 tokens): G1, tablero vivo, medición de sesiones y ciclo destino
 # (tareas/plan/riesgo/G7), con self-test verificable. El conf de rutas sensibles es editable.
 mkdir -p "$REF/scripts"
-for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py capacidad.py programa.py spec_html.py; do
+for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py riesgos.py capacidad.py programa.py spec_html.py; do
   cp "$REPO_DIR/scripts/$s" "$REF/scripts/$s"
 done
 cp "$REPO_DIR/scripts/rutas-sensibles.conf" "$REF/scripts/rutas-sensibles.conf"
@@ -85,6 +85,10 @@ emit_agent "sf-verifier" "inherit" "Read, Grep, Glob, Bash" "40" \
   "Verificador adversarial de SpecFounder (solo lectura). Intenta refutar inferencias del SYSTEM-MAP y hace la pasada anti-contradicciones del spec." \
   "verifier.md"
 
+emit_agent "sf-analista-riesgos" "inherit" "Read, Grep, Glob, Write, Edit, Bash" "40" \
+  "Analista de riesgos de SpecFounder: escribe el borrador de RIESGOS.md desde un spec emitido, con controles comprobables. Lo lanza sf-riesgos." \
+  "analista-riesgos.md"
+
 emit_agent "sf-emitter" "haiku" "Read, Grep, Glob, Write, Edit, Bash" "50" \
   "Adaptador/Emisor de SpecFounder. Compila el spec neutral a la metodología destino con su formato literal y genera el handoff." \
   "emitter.md"
@@ -118,7 +122,7 @@ emit_agent "sf-documentador" "haiku" "Read, Grep, Glob, Bash" "25" \
   "Documentador del ciclo destino: propone parches mínimos de docs para el alcance de una fase/release; nada inventado fuera del diff. Lo lanza sf-documentar." \
   "documentador.md"
 
-echo "  ✓ Sub-agentes sf-explorer (sonnet, 40T) · sf-verifier (inherit, 40T) · sf-emitter (haiku, 50T) · sf-cronista (haiku, 6T) → .claude/agents/"
+echo "  ✓ Sub-agentes sf-explorer (sonnet, 40T) · sf-verifier (inherit, 40T) · sf-analista-riesgos (inherit, 40T) · sf-emitter (haiku, 50T) · sf-cronista (haiku, 6T) → .claude/agents/"
 echo "  ✓ Ciclo destino: sf-implementador (sonnet, 45T) · sf-evaluador-calidad (inherit, 30T) · sf-revisor-seguridad (inherit, 30T) · sf-refutador (sonnet, 20T) · sf-depurador (sonnet, 40T) · sf-documentador (haiku, 25T) → .claude/agents/"
 
 # 4. Skills ----------------------------------------------------------------------

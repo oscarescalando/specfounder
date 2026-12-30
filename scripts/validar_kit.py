@@ -32,7 +32,7 @@ from pathlib import Path
 MAX_DESC_SKILL, MAX_DESC_AGENTE, MAX_LINEAS_SKILL, MAX_SIEMPRE_KB = 300, 350, 120, 9.5
 MAX_KB_ARCHIVO, MAX_CHARS_LINEA = 150, 1500
 ENLACE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
-AGENTES_BATCH = ("sf-explorer", "sf-verifier", "sf-emitter")
+AGENTES_BATCH = ("sf-explorer", "sf-verifier", "sf-emitter", "sf-analista-riesgos")
 AGENTE_CICLO = ("sf-implementador", "sf-evaluador-calidad", "sf-revisor-seguridad",
                 "sf-refutador", "sf-depurador", "sf-documentador")
 AGENTES_SOMBRERO = ("vision-generator", "interviewer", "glossarist", "architect-adr")
@@ -286,7 +286,7 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
         for script in ("medir_sesiones.py", "superficies.py", "instalar.py", "capacidad.py",
                        "construir_plugin.py", "generar_referencia.py", "validar_kit.py", "validar_spec.py",
                        "validar_preparacion.py", "tareas.py", "plan.py", "clasificar_riesgo.py", "tablero.py",
-                       "programa.py", "spec_html.py"):
+                       "programa.py", "spec_html.py", "riesgos.py"):
             ruta = raiz / "scripts" / script
             if ruta.is_file():
                 p = subprocess.run([sys.executable, str(ruta), "--self-test"], capture_output=True, text=True)
@@ -330,6 +330,7 @@ def self_test() -> int:
         (raiz / "scripts" / "install-claude-code.sh").write_text(
             'emit_agent "sf-explorer" "sonnet" "Read" "40" "Explora una dimensión con evidencia." "explorer.md"\n'
             'emit_agent "sf-verifier" "inherit" "Read" "40" "Refuta inferencias." "verifier.md"\n'
+            'emit_agent "sf-analista-riesgos" "inherit" "Write" "40" "Borrador de riesgos." "analista-riesgos.md"\n'
             'emit_agent "sf-emitter" "haiku" "Write" "50" "Emite artefactos." "emitter.md"\n'
             'emit_agent "sf-cronista" "haiku" "Bash" "6" "Resume el tablero." "cronista.md"\n'
             'emit_agent "sf-implementador" "sonnet" "Write, Edit" "45" "Implementa una tarea TG-n." "implementador.md"\n'

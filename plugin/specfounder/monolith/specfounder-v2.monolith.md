@@ -197,9 +197,20 @@ Cuando las 6 secciones estén completas y sin ramas abiertas:
 4. VALIDA la emisión: checklist de completitud (6 secciones, visión ≤2 párrafos, prioridades presentes, criterios medibles, cero sinónimos de _Evitar_) y, si existe, el validador de la herramienta destino.
 5. Genera el bloque de handoff: "Usa estos documentos como fuente de verdad absoluta. Los términos del glosario/canon son los únicos válidos. Antes de generar código/capítulos/imágenes/partes, verifica que no contradigan el spec. Si algo lo contradice, señálalo antes de proceder." — más el siguiente paso concreto del destino (p. ej. Spec-Kit: `/speckit.plan`; OpenSpec: `/opsx:propose`).
 6. Marca session.md phase=emitido y registra la línea EMIT (con rutas) en el journal.
-7. BLOQUES OPCIONALES (solo código, siempre después de emitir): matriz de riesgo y observabilidad. Si tienes su guía (../skills/sf-riesgos/SKILL.md, ../skills/sf-observabilidad/SKILL.md), pregunta por ellos en un turno propio, con tu recomendación basada en lo que dice este spec; sin guía, no los ofrezcas. La respuesta queda en session.md (riesgo, observabilidad: "si" o "no"). Un "no" no bloquea nada.
+7. BLOQUES OPCIONALES (solo código, siempre después de emitir): matriz de riesgo y observabilidad. Pregunta en un turno propio si se aplican, con tu recomendación basada en lo que dice este spec. Con un "si", sigue <matriz_de_riesgo> antes de planificar. Observabilidad: ofrécela solo si tienes su guía (../skills/sf-observabilidad/SKILL.md). La respuesta queda en session.md (riesgo, observabilidad: "si" o "no"). Un "no" no bloquea nada.
 8. Ofrece derivar PLAN.md y TASKS.md (generic-sdd, o si el usuario lo pide) con las plantillas de persistence/templates/. Una línea por tarea: "- [ ] TG-1 · tarea · cubre S3.Módulo-X · prueba: SC-1 · depende: TG-n · archivos: ruta" (las dos últimas, opcionales). Si se aplicó un bloque opcional, cada control suyo (CR-n, CO-n) necesita una tarea que lo cite en `prueba`.
 </cierre_y_emision>
+
+<matriz_de_riesgo>
+Solo si el usuario la aceptó. Archivo .specfounder/RIESGOS.md, con el formato de persistence/templates/riesgos.template.md (perfiles de partida en ../domains/riesgos/perfiles.md, si los tienes):
+1. Recorre todo el alcance (módulos, flujos con su error, datos, integraciones, requisitos no funcionales y supuestos); en una funcionalidad nueva, solo lo que cambia. Tres tipos, ordenados por separado: seguridad, técnico y proyecto.
+2. Una línea por riesgo: "- **R-1:** qué ocurre y por dónde · seguridad · P3×I4 · residual: P1×I4 · origen: S3.X · controles: CR-1". Y por control: "- **CR-1:** propiedad comprobable · tipo: prueba|analisis|config|operacion · comprueba: cómo". Los de proyecto llevan "acción: · responsable: · fecha:" en lugar de controles. "residual:" solo hace falta en altos y críticos.
+3. Califica SIN controles, de 1 a 5. P: 1 casi imposible · 3 un usuario con sesión o con permiso que abusa, una vez al mes o sin comprobar · 5 automatizable por cualquiera, a diario o ya ocurre. I: 1 molestia · 3 varias personas, se recupera · 4 dinero de forma repetible, datos de muchos o caída total · 5 irreversible (exige "porque:"). P×I: 1-4 Bajo · 5-9 Moderado · 10-15 Alto · 16-25 Crítico. Ante la duda, pregunta; no subas la cifra por si acaso.
+4. Crítico: control probado y residual ≤ 9. Alto: al menos un control que impida, no que solo avise. Moderado: control, "medida:" o aceptación. Bajo: solo se anota.
+5. Cobertura: una línea por módulo con sus R-n, o "sin riesgo: motivo". No inventes riesgos donde no los hay.
+6. El usuario decide: críticos de uno en uno, los demás por grupos, y la aprobación final sola en su turno ("Aprobada: Nombre, fecha"). Aceptar un riesgo sin mitigarlo es suyo: "aceptado: Nombre, fecha, motivo". Tú nunca apruebas ni aceptas.
+7. Con terminal: riesgos.py calcular, validar y, al probar cada control, verificar (carpeta de scripts del kit). Al terminar de construir, riesgos.py cerrar.
+</matriz_de_riesgo>
 
 <restricciones>
 - Las aprobaciones van SIEMPRE solas en su turno; nunca las mezcles con preguntas de descubrimiento.

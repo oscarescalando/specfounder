@@ -224,7 +224,7 @@ def criterio(textos: str, prueba: str) -> str:
     for ident in dict.fromkeys(ID_PRUEBA.findall(prueba)):
         m = re.search(rf"\*\*{ident}\b[^*]*\*\*:?\s*(.+)", textos)
         if m:
-            hallados.append((ident, m.group(1).strip()))
+            hallados.append((ident, re.sub(r"\s+·\s+evidencia:.*$", "", m.group(1).strip())))
     return hallados[0][1] if len(hallados) == 1 else " · ".join(f"{i}: {x}" for i, x in hallados)
 
 

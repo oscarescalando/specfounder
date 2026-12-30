@@ -77,6 +77,7 @@ Hilo principal (coordinator — dueño del estado y del checkpoint)
 └─ sub-agentes batch (contexto aislado, modelo por rol):
      sf-explorer (×N en paralelo) → sf-map: leen el código por dimensiones → SYSTEM-MAP.md con evidencia
      sf-verifier                  → sf-verify: intenta refutar inferencias y contradicciones del spec
+     sf-analista-riesgos          → sf-riesgos (opcional): borrador de la matriz de riesgo desde el spec emitido
      sf-emitter                   → sf-emit: compila el spec al formato literal del destino + handoff
      sf-cronista                  → sf-tablero: resume el tablero vivo para quien vuelve tras una pausa
 
@@ -109,6 +110,7 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 │   ├── generar_referencia.py          ← genera el catálogo de specfounder-v2/REFERENCIA.md
 │   ├── validar_spec.py                ← gate G1: valida la forma y completitud del SPEC.draft (0 tokens)
 │   ├── validar_preparacion.py         ← gate G7: ¿listo para implementar? G1 + trazabilidad SPEC↔TASKS
+│   ├── riesgos.py                     ← matriz de riesgo opcional: niveles, forma, evidencia y cierre
 │   ├── tareas.py                      ← cola de tareas: siguiente, lote paralelo, textos de issue/commit/PR
 │   ├── programa.py                    ← proyectos grandes: módulos, contratos, orden y coherencia
 │   ├── spec_html.py                   ← documentación HTML para personas con el mapa de relaciones
@@ -124,16 +126,16 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 └── specfounder-v2/
     ├── core/coordinator.md            ← núcleo de la sesión (hilo principal)
     ├── agents/                        ← sombreros: vision-generator, interviewer, glossarist, architect-adr
-    │                                    sub-agentes spec: explorer, verifier, emitter, cronista
+    │                                    sub-agentes spec: explorer, verifier, analista-riesgos, emitter, cronista
     │                                    sub-agentes ciclo destino: implementador, evaluador-calidad, revisor-seguridad,
     │                                    refutador, depurador, documentador
-    ├── domains/                       ← perfiles: _spine, software (+ software-saas), novela, serie-imagenes, guion-video, _custom
+    ├── domains/                       ← perfiles: _spine, software (+ software-saas), novela, serie-imagenes, guion-video, _custom; riesgos/ (perfiles de la matriz)
     ├── monolith/                      ← prompt portable todo-en-uno (fuente canónica del prompt)
     ├── comandos/                      ← archivos /iniciar listos para copiar por herramienta
     ├── methodologies/                 ← openspec, github-spec-kit, generic-sdd, creative-bible (formatos literales + handoff)
     ├── skills/                        ← fundación: sf-domain, sf-vision, sf-solicitud, sf-map, sf-verify, sf-checkpoint,
     │                                    sf-resume, sf-glossary-sync, sf-programa, sf-html, sf-emit, sf-validate,
-    │                                    sf-plan, sf-drift, sf-tablero
+    │                                    sf-riesgos, sf-plan, sf-drift, sf-tablero
     │                                    ciclo destino: sf-plan-corto, sf-implementar, sf-implementar-fase, sf-revisar,
     │                                    sf-capacidad, sf-documentar, sf-retro, sf-crear-regla
     │                                    (convención: skills/ANATOMIA.md · catálogo: REFERENCIA.md)

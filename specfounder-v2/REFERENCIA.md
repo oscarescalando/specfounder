@@ -15,7 +15,7 @@
 <!-- generado:inicio -->
 
 > Generado por `scripts/generar_referencia.py`. No se edita a mano: cambia un skill, un agente o un script y vuelve a generarlo.
-> Inventario: **24 skills · 14 agentes · 3 comandos × 4 herramientas · 7 dominios · 4 metodologías**.
+> Inventario: **25 skills · 15 agentes · 3 comandos × 4 herramientas · 7 dominios · 4 metodologías**.
 
 ## Skills (`specfounder-v2/skills/`)
 
@@ -39,7 +39,8 @@
 | `sf-programa` | Conduce proyectos grandes repartidos en módulos relacionados — lo común en PROGRAMA.md, una sesión por módulo y contratos entre ellos. Úsala con 8 o más módulos, varias ediciones o planes, varias personas, o al retomar un proyecto con PROGRAMA.md. | 51 | — |
 | `sf-resume` | Recupera una sesión SpecFounder interrumpida. Úsala al activar el agente para detectar .specfounder/session.md, mostrar un resumen de lo realizado y retomar exactamente donde quedó, sin repetir preguntas. | 24 | — |
 | `sf-retro` | Retrospectiva del ciclo en 3 preguntas — qué el spec no vio, qué se hizo dos veces y qué regla nueva emerge; deja el aprendizaje en el journal y propón regla o re-spec. Úsala al cerrar una fase grande, un release o el proyecto. | 26 | — |
-| `sf-revisar` | Revisión por capas según el riesgo real del diff — clasifica con clasificar_riesgo.py y solo escala a sub-agentes de revisión (calidad, seguridad, refutador) cuando el nivel lo pide. Úsala tras implementar una tarea, una fase o antes de un release. | 25 | — |
+| `sf-revisar` | Revisión por capas según el riesgo real del diff — clasifica con clasificar_riesgo.py y solo escala a sub-agentes de revisión (calidad, seguridad, refutador) cuando el nivel lo pide. Úsala tras implementar una tarea, una fase o antes de un release. | 26 | — |
+| `sf-riesgos` | Matriz de riesgo opcional sobre un spec ya emitido — seguridad, fallos técnicos y riesgos del proyecto, con controles que pasan a tareas. Úsala cuando el usuario acepta aplicarla tras emitir, o la pide para un proyecto o funcionalidad. | 34 | — |
 | `sf-solicitud` | Registra la solicitud original del usuario como trazabilidad de origen. Captura el pedido textual SIN parafrasear, lo normaliza en un prompt SDD y lo aprueba antes de la Visión o del mapeo. Úsala al iniciar una sesión nueva (modo nuevo o nuevo-con-material), antes de sf-vision o sf-brief. | 30 | — |
 | `sf-tablero` | Visibilidad de la sesión sin gastar tokens, vía el tablero vivo (.specfounder/TABLERO.md) que los hooks alimentan solos. Úsala para anotar notas o pendientes, fijar la fase, lanzar el cronista al volver el usuario, o indicar cómo ver el tablero. Nunca leas ni pegues el tablero en el chat. | 24 | — |
 | `sf-validate` | Valida el spec y los artefactos emitidos - checklist de completitud del spec neutral y validación del formato contra la metodología destino (incluye openspec validate cuando aplica). Úsala antes de dar por terminada la emisión, o en cualquier momento para auditar el estado del spec. | 51 | — |
@@ -52,6 +53,7 @@ Los sombreros los ejecuta el hilo principal; los demás se instalan como sub-age
 
 | Agente | Rol | Modelos donde se instala | `maxTurns` |
 |---|---|---|:-:|
+| `analista-riesgos` | escribir el borrador de `RIESGOS.md` a partir de un spec ya emitido. Propone; quien acepta o aprueba es el usuario, en el hilo. | inherit | 40 |
 | `architect-adr` | detectar cuándo una decisión merece un ADR (3 criterios) y proponer arquitectura concreta cuando el usuario responde "a decidir". | hilo principal (sombrero) | — |
 | `cronista` | redacta el resumen (≤ 6 líneas) para quien vuelve al proyecto tras una pausa, leyendo SOLO el tablero. No recibe la conversación — su única fuente es el tablero. | haiku | 6 |
 | `depurador` | diagnosticar un fallo que el implementador no resolvió — causa raíz y fix mínimo propuesto. NO modifica nada: sin Write/Edit, el fix lo aplica el hilo o el implementador siguiente. | sonnet | 40 |
@@ -172,6 +174,18 @@ plan.py --self-test
 ### `scripts/programa.py`
 
 proyectos grandes: módulos, dependencias, ediciones y qué cargar en cada sesión (0 tokens).
+
+### `scripts/riesgos.py`
+
+matriz de riesgo opcional (RIESGOS.md): niveles, forma, evidencia y cierre, sin modelo.
+
+```
+riesgos.py calcular [RUTA]             escribe el nivel de cada riesgo y muestra la matriz ordenada por tipo
+riesgos.py validar [RUTA] [--borrador] forma, exigencias por nivel y cobertura (--borrador: aún sin aprobar)
+riesgos.py verificar CR-n --comando "<cmd>" --resultado "<salida>" [RUTA]   anota la evidencia de un control
+riesgos.py cerrar [RUTA]               ¿está probado lo que cada nivel exige?
+riesgos.py --self-test
+```
 
 ### `scripts/spec_html.py`
 
