@@ -8,7 +8,7 @@
       "name": "specfounder",
       "source": "./plugin",
       "description": "SpecFounder v2 — fundación del spec (SDD) con memoria persistente + ciclo completo de implementación en el proyecto destino.",
-      "version": "2.7.0"
+      "version": "2.7.1"
     }
   ]
 }
