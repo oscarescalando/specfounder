@@ -23,6 +23,20 @@ El script instala en el proyecto objetivo:
 
 Después, abre Claude Code en el proyecto y escribe `/iniciar`.
 
+### Barrera de commits (opcional)
+
+```bash
+./scripts/install-claude-code.sh /ruta/a/tu/proyecto --con-barrera
+```
+
+Cada commit se revisa con los hooks de git (`.githooks/commit-msg` y `.githooks/pre-commit`), que valen para cualquier persona o herramienta, y con un hook de Claude Code, que actúa antes de que Claude ejecute la orden y cubre también `--no-verify`.
+
+- **Mensaje:** Conventional Commits y sin atribución de IA.
+- **Contenido:** frena claves privadas, claves de AWS, tokens, JWT, archivos `.env` y contraseñas o claves de 16 caracteres o más escritas junto a su nombre. Es una red de seguridad: no reconoce todos los secretos posibles.
+- **Valores de ejemplo:** añade `# ejemplo` en la misma línea. Una clave privada o un token con forma real se frenan siempre; si son de prueba, haz tú ese commit con `--no-verify`.
+- **En cada clon:** git no copia esta configuración. Actívala con `git config core.hooksPath .githooks`.
+- **Si la instalaste antes de la v2.7.1:** repite el comando con `--con-barrera` para actualizarla.
+
 ## Instalación manual (si prefieres controlar cada pieza)
 
 1. **Comandos** → copia [`../comandos/iniciar.claude-code.md`](../comandos/iniciar.claude-code.md), [`retomar.claude-code.md`](../comandos/retomar.claude-code.md) y [`ayuda.claude-code.md`](../comandos/ayuda.claude-code.md) a `.claude/commands/` como `iniciar.md`, `retomar.md`, `ayuda.md`. ⚠️ El frontmatter (`---`) debe quedar como lo **primero** del archivo — si algo lo precede, Claude Code no reconoce la descripción ni el `model:`.

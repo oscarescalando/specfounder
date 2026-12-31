@@ -153,31 +153,50 @@ echo "  ✓ Skills sf-* → .claude/skills/"
 SETTINGS="$TARGET/.claude/settings.json"
 SETTINGS_PREEXISTENTE=0
 [[ -f "$SETTINGS" ]] && SETTINGS_PREEXISTENTE=1
-TABLERO_HOOK=".claude/specfounder/scripts/tablero.py hook"
+# Un hook se ejecuta en la carpeta en la que esté Claude, no siempre en la raíz: sus rutas parten de
+# CLAUDE_PROJECT_DIR, que Claude Code define al lanzarlo. Escritas como van en el JSON (\" incluidas).
+TABLERO_HOOK='python3 \"${CLAUDE_PROJECT_DIR}\"/.claude/specfounder/scripts/tablero.py hook'
+BARRERA_HOOK='bash \"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/validate-commit.sh'
+if [[ "$SETTINGS_PREEXISTENTE" == 1 ]]; then
+  # Hasta la v2.7.0 se instalaban con rutas relativas, que fallan fuera de la raíz. Se corrigen esos
+  # dos textos exactos; el resto del archivo es del usuario y no se toca.
+  python3 - "$SETTINGS" "$TABLERO_HOOK" "$BARRERA_HOOK" <<'PYEOF'
+import sys
+ruta, tablero, barrera = sys.argv[1:]
+with open(ruta, encoding="utf-8", newline="") as f:
+    antes = f.read()
+ahora = antes.replace('"python3 .claude/specfounder/scripts/tablero.py hook"', f'"{tablero}"')
+ahora = ahora.replace('"bash .claude/hooks/validate-commit.sh"', f'"{barrera}"')
+if ahora != antes:
+    with open(ruta, "w", encoding="utf-8", newline="") as f:
+        f.write(ahora)
+    print("  ✓ Hooks de una versión anterior corregidos en settings.json (fallaban fuera de la raíz del proyecto)")
+PYEOF
+fi
 if [[ -f "$SETTINGS" ]] && grep -q "tablero.py hook" "$SETTINGS"; then
   echo "  ↷ Hooks del tablero ya presentes en settings.json (sin cambios)"
 elif [[ -f "$SETTINGS" ]]; then
   cat <<EOF
   ⚠ settings.json ya existe y no tiene el tablero. Añade manualmente dentro de "hooks":
-    "SessionStart":       [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
-    "UserPromptSubmit":   [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
-    "PreToolUse":         [{ "matcher": "Agent|Task|AskUserQuestion", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
-    "PostToolUse":        [{ "matcher": "AskUserQuestion|Skill|Write|Edit|NotebookEdit|TodoWrite|TaskCreate|TaskUpdate", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
-    "SubagentStop":       [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
-    "Stop":               [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
-    "PreCompact":         [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+    "SessionStart":       [{ "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }]
+    "UserPromptSubmit":   [{ "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }]
+    "PreToolUse":         [{ "matcher": "Agent|Task|AskUserQuestion", "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }]
+    "PostToolUse":        [{ "matcher": "AskUserQuestion|Skill|Write|Edit|NotebookEdit|TodoWrite|TaskCreate|TaskUpdate", "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }]
+    "SubagentStop":       [{ "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }]
+    "Stop":               [{ "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }]
+    "PreCompact":         [{ "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }]
 EOF
 else
   cat > "$SETTINGS" <<EOF
 {
   "hooks": {
-    "SessionStart":     [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
-    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
-    "PreToolUse":       [{ "matcher": "Agent|Task|AskUserQuestion", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
-    "PostToolUse":      [{ "matcher": "AskUserQuestion|Skill|Write|Edit|NotebookEdit|TodoWrite|TaskCreate|TaskUpdate", "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
-    "SubagentStop":     [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
-    "Stop":             [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }],
-    "PreCompact":       [{ "hooks": [{ "type": "command", "command": "python3 $TABLERO_HOOK" }] }]
+    "SessionStart":     [{ "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }],
+    "PreToolUse":       [{ "matcher": "Agent|Task|AskUserQuestion", "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }],
+    "PostToolUse":      [{ "matcher": "AskUserQuestion|Skill|Write|Edit|NotebookEdit|TodoWrite|TaskCreate|TaskUpdate", "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }],
+    "SubagentStop":     [{ "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }],
+    "Stop":             [{ "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }],
+    "PreCompact":       [{ "hooks": [{ "type": "command", "command": "$TABLERO_HOOK" }] }]
   }
 }
 EOF
@@ -185,8 +204,21 @@ EOF
 fi
 
 # 4c. Doble barrera de commits (opcional --con-barrera) ------------------------
-# Capa 1: hook git commit-msg (valida el mensaje: Conventional Commits + sin atribución de IA).
-# Capa 2: hook PreToolUse (bloquea git commit con atribución y escanea el diff staged por secretos).
+# Capa 1: hooks de git, valen para cualquier persona o herramienta. commit-msg valida el mensaje
+# (Conventional Commits + sin atribución de IA) y pre-commit busca secretos en lo que de verdad entra.
+# Capa 2: hook PreToolUse, que comprueba ambas cosas antes de que Claude ejecute el commit.
+instalar_hook_git() { # $1=nombre del hook $2=argumento para validar_commits.py
+  local hook="$TARGET/.githooks/$1"
+  local llamada="python3 \"\$(dirname \"\$0\")/validar_commits.py\" $2 || exit 1"
+  if [[ ! -f "$hook" ]]; then
+    printf '#!/usr/bin/env bash\n%s\n' "$llamada" > "$hook"
+    chmod +x "$hook"
+  elif ! grep -q "validar_commits.py" "$hook"; then
+    echo "  ⚠ .githooks/$1 ya existía y no se toca. Para que la barrera actúe, añádele esta línea:"
+    echo "    $llamada"
+  fi
+}
+
 BARRERA_INSTALADA=0
 if [[ "$CON_BARRERA" == 1 ]]; then
   if [[ ! -d "$TARGET/.git" ]]; then
@@ -194,44 +226,38 @@ if [[ "$CON_BARRERA" == 1 ]]; then
   else
     mkdir -p "$TARGET/.githooks" "$TARGET/.claude/hooks"
     cp "$SRC/gates/validar_commits.py" "$TARGET/.githooks/validar_commits.py"
-    cat > "$TARGET/.githooks/commit-msg" <<'EOF'
-#!/usr/bin/env bash
-python3 "$(dirname "$0")/validar_commits.py" "$1"
-EOF
-    chmod +x "$TARGET/.githooks/commit-msg"
+    instalar_hook_git commit-msg '"$1"'
+    instalar_hook_git pre-commit --contenido
     (cd "$TARGET" && git config core.hooksPath .githooks)
     cp "$SRC/gates/validate-commit.sh" "$TARGET/.claude/hooks/validate-commit.sh"
     chmod +x "$TARGET/.claude/hooks/validate-commit.sh"
-    if [[ -f "$SETTINGS" ]] && grep -q "validate-commit.sh" "$SETTINGS"; then
+    if grep -q "validate-commit.sh" "$SETTINGS"; then
       echo "  ↷ Hook de barrera ya presente en settings.json (sin cambios)"
-    elif [[ -f "$SETTINGS" && "$SETTINGS_PREEXISTENTE" == 0 ]]; then
+    elif [[ "$SETTINGS_PREEXISTENTE" == 0 ]]; then
       # settings.json lo creó este instalador hace un momento: fusiona el hook de barrera
-      python3 - "$SETTINGS" <<'PYEOF'
+      python3 - "$SETTINGS" "$BARRERA_HOOK" <<'PYEOF'
 import json, sys
 s = json.loads(open(sys.argv[1], encoding="utf-8").read())
 s.setdefault("hooks", {}).setdefault("PreToolUse", []).append(
-    {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash .claude/hooks/validate-commit.sh"}]})
+    {"matcher": "Bash", "hooks": [{"type": "command", "command": json.loads(f'"{sys.argv[2]}"')}]})
 open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(s, indent=2, ensure_ascii=False))
 PYEOF
       echo "  ✓ Hook PreToolUse de barrera añadido a settings.json"
-    elif [[ -f "$SETTINGS" ]]; then
-      echo "  ⚠ settings.json preexistente: añade manualmente a hooks → PreToolUse:"
-      echo '    { "matcher": "Bash", "hooks": [{ "type": "command", "command": "bash .claude/hooks/validate-commit.sh" }] }'
     else
-      python3 - "$SETTINGS" <<'PYEOF'
-import json, sys
-s = json.loads(open(sys.argv[1], encoding="utf-8").read())
-s.setdefault("hooks", {}).setdefault("PreToolUse", []).append(
-    {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash .claude/hooks/validate-commit.sh"}]})
-open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(s, indent=2, ensure_ascii=False))
-PYEOF
-      echo "  ✓ Hook PreToolUse de barrera añadido a settings.json"
+      echo "  ⚠ settings.json preexistente: añade manualmente a hooks → PreToolUse:"
+      echo "    { \"matcher\": \"Bash\", \"hooks\": [{ \"type\": \"command\", \"command\": \"$BARRERA_HOOK\" }] }"
     fi
-    python3 "$TARGET/.githooks/validar_commits.py" --self-test >/dev/null && \
-      echo "  ✓ Doble barrera de commits instalada (commit-msg + PreToolUse; self-test en verde)"
+    if python3 "$TARGET/.githooks/validar_commits.py" --self-test >/dev/null; then
+      echo "  ✓ Doble barrera de commits instalada (commit-msg + pre-commit + PreToolUse; self-test en verde)"
+    else
+      echo "  ⚠ La barrera se ha copiado, pero su self-test falla: no te fíes de ella hasta corregirlo" >&2
+    fi
     BARRERA_INSTALADA=1
     echo "    Política de commits del proyecto: Conventional Commits en español, SIN atribución de IA."
+    echo "    git no copia esta configuración al clonar: en cada clon, git config core.hooksPath .githooks"
   fi
+elif [[ -f "$TARGET/.githooks/validar_commits.py" ]] && ! cmp -s "$SRC/gates/validar_commits.py" "$TARGET/.githooks/validar_commits.py"; then
+  echo "  ⚠ La barrera de commits de este proyecto es de otra versión: actualízala repitiendo con --con-barrera"
 fi
 
 # 5. Puntero en CLAUDE.md --------------------------------------------------------
@@ -254,8 +280,9 @@ if [[ "$BARRERA_INSTALADA" == 1 && -f "$CLAUDE_MD" ]] && ! grep -q "sin atribuci
 
 ### Commits (política con doble barrera instalada)
 Conventional Commits en español (`tipo(alcance)?: descripción`), **sin atribución de IA**
-(ni `Co-Authored-By` ni «Generated with»). La barrera instalada (`.githooks/commit-msg` + hook
-PreToolUse) bloquea el mensaje inválido y escanea el diff staged por secretos.
+(ni `Co-Authored-By` ni «Generated with»). La barrera instalada (`.githooks/commit-msg`,
+`.githooks/pre-commit` y un hook PreToolUse) bloquea el mensaje inválido y los secretos.
+En cada clon nuevo se activa con `git config core.hooksPath .githooks`.
 EOF
   echo "  ✓ Política de commits añadida a CLAUDE.md"
 fi
