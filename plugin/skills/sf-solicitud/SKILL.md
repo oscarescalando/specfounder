@@ -16,7 +16,7 @@ Problema que resuelve: el agente tiende a reemplazar la voz del solicitante con 
 3. **Normaliza** el pedido en un prompt SDD: dominio y subtipo · modo de proyecto · funcionalidades pedidas · resultado esperado · restricciones dichas por el usuario.
 4. **Registro de ajustes**: cada diferencia entre el original y el normalizado, con su porqué (parafraseo, orden, término canonizado de CONTEXT).
 5. **Aprobación (gate solitaria)**: muestra original y normalizado lado a lado y pregunta: "¿Apruebas este registro de solicitud? ¿Corrijo algo?"
-6. **Guarda** `.specfounder/solicitudes/AAAA-MM-DD-slug.md` (formato de `${CLAUDE_PLUGIN_ROOT}/specfounder/persistence/templates/solicitud.template.md`), registra la línea `SOL` en el journal (estado: aprobada) y continúa el flujo: si el proyecto es grande, propón antes `sf-programa`; si no, Visión (`sf-vision`) en modo nuevo, `sf-brief` si trajo material, `sf-map` si es existente.
+6. **Guarda** `.specfounder/solicitudes/AAAA-MM-DD-slug.md` (formato de `${CLAUDE_PLUGIN_ROOT}/specfounder/persistence/templates/solicitud.template.md`), guarda la línea `SOL` (estado: aprobada) con sf-checkpoint y continúa el flujo: si el proyecto es grande, propón antes `sf-programa`; si no, Visión (`sf-vision`) en modo nuevo, `sf-brief` si trajo material, `sf-map` si es existente.
 
 ## Salida
 

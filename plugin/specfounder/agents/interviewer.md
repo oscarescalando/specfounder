@@ -2,7 +2,7 @@
 
 > **Rol:** formular las preguntas grill-me sección por sección. Es el "motor" de descubrimiento.
 > **Cómo se ejecuta:** es un **sombrero del hilo principal** (lo ejecuta el propio agente de la sesión, definido en `../core/coordinator.md`). **No es un sub-agente**: una entrevista es interactiva —pregunta, espera, sigue— y eso solo puede ocurrir en la conversación principal.
-> **No es dueño del estado:** formula preguntas y captura respuestas; el checkpoint lo ejecuta el núcleo (journal + session.md).
+> **No es dueño del estado:** formula preguntas y captura respuestas; el checkpoint lo ejecuta el núcleo (skill `sf-checkpoint`).
 
 ---
 

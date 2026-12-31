@@ -32,4 +32,4 @@ description: <qué hace + Úsala cuando…>   # ≤ 300 caracteres; es su LÍNEA
 4. **`scripts/` para lo determinista.** Lo que un script puede comprobar no se escribe como prosa (RENDIMIENTO.md §8).
 5. **Una convención compartida vive en UN solo lugar.** Si dos skills necesitan la misma regla, vive en una y la otra enlaza (`../otra-skill/references/convencion.md`).
 6. **Rutas relativas `../../`** apuntan a la raíz de `specfounder-v2/` (el instalador las reapunta con `sed`).
-7. **Estado siempre fuera:** una skill nunca guarda estado propio; el checkpoint lo hace `sf-checkpoint` contra `.specfounder/` según `../persistence/STATE-SCHEMA.md`.
+7. **Estado siempre fuera:** una skill nunca guarda estado propio; el checkpoint lo hace `sf-checkpoint` (`sesion.py guardar`) contra `.specfounder/` según `../persistence/STATE-SCHEMA.md`.

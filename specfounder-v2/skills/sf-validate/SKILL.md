@@ -22,7 +22,7 @@ Cubre de forma binaria: placeholders `{{…}}`, cabos sueltos, las 6 secciones n
 Verifica sobre `.specfounder/` y reporta ✅/❌ por ítem:
 
 - [ ] Las 6 secciones en estado `completa` (salvo modo glosario-urgente).
-- [ ] Sin ramas abiertas en `session.md`.
+- [ ] Sin ramas abiertas en `session.md`, y la sesión al día: `sesion.py comprobar` en PASS.
 - [ ] La Visión responde por qué existe / qué problema / esencia única.
 - [ ] Los criterios de éxito son medibles y agnósticos de tecnología.
 - [ ] Glosario: cada término con definición ("qué ES") y lista _Evitar_; ningún sinónimo de _Evitar_ aparece en SPEC.draft.md.

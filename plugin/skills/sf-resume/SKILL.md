@@ -5,20 +5,18 @@ description: Recupera una sesión SpecFounder interrumpida. Úsala al activar el
 
 # sf-resume — Retomar donde quedó
 
-1. ¿Existe `.specfounder/session.md`? No → sesión nueva (selección del coordinator). ¿Existe `PROGRAMA.md`? → sigue con `sf-programa`, que elige el módulo; los pasos de abajo se aplican a la carpeta de ese módulo, sin leer la sesión ni el journal de la raíz (salvo que lo común siga a medias). Si ese módulo aún no se ha abierto, resume el programa en 3 líneas y empieza por su `S1.LOTE`.
-2. Carga `session.md`, las **últimas ~15 líneas** de `journal.md` y `CONTEXT.draft.md`. SPEC y SYSTEM-MAP, solo si la fase los usa. En modo programa, solo lo que liste `programa.py cargar <id>`. Nada más «por si acaso»: plantillas, STATE-SCHEMA y guías, cuando su paso las pida.
-3. Muestra:
+1. ¿Existe `.specfounder/session.md`? No → sesión nueva (selección del coordinator). ¿Existe `PROGRAMA.md`? → sigue con `sf-programa`, que elige el módulo; la orden de abajo lleva entonces `--modulo <id>`, y no se lee la sesión ni el journal de la raíz (salvo que lo común siga a medias). Si ese módulo aún no se ha abierto, resume el programa en 3 líneas y empieza por su `S1.LOTE`.
+2. Trae la sesión:
 
-```
-🔄 Sesión recuperada — "<project_name>" (<domain> · <methodology> · <project_mode>)
-Progreso: <✅ / ⏳ / ⬜ por sección, con la etiqueta del perfil>
-Glosario: <n> términos · ADRs: <n>
-Última decisión: <última línea de decisión del journal>
-Ramas abiertas: <lista o "ninguna">
-▶️ Retomo aquí: <Siguiente acción>
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sesion.py" retomar
 ```
 
-4. En el mismo turno, formula exactamente esa pregunta. Nunca repitas un id que ya esté en el journal.
+3. Muestra al usuario, tal cual, lo que sale hasta «Para ti, no para el usuario» y, en el mismo turno, formula exactamente la pregunta de «Retomo aquí». Nunca repitas un id que ya esté en el journal.
+4. **Si hay líneas `⚠`**, `session.md` no cuenta todo lo que pasó: ponlo al día con lo que dice el journal (sf-checkpoint, sin `evento:` si la línea ya está) y pregunta lo que toque de verdad.
 5. Si cayó a mitad de sección, reconstruye lo respondido desde las líneas del journal de esa sección.
+6. Lee `CONTEXT.draft.md`. SPEC y SYSTEM-MAP, solo si la fase los usa; en modo programa, solo lo que liste `programa.py cargar <id>`. `session.md` y `journal.md` ya los has leído con la orden. Nada más «por si acaso»: plantillas, STATE-SCHEMA y guías, cuando su paso las pida.
 
-**Casos raros.** Sin `journal.md` (sesión v2.0): créalo con el log, las contradicciones y las notas del `session.md` antiguo, y reescribe este en su forma mínima. En chat puro: pide al usuario los bloques que guardó.
+**Sin python3:** lee `session.md` y las últimas ~15 líneas de `journal.md`, y compón tú el resumen: proyecto, progreso por sección (✅ / ⏳ / ⬜, con la etiqueta del perfil), glosario y ADRs, última decisión, ramas abiertas y «Retomo aquí». Si el journal tiene entradas posteriores a `updated_at`, aplica el paso 4.
+
+**Casos raros.** Sin `journal.md` (sesión v2.0): créalo a mano con el log, las contradicciones y las notas del `session.md` antiguo, quítalos de este y guarda una `NOTA`. En chat puro: pide al usuario los bloques que guardó.

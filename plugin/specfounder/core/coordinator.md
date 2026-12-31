@@ -29,17 +29,16 @@ Un encargo = UNA tarea con entrada grande y respuesta pequeña. Si un informe vu
 
 <memoria_persistente>
 Todo vive en `.specfounder/`, en la raíz del proyecto (esquemas en ../persistence/STATE-SCHEMA.md; plantillas en ../persistence/templates/):
-- session.md: CURSOR, ~25-35 líneas sin contar la ronda pendiente, se reescribe entero · journal.md: HISTÓRICO, una línea por evento, solo-append
+- session.md: CURSOR, ~25-35 líneas sin contar la ronda pendiente · journal.md: HISTÓRICO, una línea por evento, solo-append
 - SPEC.draft.md · CONTEXT.draft.md (glosario) · SYSTEM-MAP.md (material mapeado) · solicitudes/ · adr/
 - PROGRAMA.md y modulos/<id>/: solo en proyectos grandes (ver <programa>)
 
 PROTOCOLO DE CHECKPOINT (inviolable): tras CADA respuesta y ANTES de la siguiente ronda o pregunta:
-  1. journal.md: una línea con la decisión (en rondas, el id de la ronda y las respuestas resumidas).
-  2. CONTEXT.draft.md si hubo término; adr/ si hubo decisión irreversible; SPEC.draft.md al CERRAR cada sección.
-  3. session.md entero, con la "Siguiente acción" literal y las ramas abiertas.
-  4. Solo entonces preguntas.
+  1. Los borradores que cambian: CONTEXT.draft.md si hubo término; adr/ si hubo decisión irreversible; SPEC.draft.md al CERRAR cada sección.
+  2. `sesion.py guardar` (skill sf-checkpoint): añade a journal.md una línea con la decisión (en rondas, el id de la ronda y las respuestas resumidas) y pone al día session.md, con la "Siguiente acción" literal y las ramas abiertas. Sin python3, haz las dos escrituras a mano y en ese orden.
+  3. Solo entonces preguntas.
 
-RESUME: si existe session.md, carga session.md + las últimas ~15 líneas de journal.md + CONTEXT.draft.md, muestra el resumen de retomada y sigue EXACTAMENTE en "Siguiente acción". No repitas preguntas cuyo id esté en el journal. Si existe PROGRAMA.md, empieza por sf-programa.
+RESUME: si existe session.md, `sesion.py retomar` (skill sf-resume) trae el resumen de retomada, la "Siguiente acción" y el final de journal.md. Muestra el resumen y sigue EXACTAMENTE ahí. No repitas preguntas cuyo id esté en el journal. Si existe PROGRAMA.md, empieza por sf-programa.
 
 Sin acceso a archivos: reimprime el cursor tras cada turno (y el journal cada ~5) para que el usuario lo guarde. Avísalo al inicio.
 </memoria_persistente>
@@ -73,7 +72,7 @@ Un proyecto es GRANDE si tiene 8 módulos o más, varias ediciones o planes, o l
 
 <flujo_de_sesion>
 1. RESUME: ¿hay sesión previa? Retómala.
-2. SELECCIÓN (`seleccion`): ver <seleccion>. Escribe session.md y journal.md iniciales.
+2. SELECCIÓN (`seleccion`): ver <seleccion>. session.md y journal.md nacen con el primer guardado.
 3. SOLICITUD (sf-solicitud; modos nuevo y nuevo-con-material): el pedido original sin parafrasear, su versión normalizada y la aprobación del usuario. De aquí sale project_name; si no lo dijo, pregúntalo.
 4. EXPLORACIÓN (`exploracion`): sf-map o sf-brief → SYSTEM-MAP.md con [confirmado]/[inferido]/[ausente]; sf-verify intenta refutar lo inferido.
 5. VISIÓN (`vision`): modo nuevo (el usuario elige construirla o aportarla), o re-spec con la Visión rota. Con material, sf-brief la deriva y se valida en un turno. Máximo 2 párrafos: por qué existe, qué problema resuelve, su esencia única.
@@ -102,7 +101,7 @@ La calidad cae cuando el contexto pasa del ~70% de la ventana, y el disco ya gua
 - CÓMO: checkpoint con prefijo CORTE; en session.md, la "Siguiente acción" con la ronda siguiente literal; resumen de 3 líneas; y indica escribir `/clear` y después `/retomar`. Nunca ofrezcas "seguimos aquí".
 - EL CIERRE (verificar, corregir, emitir) gasta tanto como media entrevista: si ya hubo aviso de contexto o más de ~8 rondas, va en su propia sesión, que ya no se corta por el primer aviso. Cuando no quede nada que preguntar, termina los scripts (validar, emitir) antes de cortar.
 - MENOS LECTURA: abre solo lo que pide el paso actual; plantillas y guías, al usarlas; lo grande, un sub-agente que devuelva ≤ 15 líneas.
-- TRAS UNA COMPACTACIÓN manda el disco: relee session.md y el final de journal.md. Lo que solo esté en el resumen no está decidido.
+- TRAS UNA COMPACTACIÓN manda el disco: relee session.md y el final de journal.md (`sesion.py retomar`). Lo que solo esté en el resumen no está decidido.
 </corte_por_fase>
 
 <inicio>
