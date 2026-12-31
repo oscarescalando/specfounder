@@ -5,6 +5,11 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## Sin publicar
+
+### 🚀 Funcionalidades
+- **CI local para quien desarrolla el kit (`.githooks/pre-push`):** antes de cada `git push`, ejecuta `validar_kit.py` sobre el último commit de cada rama o etiqueta que se sube, en una copia temporal y no en la carpeta de trabajo. Usa el `python3` del PATH y, si es otra versión, también `/usr/bin/python3`. Si algo falla o no se puede comprobar, detiene el push. Se activa una vez por clon con `git config core.hooksPath .githooks`; no se instala en los proyectos destino.
+
 ## v2.7.1 (2026-12-30)
 
 Corrige tres protecciones que podían dar por bueno lo que no lo era: la barrera de commits, los hooks que se instalan en Claude Code y el comando con el que se verifica cada tarea. El flujo de entrevista no cambia.
