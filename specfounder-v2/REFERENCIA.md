@@ -184,6 +184,15 @@ plan.py validar [RUTA]      forma del plan: ≥ 1 fase, ≥ 1 paso, sin fase vac
 plan.py --self-test
 ```
 
+### `scripts/probar_instalacion.py`
+
+prueba de extremo a extremo de install-claude-code.sh.
+
+```
+probar_instalacion.py [RAIZ]      RAIZ = copia del kit que se prueba (por defecto, este repo)
+probar_instalacion.py --self-test lo mismo, sobre este repo
+```
+
 ### `scripts/programa.py`
 
 proyectos grandes: módulos, dependencias, ediciones y qué cargar en cada sesión (0 tokens).

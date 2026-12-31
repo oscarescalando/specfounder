@@ -18,7 +18,8 @@ Comprueba:
   - EMPEZAR-AQUI.md: su bloque entre marcadores es idéntico al del monolito canónico
   - paridad coordinator ↔ monolito: los marcadores de reglas inviolables están en ambos
   - topes: ningún .md del kit > 150 KB ni con líneas > 1.500 caracteres
-  - scripts con --self-test en verde y REFERENCIA.md al día
+  - scripts y barrera de commits con --self-test en verde (probar_instalacion.py instala el kit en
+    proyectos temporales y prueba allí sus hooks) y REFERENCIA.md al día
 
 Exit 0 si todo pasa, 1 si hay fallos.
 """
@@ -27,6 +28,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 MAX_DESC_SKILL, MAX_DESC_AGENTE, MAX_LINEAS_SKILL, MAX_SIEMPRE_KB = 300, 350, 120, 9.5
@@ -283,14 +285,16 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
     r.append((len(escenarios) >= 3, f"evals/scenarios tiene escenarios dorados (encontrados {len(escenarios)})"))
 
     if correr_scripts:
-        for script in ("medir_sesiones.py", "superficies.py", "instalar.py", "capacidad.py",
-                       "construir_plugin.py", "generar_referencia.py", "validar_kit.py", "validar_spec.py",
-                       "validar_preparacion.py", "tareas.py", "plan.py", "clasificar_riesgo.py", "tablero.py",
-                       "programa.py", "spec_html.py", "riesgos.py", "observabilidad.py"):
-            ruta = raiz / "scripts" / script
-            if ruta.is_file():
-                p = subprocess.run([sys.executable, str(ruta), "--self-test"], capture_output=True, text=True)
-                r.append((p.returncode == 0, f"scripts/{script} --self-test en verde"))
+        scripts = [f"scripts/{s}" for s in (
+            "medir_sesiones.py", "superficies.py", "instalar.py", "capacidad.py",
+            "construir_plugin.py", "generar_referencia.py", "validar_kit.py", "validar_spec.py",
+            "validar_preparacion.py", "tareas.py", "plan.py", "clasificar_riesgo.py", "tablero.py",
+            "programa.py", "spec_html.py", "riesgos.py", "observabilidad.py", "probar_instalacion.py")]
+        scripts = [s for s in (*scripts, "specfounder-v2/gates/validar_commits.py") if (raiz / s).is_file()]
+        with ThreadPoolExecutor() as hilos:  # cada self-test usa su propia carpeta temporal
+            pruebas = hilos.map(lambda s: subprocess.run([sys.executable, str(raiz / s), "--self-test"],
+                                                         capture_output=True, text=True), scripts)
+            r += [(p.returncode == 0, f"{s} --self-test en verde") for s, p in zip(scripts, pruebas)]
         g = raiz / "scripts" / "generar_referencia.py"
         if g.is_file():
             p = subprocess.run([sys.executable, str(g), "--comprobar"], capture_output=True, text=True)

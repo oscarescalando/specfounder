@@ -48,7 +48,7 @@ python3 scripts/instalar.py <ide> <proyecto>          # puntero (recomendado: 0 
 python3 scripts/instalar.py <ide> <proyecto> --siempre  # monolito incrustado en la regla
 python3 scripts/instalar.py <ide> <proyecto> --actualizar  # sustituye el kit de una versión anterior
 python3 scripts/instalar.py <ide> --comprobar <proyecto>  # drift check contra el monolito canónico
-python3 scripts/install-claude-code.sh <proyecto>     # claude-code: instalador completo (+ --con-barrera)
+bash scripts/install-claude-code.sh <proyecto>        # claude-code: instalador completo (+ --con-barrera)
 ```
 
 `--comprobar` verifica: el monolito vendido coincide con el canónico, la regla es el puntero

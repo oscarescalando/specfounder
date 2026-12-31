@@ -115,6 +115,7 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 │   ├── capacidad.py                   ← inventario de capacidad de verificación del proyecto destino
 │   ├── build-empezar-aqui.sh          ← regenera EMPEZAR-AQUI.md desde el monolito canónico
 │   ├── validar_kit.py                 ← comprobaciones del kit: versión, presupuesto always-on, paridad, topes
+│   ├── probar_instalacion.py          ← instala el kit en proyectos temporales y prueba allí hooks y barrera
 │   ├── generar_referencia.py          ← genera el catálogo de specfounder-v2/REFERENCIA.md
 │   ├── validar_spec.py                ← gate G1: valida la forma y completitud del SPEC.draft (0 tokens)
 │   ├── validar_preparacion.py         ← gate G7: ¿listo para implementar? G1 + trazabilidad SPEC↔TASKS
@@ -151,7 +152,7 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
     │                                    sf-capacidad, sf-documentar, sf-retro, sf-crear-regla
     │                                    (convención: skills/ANATOMIA.md · catálogo: REFERENCIA.md)
     ├── persistence/                   ← STATE-SCHEMA.md + templates (estado, spec, programa, módulo, plan, tareas, ADR, issue, commit, PR)
-    ├── gates/                         ← doble barrera de commits para proyectos destino (--con-barrera)
+    ├── gates/                         ← barrera de commits para proyectos destino: mensajes y secretos (--con-barrera)
     ├── integrations/                  ← claude-code, codex, opencode, cursor, antigravity + SUPERFICIES.md
     │                                    (tabla generada de qué soporta cada IDE — fail-closed)
     └── RENDIMIENTO.md                 ← estrategia de eficiencia de tokens (exploración aislada + lotes + journal)
