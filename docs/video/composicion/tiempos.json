@@ -1,0 +1,670 @@
+{
+ "fps": 30,
+ "duracion": 202.46666666666667,
+ "escenas": [
+  {
+   "id": "gancho",
+   "titulo": "El problema",
+   "transicion": "Trazo de plano",
+   "ini": 0,
+   "fin": 14.5333,
+   "frases": [
+    {
+     "texto": "Tienes una idea clara en la cabeza.",
+     "ini": 0.75,
+     "fin": 2.774,
+     "wav": "f00.wav"
+    },
+    {
+     "texto": "Se la cuentas a una IA, y cada quien entiende algo distinto.",
+     "ini": 3.094,
+     "fin": 6.856,
+     "wav": "f01.wav"
+    },
+    {
+     "texto": "SpecFounder evita ese malentendido: te entrevista y convierte tu idea en un plano, antes de construir.",
+     "ini": 7.176,
+     "fin": 13.818,
+     "wav": "f02.wav"
+    }
+   ]
+  },
+  {
+   "id": "dominios",
+   "titulo": "Qué puedes crear",
+   "transicion": "Barrido lateral",
+   "ini": 14.5333,
+   "fin": 24.3667,
+   "frases": [
+    {
+     "texto": "Sirve para software, con cualquier tecnología.",
+     "ini": 15.283,
+     "fin": 18.387,
+     "wav": "f03.wav"
+    },
+    {
+     "texto": "Y también para obras creativas: novelas, series de imágenes o guiones de video.",
+     "ini": 18.707,
+     "fin": 23.669,
+     "wav": "f04.wav"
+    }
+   ]
+  },
+  {
+   "id": "instalar",
+   "titulo": "Paso 1: instalar",
+   "transicion": "Empuje vertical",
+   "ini": 24.3667,
+   "fin": 38.5333,
+   "frases": [
+    {
+     "texto": "Paso uno: instálalo en tu proyecto.",
+     "ini": 25.117,
+     "fin": 27.484,
+     "wav": "f05.wav"
+    },
+    {
+     "texto": "En Claude Code basta un comando, que copia los comandos, los agentes y las habilidades.",
+     "ini": 27.804,
+     "fin": 33.332,
+     "wav": "f06.wav"
+    },
+    {
+     "texto": "También hay guías para Cursor, Codex, OpenCode y Antigravity.",
+     "ini": 33.652,
+     "fin": 37.834,
+     "wav": "f07.wav"
+    }
+   ]
+  },
+  {
+   "id": "comandos",
+   "titulo": "Tres comandos",
+   "transicion": "Barrido lateral",
+   "ini": 38.5333,
+   "fin": 50.9333,
+   "frases": [
+    {
+     "texto": "Todo se maneja con tres comandos.",
+     "ini": 39.283,
+     "fin": 41.273,
+     "wav": "f08.wav"
+    },
+    {
+     "texto": "/iniciar, para empezar un proyecto.",
+     "ini": 41.593,
+     "fin": 44.273,
+     "wav": "f09.wav"
+    },
+    {
+     "texto": "/retomar, para seguir donde quedaste.",
+     "ini": 44.593,
+     "fin": 47.318,
+     "wav": "f10.wav"
+    },
+    {
+     "texto": "Y /ayuda, para resolver tus dudas.",
+     "ini": 47.638,
+     "fin": 50.242,
+     "wav": "f11.wav"
+    }
+   ]
+  },
+  {
+   "id": "crear",
+   "titulo": "Paso 2: crear el proyecto",
+   "transicion": "Empuje vertical",
+   "ini": 50.9333,
+   "fin": 66.7333,
+   "frases": [
+    {
+     "texto": "Paso dos: escribe /iniciar.",
+     "ini": 51.683,
+     "fin": 53.925,
+     "wav": "f12.wav"
+    },
+    {
+     "texto": "Primero dices qué vas a crear.",
+     "ini": 54.245,
+     "fin": 55.936,
+     "wav": "f13.wav"
+    },
+    {
+     "texto": "Después eliges el formato del resultado, y si partes de cero o de algo que ya existe.",
+     "ini": 56.256,
+     "fin": 61.595,
+     "wav": "f14.wav"
+    },
+    {
+     "texto": "¿No sabes qué responder? Cada pregunta trae una recomendación.",
+     "ini": 61.915,
+     "fin": 66.03,
+     "wav": "f15.wav"
+    }
+   ]
+  },
+  {
+   "id": "vision",
+   "titulo": "Visión y entrevista",
+   "transicion": "Barrido lateral",
+   "ini": 66.7333,
+   "fin": 83.8333,
+   "frases": [
+    {
+     "texto": "Cuentas tu idea con tus palabras y recibes tres visiones. Tú eliges una.",
+     "ini": 67.483,
+     "fin": 72.078,
+     "wav": "f16.wav"
+    },
+    {
+     "texto": "Luego, la entrevista avanza en rondas cortas por seis secciones: visión, usuarios, funcionalidades, flujos, arquitectura y requisitos no funcionales.",
+     "ini": 72.398,
+     "fin": 83.141,
+     "wav": "f17.wav"
+    }
+   ]
+  },
+  {
+   "id": "existente",
+   "titulo": "Proyecto existente",
+   "transicion": "Barrido lateral",
+   "ini": 83.8333,
+   "fin": 95.5667,
+   "frases": [
+    {
+     "texto": "¿Ya tienes código? Varios exploradores lo leen en paralelo.",
+     "ini": 84.583,
+     "fin": 88.319,
+     "wav": "f18.wav"
+    },
+    {
+     "texto": "Cada hallazgo indica el archivo y la línea de donde salió. Tú confirmas, y completas lo que falta.",
+     "ini": 88.638,
+     "fin": 94.855,
+     "wav": "f19.wav"
+    }
+   ]
+  },
+  {
+   "id": "memoria",
+   "titulo": "Carpeta de trabajo",
+   "transicion": "Empuje vertical",
+   "ini": 95.5667,
+   "fin": 114.7667,
+   "frases": [
+    {
+     "texto": "Cada respuesta se guarda en la carpeta .specfounder.",
+     "ini": 96.317,
+     "fin": 99.854,
+     "wav": "f20.wav"
+    },
+    {
+     "texto": "session.md marca en qué pregunta vas, y journal.md guarda el historial de decisiones.",
+     "ini": 100.174,
+     "fin": 104.846,
+     "wav": "f21.wav"
+    },
+    {
+     "texto": "Al lado viven los borradores de la especificación y del glosario.",
+     "ini": 105.166,
+     "fin": 108.699,
+     "wav": "f22.wav"
+    },
+    {
+     "texto": "Si la sesión se cierra, escribe /retomar y continúas sin repetir preguntas.",
+     "ini": 109.019,
+     "fin": 114.077,
+     "wav": "f23.wav"
+    }
+   ]
+  },
+  {
+   "id": "emision",
+   "titulo": "Paso 3: emitir",
+   "transicion": "Barrido lateral",
+   "ini": 114.7667,
+   "fin": 133.6,
+   "frases": [
+    {
+     "texto": "Paso tres: revisar y emitir. Un verificador busca contradicciones, y tú apruebas.",
+     "ini": 115.517,
+     "fin": 121.205,
+     "wav": "f24.wav"
+    },
+    {
+     "texto": "Los documentos finales quedan ordenados en la carpeta docs: especificación, contratos y decisiones.",
+     "ini": 121.525,
+     "fin": 128.246,
+     "wav": "f25.wav"
+    },
+    {
+     "texto": "Puedes emitirlos como OpenSpec, Spec-Kit o formato genérico.",
+     "ini": 128.566,
+     "fin": 132.917,
+     "wav": "f26.wav"
+    }
+   ]
+  },
+  {
+   "id": "html",
+   "titulo": "Documentación HTML",
+   "transicion": "Acercamiento a ventana",
+   "ini": 133.6,
+   "fin": 159.3,
+   "frases": [
+    {
+     "texto": "Y así se ve el resultado: una página HTML, en un solo archivo, que abres sin internet.",
+     "ini": 134.35,
+     "fin": 140.726,
+     "wav": "f27.wav"
+    },
+    {
+     "texto": "Este es Facturador, el ejemplo incluido en el repositorio.",
+     "ini": 141.046,
+     "fin": 144.771,
+     "wav": "f28.wav"
+    },
+    {
+     "texto": "El mapa muestra cómo se relacionan sus veinticuatro módulos.",
+     "ini": 145.091,
+     "fin": 148.686,
+     "wav": "f29.wav"
+    },
+    {
+     "texto": "Al elegir uno, ves qué necesita y quién lo usa.",
+     "ini": 149.006,
+     "fin": 151.955,
+     "wav": "f30.wav"
+    },
+    {
+     "texto": "Cada módulo tiene su ficha, y también encuentras las versiones y planes, el glosario y las decisiones.",
+     "ini": 152.275,
+     "fin": 158.611,
+     "wav": "f31.wav"
+    }
+   ]
+  },
+  {
+   "id": "extras",
+   "titulo": "Proyectos grandes y extras",
+   "transicion": "Barrido lateral",
+   "ini": 159.3,
+   "fin": 172.0,
+   "frases": [
+    {
+     "texto": "¿Tu proyecto es grande? Trabajas módulo por módulo, cada uno en su propia sesión.",
+     "ini": 160.05,
+     "fin": 165.436,
+     "wav": "f32.wav"
+    },
+    {
+     "texto": "Y si lo necesitas, sumas una guía de diseño, una matriz de riesgo u observabilidad.",
+     "ini": 165.756,
+     "fin": 171.287,
+     "wav": "f33.wav"
+    }
+   ]
+  },
+  {
+   "id": "construir",
+   "titulo": "Paso 4: construir",
+   "transicion": "Empuje vertical",
+   "ini": 172.0,
+   "fin": 187.3,
+   "frases": [
+    {
+     "texto": "Paso cuatro: construir. El mismo kit ejecuta el plan, tarea por tarea.",
+     "ini": 172.75,
+     "fin": 177.776,
+     "wav": "f34.wav"
+    },
+    {
+     "texto": "Verifica cada una, revisa los cambios según su riesgo, y pone al día la documentación.",
+     "ini": 178.096,
+     "fin": 183.736,
+     "wav": "f35.wav"
+    },
+    {
+     "texto": "Lo aprendido queda como reglas de tu proyecto.",
+     "ini": 184.055,
+     "fin": 186.609,
+     "wav": "f36.wav"
+    }
+   ]
+  },
+  {
+   "id": "cierre",
+   "titulo": "Resumen",
+   "transicion": "Trazo de plano",
+   "ini": 187.3,
+   "fin": 202.4667,
+   "frases": [
+    {
+     "texto": "En resumen: instala, inicia, responde, emite y construye.",
+     "ini": 188.05,
+     "fin": 192.659,
+     "wav": "f37.wav"
+    },
+    {
+     "texto": "SpecFounder. Primero el plano, después la obra.",
+     "ini": 192.979,
+     "fin": 196.573,
+     "wav": "f38.wav"
+    },
+    {
+     "texto": "Escribe /iniciar, y cuéntale tu idea.",
+     "ini": 196.893,
+     "fin": 199.57,
+     "wav": "f39.wav"
+    }
+   ]
+  }
+ ],
+ "subs": [
+  [
+   0.75,
+   3.024,
+   "Tienes una idea clara en la cabeza."
+  ],
+  [
+   3.094,
+   7.106,
+   "Se la cuentas a una IA, y cada quien entiende algo distinto."
+  ],
+  [
+   7.176,
+   9.478,
+   "SpecFounder evita ese malentendido:"
+  ],
+  [
+   9.478,
+   14.068,
+   "te entrevista y convierte tu idea en un plano, antes de construir."
+  ],
+  [
+   15.283,
+   18.637,
+   "Sirve para software, con cualquier tecnología."
+  ],
+  [
+   18.707,
+   20.679,
+   "Y también para obras creativas:"
+  ],
+  [
+   20.679,
+   23.919,
+   "novelas, series de imágenes o guiones de video."
+  ],
+  [
+   25.117,
+   27.734,
+   "Paso uno: instálalo en tu proyecto."
+  ],
+  [
+   27.804,
+   29.861,
+   "En Claude Code basta un comando,"
+  ],
+  [
+   29.861,
+   33.582,
+   "que copia los comandos, los agentes y las habilidades."
+  ],
+  [
+   33.652,
+   38.084,
+   "También hay guías para Cursor, Codex, OpenCode y Antigravity."
+  ],
+  [
+   39.283,
+   41.523,
+   "Todo se maneja con tres comandos."
+  ],
+  [
+   41.593,
+   44.523,
+   "/iniciar, para empezar un proyecto."
+  ],
+  [
+   44.593,
+   47.568,
+   "/retomar, para seguir donde quedaste."
+  ],
+  [
+   47.638,
+   50.492,
+   "Y /ayuda, para resolver tus dudas."
+  ],
+  [
+   51.683,
+   54.175,
+   "Paso dos: escribe /iniciar."
+  ],
+  [
+   54.245,
+   56.186,
+   "Primero dices qué vas a crear."
+  ],
+  [
+   56.256,
+   58.798,
+   "Después eliges el formato del resultado,"
+  ],
+  [
+   58.798,
+   61.845,
+   "y si partes de cero o de algo que ya existe."
+  ],
+  [
+   61.915,
+   66.28,
+   "¿No sabes qué responder? Cada pregunta trae una recomendación."
+  ],
+  [
+   67.483,
+   69.554,
+   "Cuentas tu idea con tus palabras"
+  ],
+  [
+   69.554,
+   72.328,
+   "y recibes tres visiones. Tú eliges una."
+  ],
+  [
+   72.398,
+   75.614,
+   "Luego, la entrevista avanza en rondas cortas"
+  ],
+  [
+   75.614,
+   79.56,
+   "por seis secciones: visión, usuarios, funcionalidades,"
+  ],
+  [
+   79.56,
+   83.391,
+   "flujos, arquitectura y requisitos no funcionales."
+  ],
+  [
+   84.583,
+   88.569,
+   "¿Ya tienes código? Varios exploradores lo leen en paralelo."
+  ],
+  [
+   88.638,
+   92.355,
+   "Cada hallazgo indica el archivo y la línea de donde salió."
+  ],
+  [
+   92.355,
+   95.105,
+   "Tú confirmas, y completas lo que falta."
+  ],
+  [
+   96.317,
+   100.104,
+   "Cada respuesta se guarda en la carpeta .specfounder."
+  ],
+  [
+   100.174,
+   102.232,
+   "session.md marca en qué pregunta vas,"
+  ],
+  [
+   102.232,
+   105.096,
+   "y journal.md guarda el historial de decisiones."
+  ],
+  [
+   105.166,
+   106.712,
+   "Al lado viven los borradores"
+  ],
+  [
+   106.712,
+   108.949,
+   "de la especificación y del glosario."
+  ],
+  [
+   109.019,
+   110.591,
+   "Si la sesión se cierra,"
+  ],
+  [
+   110.591,
+   114.327,
+   "escribe /retomar y continúas sin repetir preguntas."
+  ],
+  [
+   115.517,
+   117.508,
+   "Paso tres: revisar y emitir."
+  ],
+  [
+   117.508,
+   121.455,
+   "Un verificador busca contradicciones, y tú apruebas."
+  ],
+  [
+   121.525,
+   124.2,
+   "Los documentos finales quedan ordenados"
+  ],
+  [
+   124.2,
+   128.496,
+   "en la carpeta docs: especificación, contratos y decisiones."
+  ],
+  [
+   128.566,
+   133.167,
+   "Puedes emitirlos como OpenSpec, Spec-Kit o formato genérico."
+  ],
+  [
+   134.35,
+   137.5,
+   "Y así se ve el resultado: una página HTML,"
+  ],
+  [
+   137.5,
+   140.976,
+   "en un solo archivo, que abres sin internet."
+  ],
+  [
+   141.046,
+   145.021,
+   "Este es Facturador, el ejemplo incluido en el repositorio."
+  ],
+  [
+   145.091,
+   148.936,
+   "El mapa muestra cómo se relacionan sus veinticuatro módulos."
+  ],
+  [
+   149.006,
+   152.205,
+   "Al elegir uno, ves qué necesita y quién lo usa."
+  ],
+  [
+   152.275,
+   153.969,
+   "Cada módulo tiene su ficha,"
+  ],
+  [
+   153.969,
+   158.861,
+   "y también encuentras las versiones y planes, el glosario y las decisiones."
+  ],
+  [
+   160.05,
+   161.618,
+   "¿Tu proyecto es grande?"
+  ],
+  [
+   161.618,
+   163.459,
+   "Trabajas módulo por módulo,"
+  ],
+  [
+   163.459,
+   165.686,
+   "cada uno en su propia sesión."
+  ],
+  [
+   165.756,
+   168.724,
+   "Y si lo necesitas, sumas una guía de diseño,"
+  ],
+  [
+   168.724,
+   171.537,
+   "una matriz de riesgo u observabilidad."
+  ],
+  [
+   172.75,
+   174.425,
+   "Paso cuatro: construir."
+  ],
+  [
+   174.425,
+   178.026,
+   "El mismo kit ejecuta el plan, tarea por tarea."
+  ],
+  [
+   178.096,
+   179.305,
+   "Verifica cada una,"
+  ],
+  [
+   179.305,
+   181.655,
+   "revisa los cambios según su riesgo,"
+  ],
+  [
+   181.655,
+   183.986,
+   "y pone al día la documentación."
+  ],
+  [
+   184.055,
+   186.859,
+   "Lo aprendido queda como reglas de tu proyecto."
+  ],
+  [
+   188.05,
+   192.909,
+   "En resumen: instala, inicia, responde, emite y construye."
+  ],
+  [
+   192.979,
+   196.823,
+   "SpecFounder. Primero el plano, después la obra."
+  ],
+  [
+   196.893,
+   199.82,
+   "Escribe /iniciar, y cuéntale tu idea."
+  ]
+ ]
+}

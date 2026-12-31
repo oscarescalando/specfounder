@@ -14,6 +14,14 @@ Repositorio de **especificaciones de agentes** para Spec-Driven Development (SDD
 >
 > El resto de este README es la documentación completa.
 
+### 🎬 Recorrido en video (3:22)
+
+[![Reproducir el recorrido por SpecFounder](docs/video/specfounder-recorrido-play.jpg)](https://cdn.jsdelivr.net/gh/oscarescalando/specfounder@main/docs/video/specfounder-recorrido.mp4)
+
+**[▶ Reproducir el video](https://cdn.jsdelivr.net/gh/oscarescalando/specfounder@main/docs/video/specfounder-recorrido.mp4)** · [archivo en el repositorio](docs/video/specfounder-recorrido.mp4)
+
+Instalación, comandos, creación de un proyecto, carpetas, documentación HTML y construcción, con narración y subtítulos. Detalles en [docs/video/](docs/video/README.md).
+
 ---
 
 ## Obtener el proyecto
@@ -56,7 +64,7 @@ Contiene dos generaciones del agente:
     ```bash
     # Instalación del plugin (probada de punta a punta en v2.5.1)
     claude plugin marketplace add <ruta-o-repo-de-specfounder>   # registra este repo como marketplace
-    claude plugin install specfounder@specfounder                # comandos, 10 agentes, 24 skills, 7 hooks
+    claude plugin install specfounder@specfounder                # comandos, 11 agentes, 27 skills, 7 hooks
     claude plugin details specfounder                            # inventario + costo always-on
     ```
 
@@ -123,6 +131,7 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 │   └── marketplace.json               ← registra este repo como marketplace de Claude Code (plugin: ./plugin)
 ├── plugin/                            ← 📦 plugin de Claude Code, GENERADO (construir_plugin.py; no editar)
 ├── example/                           ← ejemplo completo: un SaaS de 24 módulos, su documentación y cómo se creó
+├── docs/video/                        ← recorrido en video (3:22) y la composición con la que se genera
 ├── evals/                             ← escenarios dorados para evaluar cambios al sistema
 └── specfounder-v2/
     ├── core/coordinator.md            ← núcleo de la sesión (hilo principal)
