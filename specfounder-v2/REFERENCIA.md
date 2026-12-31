@@ -32,7 +32,7 @@
 | `sf-emit` | Emite los artefactos finales del spec en la metodología elegida (OpenSpec, GitHub Spec-Kit, SDD genérico o Biblia creativa) con el formato literal del destino, los valida y genera el handoff. Úsala al cierre, tras la pasada de sf-verify. | 20 | — |
 | `sf-glossary-sync` | Reconcilia el glosario CONTEXT con el resto del spec. Úsala cuando un término aparezca con dos significados, o periódicamente para detectar términos del SPEC que no estén canonizados en CONTEXT. | 25 | — |
 | `sf-html` | Genera la documentación HTML del spec para personas — mapa de relaciones entre módulos, ediciones, glosario y decisiones en un solo archivo. Úsala al cerrar un módulo o el spec, o cuando el usuario quiera ver o compartir lo especificado. | 16 | — |
-| `sf-implementar` | Ejecuta TASKS.md tarea a tarea delegando en el sub-agente sf-implementador, con gate G7, verificación contra el SC y un commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino. | 23 | — |
+| `sf-implementar` | Ejecuta TASKS.md tarea a tarea delegando en el sub-agente sf-implementador, con gate G7, verificación contra el SC y un commit por tarea. Úsala cuando ya hay spec y tareas, o un plan corto, y toca construir en el proyecto destino. | 25 | — |
 | `sf-implementar-fase` | Implementa una fase completa de TASKS.md en lote — tareas independientes en implementadores paralelos, cada una verificada contra su SC, con corte y aprobación al final. Úsala para avanzar por fases enteras en lugar de tarea a tarea. | 18 | — |
 | `sf-map` | Mapea un sistema existente de forma agéntica antes de entrevistar. Inventaría el repo, lanza exploradores en paralelo por dimensión, sintetiza un SYSTEM-MAP.md con evidencia (archivo:línea) y prepara la confirmación por lotes. Úsala en modo existente o re-spec-parcial, antes de la entrevista. | 63 | — |
 | `sf-observabilidad` | Observabilidad opcional con OpenTelemetry sobre un spec ya emitido — qué flujos seguir, con qué pasos y cómo probarlo, en cualquier lenguaje. Úsala cuando el usuario acepta aplicarla tras emitir, o la pide para un flujo. | 30 | `arranque.md` |
@@ -41,7 +41,7 @@
 | `sf-programa` | Conduce proyectos grandes repartidos en módulos relacionados — lo común en PROGRAMA.md, una sesión por módulo y contratos entre ellos. Úsala con 8 o más módulos, varias ediciones o planes, varias personas, o al retomar un proyecto con PROGRAMA.md. | 51 | — |
 | `sf-resume` | Recupera una sesión SpecFounder interrumpida. Úsala al activar el agente para detectar .specfounder/session.md, mostrar un resumen de lo realizado y retomar exactamente donde quedó, sin repetir preguntas. | 24 | — |
 | `sf-retro` | Retrospectiva del ciclo en 3 preguntas — qué el spec no vio, qué se hizo dos veces y qué regla nueva emerge; deja el aprendizaje en el journal y propón regla o re-spec. Úsala al cerrar una fase grande, un release o el proyecto. | 26 | — |
-| `sf-revisar` | Revisión por capas según el riesgo real del diff — clasifica con clasificar_riesgo.py y solo escala a sub-agentes de revisión (calidad, seguridad, refutador) cuando el nivel lo pide. Úsala tras implementar una tarea, una fase o antes de un release. | 26 | — |
+| `sf-revisar` | Revisión por capas según el riesgo real del diff — clasifica con clasificar_riesgo.py y solo escala a sub-agentes de revisión (calidad, seguridad, refutador) cuando el nivel lo pide. Úsala tras implementar una tarea, una fase o antes de un release. | 27 | — |
 | `sf-riesgos` | Matriz de riesgo opcional sobre un spec ya emitido — seguridad, fallos técnicos y riesgos del proyecto, con controles que pasan a tareas. Úsala cuando el usuario acepta aplicarla tras emitir, o la pide para un proyecto o funcionalidad. | 34 | — |
 | `sf-solicitud` | Registra la solicitud original del usuario como trazabilidad de origen. Captura el pedido textual SIN parafrasear, lo normaliza en un prompt SDD y lo aprueba antes de la Visión o del mapeo. Úsala al iniciar una sesión nueva (modo nuevo o nuevo-con-material), antes de sf-vision o sf-brief. | 30 | — |
 | `sf-tablero` | Visibilidad de la sesión sin gastar tokens, vía el tablero vivo (.specfounder/TABLERO.md) que los hooks alimentan solos. Úsala para anotar notas o pendientes, fijar la fase, lanzar el cronista al volver el usuario, o indicar cómo ver el tablero. Nunca leas ni pegues el tablero en el chat. | 24 | — |
@@ -117,6 +117,8 @@ nivel de riesgo de un diff para decidir la revisión, sin modelo.
 ```
 clasificar_riesgo.py [RUTA_DIFF]   lee el diff de RUTA_DIFF o de stdin (salida de `git diff`)
 clasificar_riesgo.py --json [...]  mismo análisis, salida JSON
+clasificar_riesgo.py --conservar CONF PROYECTO   pasa a .specfounder/ las reglas tuyas que haya en CONF, la
+                                   copia instalada (lo hacen los instaladores antes de renovarla)
 clasificar_riesgo.py --self-test
 ```
 
@@ -180,13 +182,13 @@ planes cortos por fases (carril de sf-plan-corto), sin modelo.
 plan.py lista [RUTA]        pasos del plan con su fase y estado
 plan.py siguiente [RUTA]    el paso que toca: primer `- [ ]` de la primera fase inconclusa
 plan.py estado [RUTA]       avance por fase (hechos/total)
-plan.py validar [RUTA]      forma del plan: ≥ 1 fase, ≥ 1 paso, sin fase vacía
+plan.py validar [RUTA]      forma del plan: nada sin leer, ≥ 1 fase, ≥ 1 paso, sin fase vacía
 plan.py --self-test
 ```
 
 ### `scripts/probar_instalacion.py`
 
-prueba de extremo a extremo de install-claude-code.sh.
+prueba de extremo a extremo de los instaladores, sobre todo de install-claude-code.sh.
 
 ```
 probar_instalacion.py [RAIZ]      RAIZ = copia del kit que se prueba (por defecto, este repo)
@@ -257,7 +259,7 @@ tareas.py lista [RUTA]                 tabla de tareas con estado, fase y depend
 tareas.py siguiente [TG-n] [RUTA]      paquete de la tarea: traza + el fragmento del SPEC que cubre
 tareas.py lote [RUTA]                  tareas de la fase en curso que pueden ir en paralelo ya
 tareas.py hecha TG-n [RUTA]            marca la tarea como hecha (edición mínima: [ ] → [x])
-tareas.py validar [RUTA]               forma del TASKS.md: ids, traza, prueba, dependencias, fases
+tareas.py validar [RUTA]               forma del TASKS.md: nada sin leer, ids, traza, prueba, dependencias, fases
 tareas.py issue TG-n [RUTA]            texto del issue (plantilla issue.template.md)
 tareas.py commit TG-n [RUTA] [--tipo fix]   mensaje de commit (plantilla commit.template.md)
 tareas.py pr [N] [RUTA]                texto del PR/merge de la fase N (por defecto, la última con tareas hechas)
@@ -278,8 +280,9 @@ validar_kit.py --self-test
 gate G7: ¿el proyecto está listo para implementar? (0 tokens)
 
 ```
-validar_preparacion.py [RUTA]     RUTA = proyecto o carpeta de módulo (.specfounder/modulos/<slug>)
-validar_preparacion.py --json [RUTA]
+validar_preparacion.py [RUTA]     RUTA = proyecto, carpeta de módulo (.specfounder/modulos/<slug>) o de un
+                                  plan corto (docs/planes/<slug>)
+validar_preparacion.py --json [RUTA]     lo mismo en JSON, con el mismo código de salida
 validar_preparacion.py --self-test
 ```
 
@@ -289,7 +292,8 @@ gate G1 de SpecFounder: valida la forma y completitud del spec neutral (sin mode
 
 ```
 validar_spec.py [RUTA]              proyecto (<ruta>/.specfounder/SPEC.draft.md + CONTEXT.draft.md si existe)
-                                    o carpeta de módulo (<ruta>/SPEC.draft.md, modo programa)
+                                    o carpeta de módulo (<ruta>/SPEC.draft.md, modo programa). Sin borrador,
+                                    el spec ya emitido: <ruta>/SPEC.md + CONTEXT.md
 validar_spec.py --spec ARCHIVO      valida un archivo de spec concreto (p. ej. un SPEC.md ya emitido)
 validar_spec.py --self-test
 ```

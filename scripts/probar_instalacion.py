@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""probar_instalacion.py — prueba de extremo a extremo de install-claude-code.sh.
+"""probar_instalacion.py — prueba de extremo a extremo de los instaladores, sobre todo de install-claude-code.sh.
 
 Uso:
   probar_instalacion.py [RAIZ]      RAIZ = copia del kit que se prueba (por defecto, este repo)
@@ -9,6 +9,7 @@ Instala el kit en proyectos temporales y comprueba lo que solo se ve una vez ins
   - los hooks de settings.json funcionan desde una subcarpeta y con espacios en la ruta
   - la barrera frena un secreto se haga como se haga el commit, y deja pasar todo lo demás
   - reinstalar sobre una versión anterior corrige sus hooks sin tocar lo que es del usuario
+  - las reglas de riesgo que el usuario añadió siguen valiendo tras reinstalar, también con instalar.py
 
 Exit 0 si todo pasa, 1 si hay fallos.
 """
@@ -151,8 +152,29 @@ def hooks_propios(kit: Path, base: Path) -> Resultado:
     ]
 
 
+def reglas_de_riesgo(kit: Path, base: Path) -> Resultado:
+    salida: Resultado = []
+    for nombre, scripts, orden in (
+            ("install-claude-code.sh", ".claude/specfounder/scripts", f'bash "{kit}/scripts/install-claude-code.sh" .'),
+            ("instalar.py", ".specfounder/scripts", f'"{sys.executable}" "{kit}/scripts/instalar.py" cursor .')):
+        proyecto = base / f"reglas con {nombre}"
+        proyecto.mkdir()
+        correr(orden, proyecto)
+        conf = proyecto / scripts / "rutas-sensibles.conf"
+        with conf.open("a", encoding="utf-8") as f:
+            f.write("src/fiscal/** | impuestos | ALTO\n")
+        p = correr(orden, proyecto)
+        riesgo = correr(f"python3 {scripts}/clasificar_riesgo.py", proyecto, "+++ b/src/fiscal/iva.ts\n@@ -0,0 +1 @@\n+x\n")
+        salida += [
+            (p.returncode == 0 and "NIVEL: ALTO" in riesgo.stdout, f"{nombre}: una regla de riesgo del usuario sigue valiendo al reinstalar"),
+            (".specfounder/rutas-sensibles.conf" in p.stdout, f"{nombre}: y se le dice dónde ha quedado"),
+            (conf.read_bytes() == (kit / "scripts" / conf.name).read_bytes(), f"{nombre}: el conf del kit queda renovado"),
+        ]
+    return salida
+
+
 def probar(kit: Path) -> Resultado:
-    pruebas = (instalacion_nueva, reinstalacion, hooks_propios)
+    pruebas = (instalacion_nueva, reinstalacion, hooks_propios, reglas_de_riesgo)
     with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor() as hilos:
         tandas = [hilos.submit(p, kit, Path(d)) for p in pruebas]
         return [x for t in tandas for x in t.result()]

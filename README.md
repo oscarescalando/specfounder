@@ -117,15 +117,15 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 │   ├── validar_kit.py                 ← comprobaciones del kit: versión, presupuesto always-on, paridad, topes
 │   ├── probar_instalacion.py          ← instala el kit en proyectos temporales y prueba allí hooks y barrera
 │   ├── generar_referencia.py          ← genera el catálogo de specfounder-v2/REFERENCIA.md
-│   ├── validar_spec.py                ← gate G1: valida la forma y completitud del SPEC.draft (0 tokens)
-│   ├── validar_preparacion.py         ← gate G7: ¿listo para implementar? G1 + trazabilidad SPEC↔TASKS
+│   ├── validar_spec.py                ← gate G1: valida la forma y completitud del spec, en borrador o ya emitido (0 tokens)
+│   ├── validar_preparacion.py         ← gate G7: ¿listo para implementar? G1 + trazabilidad SPEC↔TASKS, o la forma del plan corto
 │   ├── riesgos.py                     ← matriz de riesgo opcional: niveles, forma, evidencia y cierre
 │   ├── observabilidad.py              ← contrato opcional de observabilidad (OpenTelemetry): forma, evidencia y cierre
 │   ├── tareas.py                      ← cola de tareas: siguiente, lote paralelo, textos de issue/commit/PR
 │   ├── programa.py                    ← proyectos grandes: módulos, contratos, orden y coherencia
 │   ├── spec_html.py                   ← documentación HTML para personas con el mapa de relaciones
 │   ├── plan.py                        ← planes cortos por fases del carril sf-plan-corto
-│   ├── clasificar_riesgo.py           ← nivel de riesgo de un diff (ALTO/MEDIO/SIN_RIESGO) + rutas-sensibles.conf
+│   ├── clasificar_riesgo.py           ← nivel de riesgo de un diff (ALTO/MEDIO/SIN_RIESGO) según rutas-sensibles.conf
 │   ├── tablero.py                     ← tablero vivo de la sesión (lo alimentan los hooks)
 │   └── medir_sesiones.py              ← costo real en tokens de las sesiones (transcripciones locales)
 ├── .claude-plugin/
@@ -217,6 +217,19 @@ Los avisos automáticos solo existen en Claude Code; en otros entornos, el agent
 ## Plantillas
 
 Spec, plan, tareas, ADR, issue, commit y PR salen de [`persistence/templates/`](specfounder-v2/persistence/templates/), siempre con la misma forma. `tareas.py issue|commit TG-n` y `tareas.py pr` las rellenan desde TASKS.md sin gastar tokens. Para usar las tuyas, pon un archivo con el mismo nombre en `.specfounder/plantillas/`.
+
+## Qué se revisa a fondo
+
+`sf-revisar` lanza la revisión de seguridad cuando un cambio toca acceso, permisos, pagos o secretos. Si en tu proyecto hay algo más que lo merezca, decláralo en `.specfounder/rutas-sensibles.conf`; reinstalar el kit no toca ese archivo:
+
+```
+# patrón | área | nivel
+src/fiscal/** | impuestos | ALTO
+palabra:tarifas | precios | ALTO
+palabra:session, sessions | terapias | MEDIO
+```
+
+Tus reglas se suman a [las del kit](scripts/rutas-sensibles.conf), donde se explica el formato. La que nombra lo mismo que una del kit la sustituye: en el ejemplo, las sesiones son de terapia y dejan de contar como acceso.
 
 ---
 

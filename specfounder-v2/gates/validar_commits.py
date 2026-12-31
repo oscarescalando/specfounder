@@ -60,9 +60,11 @@ CREDENCIAL = re.compile(
 DE_EJEMPLO = re.compile(r"ejemplo|example|placeholder|xxxx|cambia|change[_ -]?(?:me|this)", re.IGNORECASE)  # en la línea
 DE_PRUEBA = re.compile(r"test|fake|dummy|mock|sample|prueba|your[_-]|tu[_-]", re.IGNORECASE)  # en el valor
 DIRECCION = re.compile(r"(?:~|\.{1,2})?/|[a-z][a-z0-9+.-]*://", re.IGNORECASE)  # ruta de archivo o URL
+# Reglas de un formulario («required|string|min:8»): dicen cómo debe ser la contraseña, no cuál es.
+REGLAS = re.compile(r"[a-z_]+(?::[^|]*)?(?:\|(?:[a-z_]+(?::[^|]*)?)?)+$")
 # En código, un valor sin comillas es una variable o una llamada; en un .yml o un .env es el dato.
-CODIGO = re.compile(r"\.(?:py|[cm]?[jt]sx?|php|rb|go|java|kts?|swift|cs|rs|cc?|cpp|h|hpp|scala|dart|vue|svelte|lua|exs?)$",
-                    re.IGNORECASE)
+CODIGO = re.compile(r"\.(?:py|[cm]?[jt]sx?|php|rb|go|java|kts?|swift|cs|rs|cc?|cpp|h|hpp|scala|dart|vue|svelte|lua|exs?"
+                    r"|tf|tfvars|hcl|gradle|groovy|sql)$", re.IGNORECASE)
 ENV_REAL = re.compile(r"(?:^|/)\.env(?:(?:\.[\w-]+)?\.local)?$")
 MAX_AVISOS = 10
 
@@ -178,7 +180,7 @@ def secreto(linea: str, ruta: str) -> str | None:
     for nombre, comilla, valor in CREDENCIAL.findall(linea):
         if not comilla and CODIGO.search(ruta):
             continue
-        if DIRECCION.match(valor) or DE_PRUEBA.search(valor):
+        if DIRECCION.match(valor) or DE_PRUEBA.search(valor) or REGLAS.match(valor):
             continue
         # Un token lo genera una máquina y lleva números; una contraseña inventada, quizá no.
         if re.search(r"\d", valor) or nombre.lower().startswith(("pass", "contra", "pepper")):
@@ -406,9 +408,16 @@ CASOS_CONTENIDO = [
     ("ajustes.py", "jwt_secret: str = '" + _AL_AZAR + "'\n", "posible contraseña"),
     ("e.php", "'password' => '" + "CaballoCorrectoGrapa" + "',\n", "posible contraseña"),
     ("l.toml", 'password = "' + 'Entr4da$Segura!2031' + '"\n', "posible contraseña"),
+    ("m.tf", 'password = "' + _AL_AZAR + '"\n', "posible contraseña"),
+    ("n.php", "'password' => 'clave|" + _AL_AZAR + "',\n", "posible contraseña"),
     (".env.example", "TOKEN=\nAPI_KEY=tu-clave-2-va-aqui-dentro\nDB_PASSWORD=cambia-esta-contrasena\n", ""),
     ("f.py", "token = leer_token_de_la_peticion_v2(peticion)\nsecret: ServicioDeSecretosV2 = crear()\n", ""),
     ("g.css", ".task-list-item-checkbox-label-2 { color: red }\n", ""),
+    ("app/Reglas.php", "'password' => 'required|string|min:8|confirmed',\n'token' => 'required|string|max:255',\n"
+                       "'password' => 'required|min:8|regex:/^(?=.*[a-z]).+$/|confirmed',\n", ""),
+    ("o.tf", "password = data.aws_secretsmanager_secret_version.db.secret_string\n", ""),
+    ("p.gradle", 'password = project.findProperty("claveDeFirma")\n', ""),
+    ("q.sql", "WHERE u.password = nuevos.resumen_de_la_clave_2\n", ""),
     ("h.yml", "token: ${{ secrets.TOKEN_DE_DESPLIEGUE_2 }}\ntoken: https://servicio.invalid/oauth2/token\n"
               "secret: /run/secrets/clave_de_la_base_2\ntoken: $TOKEN_DE_DESPLIEGUE_2\n", ""),
     ("i.yml", "password: " + _AL_AZAR + "  # ejemplo\n", ""),

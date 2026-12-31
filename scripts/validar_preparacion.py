@@ -2,7 +2,7 @@
 """validar_preparacion.py — gate G7: ¿el proyecto está listo para implementar? (0 tokens)
 
 Encadena G1 (validar_spec) + trazabilidad del TASKS.md:
-  1. SPEC.draft.md pasa el gate G1 completo.
+  1. El spec pasa el gate G1 completo: SPEC.draft.md o, si no hay borrador, el SPEC.md ya emitido.
   2. TASKS.md existe y tiene la forma de sf-plan (`- [ ] TG-1 · … · cubre S3.X · prueba: SC-n`).
   3. Cada `cubre S<n>.algo` apunta a la sección <n> del SPEC y `algo` aparece en ella (sin contar
      acentos, guiones ni el prefijo «Módulo:»: `S3.Módulo-Gastos` es «### Módulo: Gastos»).
@@ -13,9 +13,13 @@ Encadena G1 (validar_spec) + trazabilidad del TASKS.md:
      Cada documento pasa además su validación completa (`riesgos.py` u `observabilidad.py validar`).
      Con "no" o sin decidir, no se exige nada.
 
+Un plan corto (sf-plan-corto) no tiene spec ni TASKS.md: se comprueba su forma, como `plan.py validar`. Pasa su
+carpeta como RUTA; en un proyecto sin spec, sin TASKS.md y sin entrevista a medias se toma el más reciente.
+
 Uso:
-  validar_preparacion.py [RUTA]     RUTA = proyecto o carpeta de módulo (.specfounder/modulos/<slug>)
-  validar_preparacion.py --json [RUTA]
+  validar_preparacion.py [RUTA]     RUTA = proyecto, carpeta de módulo (.specfounder/modulos/<slug>) o de un
+                                    plan corto (docs/planes/<slug>)
+  validar_preparacion.py --json [RUTA]     lo mismo en JSON, con el mismo código de salida
   validar_preparacion.py --self-test
 
 Exit 0 PASS · 1 FAIL · 2 uso incorrecto.
@@ -28,6 +32,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plan as plan_mod  # noqa: E402
 import tareas as tareas_mod  # noqa: E402
 import validar_spec  # noqa: E402
 import observabilidad  # noqa: E402
@@ -38,10 +43,14 @@ BLOQUES = {"riesgo": "CR", "observabilidad": "CO"}  # campo de session.md → si
 VALIDADORES = {"riesgo": riesgos.validar, "observabilidad": observabilidad.validar}  # quien conoce la forma de cada documento
 
 
+def sesion(ruta: Path) -> dict:
+    f = next((c for c in (ruta / "session.md", ruta / ".specfounder" / "session.md") if c.is_file()), None)
+    return cabecera(f.read_text(encoding="utf-8")) if f else {}
+
+
 def decisiones(ruta: Path) -> dict[str, str]:
     """{campo: valor} de los bloques opcionales; «» si no se ha decidido o no hay sesión."""
-    f = next((c for c in (ruta / "session.md", ruta / ".specfounder" / "session.md") if c.is_file()), None)
-    datos = cabecera(f.read_text(encoding="utf-8")) if f else {}
+    datos = sesion(ruta)
     return {campo: str(datos.get(campo, "")).strip("'").lower().replace("í", "i") for campo in BLOQUES}
 
 
@@ -63,7 +72,7 @@ def comprobar_bloques(ruta: Path, probados: set[str]) -> list[tuple[bool, str]]:
         faltan = [i for i in dict.fromkeys(ids) if i not in probados]
         fallos = [m for ok, m in VALIDADORES[campo](ruta)[0] if not ok]
         if fallos:
-            r.append((False, f"{nombre}: {fallos[0]}{' …' if len(fallos) > 1 else ''}"))
+            r.append((False, f"{nombre}: {primero(fallos)}"))
         elif not ids:
             r.append((True, f"{nombre}: sin controles que construir"))
         else:
@@ -72,28 +81,46 @@ def comprobar_bloques(ruta: Path, probados: set[str]) -> list[tuple[bool, str]]:
     return r
 
 
+def primero(fallos: list[str]) -> str:
+    return f"{fallos[0]}{' …' if len(fallos) > 1 else ''}"
+
+
+def comprobar_plan(f: Path) -> tuple[list[tuple[bool, str]], dict]:
+    """Un plan corto no tiene spec con el que trazar: está listo si se puede leer entero."""
+    texto = f.read_text(encoding="utf-8")
+    pasos = [hecha for fase in plan_mod.fases(texto) for hecha, _, _ in fase["pasos"]]
+    fallos = [m for ok, m in plan_mod.validar_forma(texto) if not ok]
+    return ([(not fallos, f"plan corto ({f}): " + (primero(fallos) if fallos else f"forma correcta ({len(pasos)} pasos)"))],
+            {"pasos": len(pasos), "pendientes": pasos.count(False), "plan": str(f)})
+
+
 def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
     r: list[tuple[bool, str]] = []
     spec, contexto, error = validar_spec.cargar(ruta_proyecto)
+    tasks_f, plan_f = tareas_mod.buscar_tasks(ruta_proyecto), plan_mod.buscar_plan(ruta_proyecto)
+    # Donde hay spec, tareas o una entrevista a medias, un plan corto que ande por ahí no las sustituye.
+    a_medias = str(sesion(ruta_proyecto).get("phase") or "emitido") != "emitido"
+    if error and plan_f and not tasks_f and not a_medias:
+        return comprobar_plan(plan_f)
+    pista = f". Si vas a hacer el plan corto, pasa su carpeta: {plan_f.parent}" if plan_f and plan_f.parent != ruta_proyecto else ""
     if error:
-        return [(False, f"{error}: corre G1/sf-validate antes de G7")], {}
+        return [(False, f"{error}: corre G1/sf-validate antes de G7{pista}")], {}
 
     g1 = validar_spec.validar(spec, contexto, validar_spec.es_modulo(ruta_proyecto))
     fallos_g1 = [m for ok, m in g1 if not ok]
-    r.append((not fallos_g1,
-              f"G1: spec válido ({sum(1 for ok, _ in g1 if ok)}/{len(g1)})" if not fallos_g1
-              else f"G1: spec con fallos → {fallos_g1[0]}{' …' if len(fallos_g1) > 1 else ''}"))
+    nombre = validar_spec.localizar(ruta_proyecto)[0].name
+    r.append((not fallos_g1, f"G1: {nombre} válido ({len(g1)}/{len(g1)})" if not fallos_g1
+              else f"G1: {nombre} con fallos → {primero(fallos_g1)}"))
 
-    tasks_f = tareas_mod.buscar_tasks(ruta_proyecto)
     if not tasks_f:
-        r.append((False, "no encontré TASKS.md (./, ./docs/, .specfounder/)"))
+        r.append((False, f"no encontré TASKS.md (./, ./docs/, .specfounder/){pista}"))
         return r, {}
     tasks_texto = tasks_f.read_text(encoding="utf-8")
     ts = tareas_mod.tareas(tasks_texto)
     forma = tareas_mod.validar_forma(tasks_texto)
     fallos_forma = [m for ok, m in forma if not ok]
     r.append((not fallos_forma, f"TASKS.md ({tasks_f}): forma correcta ({len(ts)} tareas)" if not fallos_forma
-              else f"TASKS.md: {fallos_forma[0]}"))
+              else f"TASKS.md: {primero(fallos_forma)}"))
     if not ts:
         return r, {}
 
@@ -125,6 +152,8 @@ def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
 
 
 def self_test() -> int:
+    import contextlib
+    import io
     import tempfile
     spec = """# SPEC
 
@@ -222,6 +251,54 @@ Prioridad: P1
         (p / "TASKS.md").write_text("- [ ] TG-1 · sin traza\n", encoding="utf-8")
         r, _ = comprobar(p)
         assert any("sin traza" in m for ok, m in r if not ok)
+
+    def correr(*args: str) -> tuple[int, str]:
+        s = io.StringIO()
+        with contextlib.redirect_stdout(s):
+            codigo = main(["validar_preparacion.py", *args])
+        return codigo, s.getvalue()
+
+    traza = "## Fase 1 — x (P1)\n- [ ] TG-1 · csv · cubre S3.Módulo-Exportador · prueba: SC-1\n"
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d)
+        # `--json` sale con el mismo código que el texto: quien lo usa desde un script mira el código.
+        assert correr(d)[0] == 1 and correr("--json", d)[0] == 1 and json.loads(correr("--json", d)[1])["pass"] is False
+        # Un clon sin .specfounder/ solo tiene lo emitido, y es suficiente.
+        (p / "SPEC.md").write_text(spec, encoding="utf-8")
+        assert "no encontré TASKS.md" in correr(d)[1]
+        (p / "TASKS.md").write_text(traza, encoding="utf-8")
+        assert correr(d)[0] == 0 and "G1: SPEC.md válido" in correr(d)[1], correr(d)
+        assert correr("--json", d)[0] == 0 and json.loads(correr("--json", d)[1])["pass"] is True
+        (p / "CONTEXT.md").write_text("**Factura**:\nx\n", encoding="utf-8")
+        assert correr(d)[0] == 1 and "huérfanos: Factura" in correr(d)[1], "el glosario emitido también se comprueba"
+        # Una tarea que no se puede leer deja el proyecto sin preparar.
+        (p / "CONTEXT.md").unlink()
+        (p / "TASKS.md").write_text(traza + "- [ ] TG-2: pdf · cubre S3.Exportador · prueba: SC-2\n", encoding="utf-8")
+        assert correr(d)[0] == 1 and "sin leer: línea 3: «- [ ] TG-2: pdf" in correr(d)[1], correr(d)
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d)
+        f = p / "docs" / "planes" / "001-csv" / "plan.md"
+        f.parent.mkdir(parents=True)
+        # Un plan corto no tiene spec ni TASKS.md: vale su carpeta y, si no hay nada más, el proyecto.
+        f.write_text("# Plan — csv\n\n## Fase 1 — descarga\n- [x] endpoint\n- [ ] botón\n", encoding="utf-8")
+        for ruta in (d, str(f.parent)):
+            cod, dicho = correr(ruta)
+            assert cod == 0 and "001-csv/plan.md" in dicho and "pasos pendientes: 1" in dicho and "trazado" not in dicho, (cod, dicho)
+        assert json.loads(correr("--json", d)[1])["info"]["pendientes"] == 1
+        f.write_text("# Plan — csv\n\n## Fase 1 — descarga\n- [x] endpoint\n- [] botón\n", encoding="utf-8")
+        assert correr(d)[0] == 1 and correr(str(f.parent))[0] == 1 and "línea 5: «- [] botón»" in correr(d)[1], correr(d)
+        f.write_text("# Plan — csv\n\n## Fase 1 — descarga\n- [ ] endpoint\n", encoding="utf-8")
+        # Con una entrevista a medias, un spec sin tareas o tareas sin spec, el plan no vale por el proyecto; su carpeta, sí.
+        (p / ".specfounder").mkdir()
+        for nombre, texto, dice in ((".specfounder/session.md", '---\nphase: "entrevista"\n---\n', "no existe"),
+                                    ("SPEC.md", spec, "no encontré TASKS.md"), ("TASKS.md", traza, "no existe")):
+            (p / nombre).write_text(texto, encoding="utf-8")
+            cod, dicho = correr(d)
+            assert cod == 1 and dice in dicho and f"pasa su carpeta: {f.parent.resolve()}" in dicho, (nombre, cod, dicho)
+            assert correr(str(f.parent))[0] == 0
+            (p / nombre).unlink()
+        (p / ".specfounder" / "session.md").write_text('---\nphase: "emitido"\n---\n', encoding="utf-8")
+        assert correr(d)[0] == 0, "una sesión ya emitida (p. ej. a otra metodología) no estorba"
     print("✓ self-test OK")
     return 0
 
@@ -244,12 +321,11 @@ def main(argv: list[str]) -> int:
     else:
         for ok, m in resultados:
             print(f"{'✓' if ok else '✗'} {m}")
-    fallos = [m for ok, m in resultados if not ok]
-    if json_out:
-        return 0
-    print(f"FAIL: preparación ({len(fallos)} en rojo)" if fallos
-          else f"PASS: preparación — {info.get('pendientes', '?')} tareas pendientes, todo trazado")
-    return 1 if fallos else 0
+        fallos = sum(not ok for ok, _ in resultados)
+        queda = (f"plan corto, pasos pendientes: {info['pendientes']}" if "plan" in info
+                 else f"{info.get('pendientes', '?')} tareas pendientes, todo trazado")
+        print(f"FAIL: preparación ({fallos} en rojo)" if fallos else f"PASS: preparación — {queda}")
+    return 0 if all(ok for ok, _ in resultados) else 1
 
 
 if __name__ == "__main__":

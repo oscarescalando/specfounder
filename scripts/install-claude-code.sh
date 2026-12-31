@@ -45,12 +45,17 @@ cp -R "$SRC/core" "$SRC/agents" "$SRC/monolith" "$SRC/domains" \
       "$SRC/methodologies" "$SRC/persistence" "$REF/"
 cp "$SRC/RENDIMIENTO.md" "$REF/"
 # Gates deterministas (0 tokens): G1, tablero vivo, medición de sesiones y ciclo destino
-# (tareas/plan/riesgo/G7), con self-test verificable. El conf de rutas sensibles es editable.
+# (tareas/plan/riesgo/G7), con self-test verificable.
 mkdir -p "$REF/scripts"
 for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py riesgos.py observabilidad.py capacidad.py programa.py spec_html.py; do
   cp "$REPO_DIR/scripts/$s" "$REF/scripts/$s"
 done
-cp "$REPO_DIR/scripts/rutas-sensibles.conf" "$REF/scripts/rutas-sensibles.conf"
+# Las reglas de riesgo del kit se renuevan enteras: las que el proyecto añadió a su copia pasan antes a .specfounder/.
+CONF_RIESGO="$REF/scripts/rutas-sensibles.conf"
+if [[ -f "$CONF_RIESGO" ]]; then
+  python3 "$REPO_DIR/scripts/clasificar_riesgo.py" --conservar "$CONF_RIESGO" "$TARGET"
+fi
+cp "$REPO_DIR/scripts/rutas-sensibles.conf" "$CONF_RIESGO"
 echo "  ✓ Referencia → .claude/specfounder/ (incluye scripts de gates con --self-test)"
 
 # 2. Comandos ------------------------------------------------------------------
