@@ -180,7 +180,7 @@ planes cortos por fases (carril de sf-plan-corto), sin modelo.
 plan.py lista [RUTA]        pasos del plan con su fase y estado
 plan.py siguiente [RUTA]    el paso que toca: primer `- [ ]` de la primera fase inconclusa
 plan.py estado [RUTA]       avance por fase (hechos/total)
-plan.py validar [RUTA]      forma del plan: ≥ 1 fase, ≥ 1 paso, sin fase vacía
+plan.py validar [RUTA]      forma del plan: nada sin leer, ≥ 1 fase, ≥ 1 paso, sin fase vacía
 plan.py --self-test
 ```
 
@@ -257,7 +257,7 @@ tareas.py lista [RUTA]                 tabla de tareas con estado, fase y depend
 tareas.py siguiente [TG-n] [RUTA]      paquete de la tarea: traza + el fragmento del SPEC que cubre
 tareas.py lote [RUTA]                  tareas de la fase en curso que pueden ir en paralelo ya
 tareas.py hecha TG-n [RUTA]            marca la tarea como hecha (edición mínima: [ ] → [x])
-tareas.py validar [RUTA]               forma del TASKS.md: ids, traza, prueba, dependencias, fases
+tareas.py validar [RUTA]               forma del TASKS.md: nada sin leer, ids, traza, prueba, dependencias, fases
 tareas.py issue TG-n [RUTA]            texto del issue (plantilla issue.template.md)
 tareas.py commit TG-n [RUTA] [--tipo fix]   mensaje de commit (plantilla commit.template.md)
 tareas.py pr [N] [RUTA]                texto del PR/merge de la fase N (por defecto, la última con tareas hechas)

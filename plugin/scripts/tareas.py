@@ -6,7 +6,7 @@ Uso:
   tareas.py siguiente [TG-n] [RUTA]      paquete de la tarea: traza + el fragmento del SPEC que cubre
   tareas.py lote [RUTA]                  tareas de la fase en curso que pueden ir en paralelo ya
   tareas.py hecha TG-n [RUTA]            marca la tarea como hecha (edición mínima: [ ] → [x])
-  tareas.py validar [RUTA]               forma del TASKS.md: ids, traza, prueba, dependencias, fases
+  tareas.py validar [RUTA]               forma del TASKS.md: nada sin leer, ids, traza, prueba, dependencias, fases
   tareas.py issue TG-n [RUTA]            texto del issue (plantilla issue.template.md)
   tareas.py commit TG-n [RUTA] [--tipo fix]   mensaje de commit (plantilla commit.template.md)
   tareas.py pr [N] [RUTA]                texto del PR/merge de la fase N (por defecto, la última con tareas hechas)
@@ -18,6 +18,8 @@ El orden de los argumentos no importa.
 Formato de línea (sf-plan), con `depende` y `archivos` opcionales:
   `- [ ] TG-2 · texto · cubre S3.Módulo-X · prueba: SC-1 · depende: TG-1 · archivos: src/x.py, src/y.py`
 Fases: `## Fase 1 — nombre (P1)`.
+Valen las variantes que en Markdown son lo mismo: viñeta `-`, `*`, `+` o `1.`, con sangrado, `[x]` o `[X]`. Lo que parece
+una tarea y no se puede leer (`TG-2: …`, una casilla sin TG-n) es FAIL en `validar` y un aviso en las demás órdenes.
 `prueba` admite varios ids: SC-n (criterio del SPEC), CR-n (control de RIESGOS.md) y CO-n (control de
 OBSERVABILIDAD.md). Los dos últimos solo existen si el proyecto aplicó esos bloques opcionales.
 
@@ -33,7 +35,13 @@ import sys
 import unicodedata
 from pathlib import Path
 
-LINEA = re.compile(r"^-\s+\[( |x)\]\s+(TG-\d+)\s+·\s+(.+?)\s*$")
+FORMATO = "- [ ] TG-n · tarea · cubre S3.X · prueba: SC-n"
+LINEA = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+(TG-\d+)\s+·\s+(.+?)\s*$")
+FASE = re.compile(r"^##\s+Fase\b")
+# Lo que parece una casilla, una tarea o una fase aunque no tenga la forma exacta: si no se lee, hay que decirlo.
+CASILLA = re.compile(r"^[\s>]*(?:(?:[-*+]|\d+[.)])\s*)?\[\s*(?:[xvo]|[^\w\s\]]{1,2})?\s*\](?![(\[:])", re.IGNORECASE)
+CASI_TAREA = re.compile(r"^[\s>]*(?P<marca>#{1,6}|\||[-*+]|\d+[.)])?\s*(?:\[[^\]]{0,3}\]\s*)?[*_`~]*(?P<id>TG-\d+)\b")
+CASI_FASE = re.compile(r"^\s*(?:#{1,6}|\*\*)\s*fase\s+\d", re.IGNORECASE)
 CAMPOS = {"cubre": re.compile(r"^cubre:?\s+(.+)$"), "prueba": re.compile(r"^prueba:\s*(.+)$"),
           "depende": re.compile(r"^depende(?:\s+de)?:\s*(.+)$"), "archivos": re.compile(r"^archivos:\s*(.+)$")}
 COMANDOS = ("lista", "siguiente", "lote", "hecha", "validar", "issue", "commit", "pr")
@@ -103,17 +111,27 @@ def separar(valor: str) -> list[str]:
     return [x.strip().strip("`") for x in valor.split(",") if x.strip()]
 
 
+def visibles(texto: str) -> list[tuple[int, str]]:
+    """(número, línea) sin lo comentado ni los bloques de código, que son ejemplos.
+
+    Como en Markdown, un comentario o un bloque de varias líneas empieza al principio de la suya: un `<!--` o unas
+    comillas de código dentro de una tarea no tapan las siguientes."""
+    ejemplos = r"<!--[^\n]*?-->|^[ \t]*<!--.*?-->|^[ \t]*(`{3,}(?=[^`\n]*$)|~{3,}).*?^[ \t]*\1[`~]*[ \t]*$"
+    limpio = re.sub(ejemplos, lambda m: "\n" * m.group(0).count("\n"), texto, flags=re.DOTALL | re.MULTILINE)
+    return list(enumerate(limpio.split("\n"), 1))
+
+
 def tareas(texto: str) -> list[dict]:
     """[{id, hecha, texto, titulo, cubre, prueba, depende, archivos, fase, linea}] en orden."""
     salida, fase = [], "(sin fase)"
-    for n, ln in enumerate(texto.splitlines(), 1):
-        if re.match(r"^##\s+Fase\b", ln):
+    for n, ln in visibles(texto):
+        if FASE.match(ln):
             fase = ln.lstrip("# ").strip()
             continue
         m = LINEA.match(ln)
         if not m:
             continue
-        t = {"id": m.group(2), "hecha": m.group(1) == "x", "texto": m.group(3), "fase": fase, "linea": n,
+        t = {"id": m.group(2), "hecha": m.group(1) != " ", "texto": m.group(3), "fase": fase, "linea": n,
              "cubre": "", "prueba": "", "depende": [], "archivos": []}
         titulo = []
         for parte in re.split(r"\s+·\s+", m.group(3)):
@@ -126,6 +144,30 @@ def tareas(texto: str) -> list[dict]:
         t["titulo"] = " · ".join(titulo).strip()
         salida.append(t)
     return salida
+
+
+def sin_leer(texto: str) -> list[tuple[int, str]]:
+    """(línea, texto) de lo que parece una tarea y tiene otra forma. `tareas()` no lo ve: sin aviso, nadie lo haría."""
+    leidas, salida = {t["id"] for t in tareas(texto)}, []
+    for n, ln in visibles(texto):
+        if LINEA.match(ln):
+            continue
+        m = CASI_TAREA.match(ln)  # sin casilla: un título, una fila de tabla o una línea con los campos de una tarea
+        suelta = m and m["id"] not in leidas and ((m["marca"] or "-")[0] in "#|" or re.search(r"\s·\s|\bcubre\b|\bprueba:", ln))
+        if CASILLA.match(ln) or suelta:
+            salida.append((n, ln.strip()))
+    return salida
+
+
+def fases_sin_leer(texto: str) -> list[tuple[int, str]]:
+    """Títulos como `### Fase 2` o `## FASE 2`: sus tareas pasarían a la fase anterior."""
+    return [(n, ln.strip()) for n, ln in visibles(texto) if CASI_FASE.match(ln) and not FASE.match(ln)]
+
+
+def citar(lineas: list[tuple[int, str]]) -> str:
+    """Las cuatro primeras, para corregirlas sin abrir el archivo."""
+    cortas = [f"línea {n}: «{t if len(t) <= 70 else t[:69] + '…'}»" for n, t in lineas[:4]]
+    return ", ".join(cortas) + (f" y {len(lineas) - 4} más" if len(lineas) > 4 else "") or "ninguna"
 
 
 def ciclo(aristas: dict[str, list[str]]) -> list[str]:
@@ -162,15 +204,17 @@ def validar_forma(texto: str) -> list[tuple[bool, str]]:
     sin_prueba = [t["id"] for t in ts if not t["prueba"]]
     perdidas = [f"{t['id']}→{d}" for t in ts for d in t["depende"] if d not in ids]
     vuelta = ciclo({t["id"]: t["depende"] for t in ts})
-    fases = len(re.findall(r"^##\s+Fase\b", texto, flags=re.MULTILINE))
+    fases = sum(bool(FASE.match(ln)) for _, ln in visibles(texto))
+    ilegibles, fases_mal = sin_leer(texto), fases_sin_leer(texto)
     return [
+        (not ilegibles, f"toda tarea se lee (sin leer: {citar(ilegibles)}). Forma: «{FORMATO}»"),
         (bool(ts), f"hay tareas TG-n (encontradas {len(ts)})"),
         (not dup, f"ids TG-n únicos (duplicados: {', '.join(dup) or 'ninguno'})"),
         (not sin_traza, f"toda tarea declara «· cubre …» (sin trazabilidad: {', '.join(sin_traza[:4]) or 'ninguna'})"),
         (not sin_prueba, f"toda tarea declara «· prueba: SC-n, CR-n o CO-n» (sin prueba: {', '.join(sin_prueba[:4]) or 'ninguna'})"),
         (not perdidas, f"toda dependencia existe (perdidas: {', '.join(perdidas[:4]) or 'ninguna'})"),
         (not vuelta, f"sin dependencias circulares (ciclo: {' → '.join(vuelta) or 'ninguno'})"),
-        (fases >= 1, f"hay fases (encontradas {fases})"),
+        (fases >= 1 and not fases_mal, f"hay fases «## Fase n — nombre» (encontradas {fases}; mal escritas: {citar(fases_mal)})"),
     ]
 
 
@@ -239,6 +283,8 @@ def elegir(ts: list[dict], ident: str | None) -> tuple[dict | None, str]:
     if ident:
         t = next((t for t in ts if t["id"] == ident), None)
         return t, "" if t else f"no existe {ident} en TASKS.md"
+    if not ts:
+        return None, "TASKS.md no tiene ninguna tarea"
     if all(t["hecha"] for t in ts):
         return None, "no hay tareas pendientes — TASKS.md completo"
     t = next((t for t in ts if lista_para(ts, t)), None)
@@ -336,11 +382,13 @@ def texto_pr(ts: list[dict], numero: str | None, spec: str, modelo: str) -> tupl
 
 
 def marcar(texto: str, f: Path, ident: str) -> int:
-    nuevo, n = re.subn(rf"^-\s+\[ \]\s+({ident})\s+·", r"- [x] \1 ·", texto, count=1, flags=re.MULTILINE)
-    if n == 0:
+    t = next((t for t in tareas(texto) if t["id"] == ident and not t["hecha"]), None)
+    if not t:
         print(f"✗ no hay tarea pendiente {ident}", file=sys.stderr)
         return 1
-    f.write_text(nuevo, encoding="utf-8")
+    lineas = texto.split("\n")
+    lineas[t["linea"] - 1] = lineas[t["linea"] - 1].replace("[ ]", "[x]", 1)
+    f.write_text("\n".join(lineas), encoding="utf-8")
     print(f"{ident} marcada como hecha")
     return 0
 
@@ -392,6 +440,23 @@ def self_test() -> int:
     fallos = " | ".join(m for g, m in validar_forma(roto) if not g)
     for esperado in ("duplicados: TG-3", "sin trazabilidad: TG-2", "sin prueba: TG-2", "TG-2→TG-99", "ciclo: TG-2 → TG-6 → TG-2"):
         assert esperado in fallos, (esperado, fallos)
+    # Lo que en Markdown es lo mismo se lee igual; lo comentado y los bloques de código son ejemplos.
+    igual = (texto.replace("- [ ] TG-2", "  * [ ] TG-2").replace("- [x] TG-3", "+ [X] TG-3").replace("- [ ] TG-4", "1. [ ] TG-4")
+             + "\n<!-- así:\n- [ ] TG-7 · x\n-->\n```\n- [ ] TG-8: y\n```\n")
+    assert [{**t, "linea": 0} for t in tareas(igual)] == [{**t, "linea": 0} for t in ts] and not sin_leer(igual), tareas(igual)
+    raro = "- [ ] TG-1 · quitar `<!--` sueltos\n```x```\n- [ ] TG-2 · b <!-- nota -->\n- [ ] TG-3 · y los `-->`\n```\n- [ ] TG-4 · c\n"
+    assert [t["titulo"] for t in tareas(raro)] == ["quitar `<!--` sueltos", "b", "y los `-->`", "c"], tareas(raro)
+    # Lo que parece una tarea y tiene otra forma no se pierde en silencio: se nombra su línea.
+    for mala in ("- [ ] TG-2: calcular saldo · cubre S3.Módulo-Saldo · prueba: SC-2", "- [ ] TG-2 - calcular saldo", "- [ ] TG-2· saldo",
+                 "- [ ] **TG-2** · calcular saldo", "- [ ] calcular el saldo", "- [] TG-2 · calcular saldo", "- [x]TG-2 · calcular saldo",
+                 "- [✓] TG-2 · calcular saldo", "-[ ] TG-2 · calcular saldo", "- TG-2 · calcular saldo · cubre S3.Módulo-Saldo · prueba: SC-2",
+                 "### TG-2 — calcular saldo", "| TG-2 | calcular saldo | S3.Módulo-Saldo |"):
+        malo = texto.replace("- [ ] TG-2 · calcular saldo del grupo · cubre S3.Módulo-Saldo · prueba: SC-2 · archivos: src/saldo.py", mala)
+        assert malo != texto and sin_leer(malo) == [(6, mala)], (mala, sin_leer(malo))
+        assert "línea 6: «" in " | ".join(m for g, m in validar_forma(malo) if not g), mala
+    for nota in ("- TG-1 va primero: lo pide el ADR-2", "Notas sobre TG-3 · login", "| TG-1 | hecha |", "- [guía](docs/x.md)", "- [1] Libro"):
+        assert not sin_leer(texto + nota + "\n"), nota
+    assert "mal escritas: línea 11: «### Fase 2" in " | ".join(m for g, m in validar_forma(texto.replace("## Fase 2", "### Fase 2")) if not g)
     # El nombre del TASKS casa con el encabezado del SPEC aunque cambien acentos, guiones o el prefijo.
     assert fragmento(spec, 3, "Módulo-Gastos").startswith("### Módulo: Gastos") and "Saldo" not in fragmento(spec, 3, "modulo_gastos")
     assert "Abre el grupo" in fragmento(spec, 4, "Flujo-Registrar gasto") and "Miembro" in fragmento(spec, 2, "Usuarios")
@@ -431,6 +496,20 @@ def self_test() -> int:
         cod, pr = correr("pr", "1", d)
         assert cod == 0 and pr.startswith("feat(fase-1): mvp") and "TG-3" in pr and "TG-6" in pr and "{{" not in pr, pr
         assert correr("pr", "2", d)[0] == 1
+        # Con una tarea sin leer se puede seguir, avisando; lo que no se puede es dar el trabajo por terminado.
+        hecho = texto.replace("[ ]", "[x]")
+        for contenido, ordenes, codigo, dice in (
+                (hecho, ("siguiente", "lote"), 0, "TASKS.md completo"), ("# TASKS\n", ("siguiente", "lote"), 1, "ninguna tarea"),
+                (hecho + "- [ ] TG-9: borrar\n", ("siguiente", "lote", "pr"), 1, "línea 14: «- [ ] TG-9: borrar»"),
+                (texto + "- [ ] TG-9: borrar\n", ("siguiente", "lote", "lista"), 0, "Aviso: en TASKS.md hay tareas que no se leen: línea 14")):
+            (p / "TASKS.md").write_text(contenido, encoding="utf-8")
+            for orden in ordenes:
+                cod, dicho = correr(orden, d)
+                assert cod == codigo and dice in dicho and (codigo == 0 or "completo" not in dicho), (orden, cod, dicho)
+        # Se marca la tarea, no el ejemplo comentado que lleva su mismo id, y no cambia nada más.
+        (p / "TASKS.md").write_text("<!--\n- [ ] TG-1 · ejemplo\n-->\n  * [ ] TG-1 · real [ ]\n", encoding="utf-8")
+        assert correr("hecha", "TG-1", d)[0] == 0
+        assert (p / "TASKS.md").read_text(encoding="utf-8") == "<!--\n- [ ] TG-1 · ejemplo\n-->\n  * [x] TG-1 · real [ ]\n"
         # Una tarea puede apuntar a un control: el paquete y el issue traen su texto.
         (p / ".specfounder" / "RIESGOS.md").write_text(
             "<!-- - **CR-9:** ejemplo -->\n- **CR-1:** solo el dueño ve sus gastos\n- **CR-1:** repetido\n", encoding="utf-8")
@@ -484,6 +563,14 @@ def main(argv: list[str]) -> int:
             print(f"✗ {m}")
         print(f"FAIL: TASKS.md ({len(fallos)} en rojo)" if fallos else f"PASS: TASKS.md ({len(resultados)} comprobaciones)")
         return 1 if fallos else 0
+    ilegibles = sin_leer(texto)
+    if ilegibles:
+        # El PR y «no queda nada» dan el trabajo por terminado: con tareas sin leer no se puede afirmar.
+        cierra = cmd == "pr" or (cmd in ("siguiente", "lote") and not ident and all(t["hecha"] for t in ts))
+        print(f"{'✗' if cierra else 'Aviso:'} en TASKS.md hay tareas que no se leen: {citar(ilegibles)}. "
+              f"Escríbelas como «{FORMATO}» y comprueba con tareas.py validar", file=sys.stderr)
+        if cierra:
+            return 1
     if cmd == "lista":
         print("| Tarea | Estado | Fase | Cubre | Depende |\n|---|---|---|---|---|")
         for t in ts:
@@ -494,10 +581,10 @@ def main(argv: list[str]) -> int:
     if cmd == "lote":
         elegidas = lote(ts)
         print(f"LOTE: {', '.join(t['id'] for t in elegidas)}" if elegidas else elegir(ts, None)[1])
-        return 0
+        return 0 if ts else 1
     if cmd == "siguiente":
         print(paquete(ts, ident, spec, extra))
-        return 1 if ident and not any(t["id"] == ident for t in ts) else 0
+        return 1 if not ts or ident and not any(t["id"] == ident for t in ts) else 0
     try:
         if cmd == "pr":
             salida, error = texto_pr(ts, numero, spec, plantilla("pr.template.md", ruta))

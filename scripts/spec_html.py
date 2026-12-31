@@ -224,8 +224,10 @@ def desplegable(titulo: str, cuerpo: str, abierto: bool = False) -> str:
 
 def avance(carpeta: Path) -> str:
     f = tareas_mod.buscar_tasks(carpeta)
-    ts = tareas_mod.tareas(f.read_text(encoding="utf-8")) if f else []
-    return f"{sum(t['hecha'] for t in ts)} de {cuenta(len(ts), 'tarea hecha', 'tareas hechas')}" if ts else ""
+    texto = f.read_text(encoding="utf-8") if f else ""
+    ts = tareas_mod.tareas(texto)
+    total = len(ts) + len(tareas_mod.sin_leer(texto))  # las mal escritas cuentan, y como no hechas
+    return f"{sum(t['hecha'] for t in ts)} de {cuenta(total, 'tarea hecha', 'tareas hechas')}" if total else ""
 
 
 def cuenta(n: int, uno: str, varios: str) -> str:
@@ -551,6 +553,9 @@ def self_test() -> int:
         for esperado in ("<h1>Demo</h1>", 'id="s2"', "<dt>Factura</dt>", "Documento de cobro. · <em>Evitar</em>: recibo", "Una sola base"):
             assert esperado in pagina, esperado
         assert "<svg" not in pagina
+        (ruta / "TASKS.md").write_text("- [x] TG-1 · a · cubre S3.X · prueba: SC-1\n- [ ] TG-2: b\n", encoding="utf-8")
+        assert avance(ruta) == "1 de 2 tareas hechas" and avance(ruta / "docs") == ""
+        (ruta / "TASKS.md").unlink()
 
         for args in (["iniciar", "Demo & Cía"], ["nuevo", "base", "Base", "--resumen", "Lo común."],
                      ["nuevo", "uso", "Uso <raro>", "--depende", "base?", "--resumen", "Usa la base."]):

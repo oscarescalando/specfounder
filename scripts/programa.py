@@ -88,8 +88,9 @@ def estado_modulo(carpeta: Path) -> str:
     if cabecera(sesion.read_text(encoding="utf-8")).get("phase") != "emitido":
         return "en curso"
     tasks = carpeta / "TASKS.md"
-    ts = tareas_mod.tareas(tasks.read_text(encoding="utf-8")) if tasks.is_file() else []
-    if ts and all(t["hecha"] for t in ts):
+    texto = tasks.read_text(encoding="utf-8") if tasks.is_file() else ""
+    ts = tareas_mod.tareas(texto)
+    if ts and all(t["hecha"] for t in ts) and not tareas_mod.sin_leer(texto):
         return "construido"
     return "en construcción" if any(t["hecha"] for t in ts) else "especificado"
 
@@ -482,8 +483,10 @@ def self_test() -> int:
 
         sesion.write_text(marca.replace('phase: "entrevista"', 'phase: "emitido"'), encoding="utf-8")
         assert "facturas: no declara qué expone" in correr("validar", d)[1] and correr("validar", d)[0] == 1
-        (sesion.parent / "TASKS.md").write_text("- [x] TG-1 · a · cubre S3.X · prueba: SC-1\n", encoding="utf-8")
-        assert estado_modulo(sesion.parent) == "construido"
+        hecha = "- [x] TG-1 · a · cubre S3.X · prueba: SC-1\n"
+        for tasks, estado in ((hecha + "- [ ] TG-2: b\n", "en construcción"), (hecha, "construido")):
+            (sesion.parent / "TASKS.md").write_text(tasks, encoding="utf-8")
+            assert estado_modulo(sesion.parent) == estado, "con una tarea sin leer, el módulo no está construido"
 
         def modulo(ident: str, **cambios: str) -> None:
             mf = ruta / ".specfounder" / "modulos" / ident / "MODULO.md"
