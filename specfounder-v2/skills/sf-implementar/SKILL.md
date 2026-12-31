@@ -1,6 +1,6 @@
 ---
 name: sf-implementar
-description: Ejecuta TASKS.md tarea a tarea delegando en el sub-agente sf-implementador, con gate G7, verificación contra el SC y un commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino.
+description: Ejecuta TASKS.md tarea a tarea delegando en el sub-agente sf-implementador, con gate G7, verificación contra el SC y un commit por tarea. Úsala cuando ya hay spec y tareas, o un plan corto, y toca construir en el proyecto destino.
 ---
 
 # sf-implementar — Una tarea, una vuelta, un commit
@@ -17,6 +17,8 @@ El hilo no implementa: prepara, delega y verifica. Scripts en `.claude/specfound
 3. Comprueba tú la prueba declarada con el comando de CAPACIDAD.md. Si cita un `CR-n` o `CO-n`, anota su evidencia: `riesgos.py` (CR) u `observabilidad.py` (CO) `verificar <id> --comando "<cmd>" --resultado "<salida real>"`. Si falla y la causa no es obvia → `sf-depurador` diagnostica y tú aplicas el fix.
 4. `tareas.py hecha TG-n` y commit con el mensaje de `tareas.py commit TG-n` (`--tipo fix` si procede).
 5. ¿Última de la fase? `sf-revisar`, texto del PR con `tareas.py pr`, y corte por fase. ¿Última de todas y hay matriz de riesgo u observabilidad? `riesgos.py cerrar` y `observabilidad.py cerrar`; en FAIL, el trabajo no está terminado.
+
+**Plan corto** (`docs/planes/<slug>/plan.md`): la misma vuelta, sin SPEC ni TG-n. El gate es `validar_preparacion.py docs/planes/<slug>`; el paquete, el paso que da `plan.py siguiente docs/planes/<slug>`; la prueba, lo que dice el propio paso. Verificado, márcalo `[x]` en el plan y haz el commit.
 
 **Salida por vuelta:** `TG-n hecha — <qué cambió> — <cómo se verificó>`.
 

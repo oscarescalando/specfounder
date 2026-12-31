@@ -32,7 +32,7 @@
 | `sf-emit` | Emite los artefactos finales del spec en la metodología elegida (OpenSpec, GitHub Spec-Kit, SDD genérico o Biblia creativa) con el formato literal del destino, los valida y genera el handoff. Úsala al cierre, tras la pasada de sf-verify. | 20 | — |
 | `sf-glossary-sync` | Reconcilia el glosario CONTEXT con el resto del spec. Úsala cuando un término aparezca con dos significados, o periódicamente para detectar términos del SPEC que no estén canonizados en CONTEXT. | 25 | — |
 | `sf-html` | Genera la documentación HTML del spec para personas — mapa de relaciones entre módulos, ediciones, glosario y decisiones en un solo archivo. Úsala al cerrar un módulo o el spec, o cuando el usuario quiera ver o compartir lo especificado. | 16 | — |
-| `sf-implementar` | Ejecuta TASKS.md tarea a tarea delegando en el sub-agente sf-implementador, con gate G7, verificación contra el SC y un commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino. | 23 | — |
+| `sf-implementar` | Ejecuta TASKS.md tarea a tarea delegando en el sub-agente sf-implementador, con gate G7, verificación contra el SC y un commit por tarea. Úsala cuando ya hay spec y tareas, o un plan corto, y toca construir en el proyecto destino. | 25 | — |
 | `sf-implementar-fase` | Implementa una fase completa de TASKS.md en lote — tareas independientes en implementadores paralelos, cada una verificada contra su SC, con corte y aprobación al final. Úsala para avanzar por fases enteras en lugar de tarea a tarea. | 18 | — |
 | `sf-map` | Mapea un sistema existente de forma agéntica antes de entrevistar. Inventaría el repo, lanza exploradores en paralelo por dimensión, sintetiza un SYSTEM-MAP.md con evidencia (archivo:línea) y prepara la confirmación por lotes. Úsala en modo existente o re-spec-parcial, antes de la entrevista. | 63 | — |
 | `sf-observabilidad` | Observabilidad opcional con OpenTelemetry sobre un spec ya emitido — qué flujos seguir, con qué pasos y cómo probarlo, en cualquier lenguaje. Úsala cuando el usuario acepta aplicarla tras emitir, o la pide para un flujo. | 30 | `arranque.md` |
@@ -278,8 +278,9 @@ validar_kit.py --self-test
 gate G7: ¿el proyecto está listo para implementar? (0 tokens)
 
 ```
-validar_preparacion.py [RUTA]     RUTA = proyecto o carpeta de módulo (.specfounder/modulos/<slug>)
-validar_preparacion.py --json [RUTA]
+validar_preparacion.py [RUTA]     RUTA = proyecto, carpeta de módulo (.specfounder/modulos/<slug>) o de un
+                                  plan corto (docs/planes/<slug>)
+validar_preparacion.py --json [RUTA]     lo mismo en JSON, con el mismo código de salida
 validar_preparacion.py --self-test
 ```
 
@@ -289,7 +290,8 @@ gate G1 de SpecFounder: valida la forma y completitud del spec neutral (sin mode
 
 ```
 validar_spec.py [RUTA]              proyecto (<ruta>/.specfounder/SPEC.draft.md + CONTEXT.draft.md si existe)
-                                    o carpeta de módulo (<ruta>/SPEC.draft.md, modo programa)
+                                    o carpeta de módulo (<ruta>/SPEC.draft.md, modo programa). Sin borrador,
+                                    el spec ya emitido: <ruta>/SPEC.md + CONTEXT.md
 validar_spec.py --spec ARCHIVO      valida un archivo de spec concreto (p. ej. un SPEC.md ya emitido)
 validar_spec.py --self-test
 ```

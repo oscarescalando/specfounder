@@ -3,7 +3,8 @@
 
 Uso:
   validar_spec.py [RUTA]              proyecto (<ruta>/.specfounder/SPEC.draft.md + CONTEXT.draft.md si existe)
-                                      o carpeta de módulo (<ruta>/SPEC.draft.md, modo programa)
+                                      o carpeta de módulo (<ruta>/SPEC.draft.md, modo programa). Sin borrador,
+                                      el spec ya emitido: <ruta>/SPEC.md + CONTEXT.md
   validar_spec.py --spec ARCHIVO      valida un archivo de spec concreto (p. ej. un SPEC.md ya emitido)
   validar_spec.py --self-test
 
@@ -102,19 +103,21 @@ def validar(spec: str, contexto: str = "", modulo: bool = False) -> list[tuple[b
     return r
 
 
-def cargar(ruta_proyecto: Path) -> tuple[str, str, str]:
-    modulo = ruta_proyecto / "SPEC.draft.md"
-    if modulo.is_file():
-        return modulo.read_text(encoding="utf-8"), "", ""
-    sf = ruta_proyecto / ".specfounder"
-    spec_f = sf / "SPEC.draft.md"
-    if not spec_f.is_file():
-        return "", "", f"no existe {spec_f}"
-    contexto = ""
-    ctx_f = sf / "CONTEXT.draft.md"
-    if ctx_f.is_file():
-        contexto = ctx_f.read_text(encoding="utf-8")
-    return spec_f.read_text(encoding="utf-8"), contexto, ""
+def localizar(ruta: Path) -> tuple[Path | None, Path | None]:
+    """(spec, glosario). El borrador manda; sin él, el spec ya emitido: es lo único que hay en un clon sin .specfounder/."""
+    sf = ruta / ".specfounder"
+    parejas = ((ruta / "SPEC.draft.md", None),  # carpeta de un módulo: el glosario es de todo el programa
+               (sf / "SPEC.draft.md", sf / "CONTEXT.draft.md"), (ruta / "SPEC.md", ruta / "CONTEXT.md"))
+    spec_f, contexto_f = next((p for p in parejas if p[0].is_file()), (None, None))
+    return spec_f, contexto_f if contexto_f and contexto_f.is_file() else None
+
+
+def cargar(ruta: Path) -> tuple[str, str, str]:
+    """(spec, glosario, error)"""
+    spec_f, contexto_f = localizar(ruta)
+    if not spec_f:
+        return "", "", f"no existe {ruta / '.specfounder' / 'SPEC.draft.md'} ni {ruta / 'SPEC.md'}"
+    return spec_f.read_text(encoding="utf-8"), contexto_f.read_text(encoding="utf-8") if contexto_f else "", ""
 
 
 def self_test() -> int:
@@ -171,6 +174,15 @@ Saldar cuentas a mano genera discusiones; esto las elimina.
         (p / "SPEC.draft.md").write_text(bueno, encoding="utf-8")
         assert cargar(p) == (bueno, "", ""), "una carpeta de módulo se valida sola"
         assert cargar(p / "nada")[2].startswith("no existe")
+        # Sin borrador vale el spec emitido, con su glosario; si están los dos, manda el borrador.
+        (p / "SPEC.draft.md").unlink()
+        (p / "SPEC.md").write_text(bueno, encoding="utf-8")
+        assert cargar(p) == (bueno, "", "")
+        (p / "CONTEXT.md").write_text("- **Cuentas:** no aparece\n", encoding="utf-8")
+        assert cargar(p) == (bueno, "- **Cuentas:** no aparece\n", "")
+        (p / ".specfounder").mkdir()
+        (p / ".specfounder" / "SPEC.draft.md").write_text("borrador", encoding="utf-8")
+        assert cargar(p) == ("borrador", "", ""), "el glosario emitido no es el del borrador"
 
     sin_p1 = bueno.replace("Prioridad: P1", "Prioridad: P3")
     assert all(ok for ok, _ in validar(sin_p1, modulo=True)) and not all(ok for ok, _ in validar(sin_p1))
@@ -194,7 +206,7 @@ def main(argv: list[str]) -> int:
     args = argv[1:]
     if "--self-test" in args:
         return self_test()
-    spec, contexto, error, carpeta = "", "", "", Path(".")
+    spec, contexto, error, carpeta, f = "", "", "", Path("."), None
     if "--spec" in args:
         i = args.index("--spec")
         if i + 1 >= len(args):
@@ -208,7 +220,7 @@ def main(argv: list[str]) -> int:
     else:
         ruta = Path(args[0] if args else ".").expanduser().resolve()
         spec, contexto, error = cargar(ruta)
-        carpeta = ruta
+        carpeta, f = ruta, localizar(ruta)[0]
     if error:
         print(f"✗ {error}", file=sys.stderr)
         return 1
@@ -220,9 +232,9 @@ def main(argv: list[str]) -> int:
     for m in fallos:
         print(f"✗ {m}")
     if fallos:
-        print(f"\nFAIL (G1): {len(fallos)} de {len(resultados)} comprobaciones en rojo", file=sys.stderr)
+        print(f"\nFAIL (G1): {len(fallos)} de {len(resultados)} comprobaciones en rojo · {f}", file=sys.stderr)
         return 1
-    print(f"PASS (G1): {len(resultados)} comprobaciones")
+    print(f"PASS (G1): {len(resultados)} comprobaciones · {f}")
     return 0
 
 
