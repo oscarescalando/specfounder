@@ -41,7 +41,7 @@
 | `sf-programa` | Conduce proyectos grandes repartidos en módulos relacionados — lo común en PROGRAMA.md, una sesión por módulo y contratos entre ellos. Úsala con 8 o más módulos, varias ediciones o planes, varias personas, o al retomar un proyecto con PROGRAMA.md. | 51 | — |
 | `sf-resume` | Recupera una sesión SpecFounder interrumpida. Úsala al activar el agente para detectar .specfounder/session.md, mostrar un resumen de lo realizado y retomar exactamente donde quedó, sin repetir preguntas. | 24 | — |
 | `sf-retro` | Retrospectiva del ciclo en 3 preguntas — qué el spec no vio, qué se hizo dos veces y qué regla nueva emerge; deja el aprendizaje en el journal y propón regla o re-spec. Úsala al cerrar una fase grande, un release o el proyecto. | 26 | — |
-| `sf-revisar` | Revisión por capas según el riesgo real del diff — clasifica con clasificar_riesgo.py y solo escala a sub-agentes de revisión (calidad, seguridad, refutador) cuando el nivel lo pide. Úsala tras implementar una tarea, una fase o antes de un release. | 26 | — |
+| `sf-revisar` | Revisión por capas según el riesgo real del diff — clasifica con clasificar_riesgo.py y solo escala a sub-agentes de revisión (calidad, seguridad, refutador) cuando el nivel lo pide. Úsala tras implementar una tarea, una fase o antes de un release. | 27 | — |
 | `sf-riesgos` | Matriz de riesgo opcional sobre un spec ya emitido — seguridad, fallos técnicos y riesgos del proyecto, con controles que pasan a tareas. Úsala cuando el usuario acepta aplicarla tras emitir, o la pide para un proyecto o funcionalidad. | 34 | — |
 | `sf-solicitud` | Registra la solicitud original del usuario como trazabilidad de origen. Captura el pedido textual SIN parafrasear, lo normaliza en un prompt SDD y lo aprueba antes de la Visión o del mapeo. Úsala al iniciar una sesión nueva (modo nuevo o nuevo-con-material), antes de sf-vision o sf-brief. | 30 | — |
 | `sf-tablero` | Visibilidad de la sesión sin gastar tokens, vía el tablero vivo (.specfounder/TABLERO.md) que los hooks alimentan solos. Úsala para anotar notas o pendientes, fijar la fase, lanzar el cronista al volver el usuario, o indicar cómo ver el tablero. Nunca leas ni pegues el tablero en el chat. | 24 | — |
@@ -117,6 +117,8 @@ nivel de riesgo de un diff para decidir la revisión, sin modelo.
 ```
 clasificar_riesgo.py [RUTA_DIFF]   lee el diff de RUTA_DIFF o de stdin (salida de `git diff`)
 clasificar_riesgo.py --json [...]  mismo análisis, salida JSON
+clasificar_riesgo.py --conservar CONF PROYECTO   pasa a .specfounder/ las reglas tuyas que haya en CONF, la
+                                   copia instalada (lo hacen los instaladores antes de renovarla)
 clasificar_riesgo.py --self-test
 ```
 
@@ -186,7 +188,7 @@ plan.py --self-test
 
 ### `scripts/probar_instalacion.py`
 
-prueba de extremo a extremo de install-claude-code.sh.
+prueba de extremo a extremo de los instaladores, sobre todo de install-claude-code.sh.
 
 ```
 probar_instalacion.py [RAIZ]      RAIZ = copia del kit que se prueba (por defecto, este repo)

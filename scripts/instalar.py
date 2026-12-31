@@ -32,6 +32,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
+import clasificar_riesgo  # noqa: E402
 import superficies  # noqa: E402
 import validar_kit  # noqa: E402
 
@@ -85,6 +86,8 @@ def instalar_gates(proyecto: Path) -> Path:
     destino.mkdir(parents=True, exist_ok=True)
     for s in GATES:
         shutil.copy(RAIZ / "scripts" / s, destino / s)
+    if (destino / CONF).is_file():  # se renueva entero: lo que el proyecto añadió a su copia pasa antes a .specfounder/
+        clasificar_riesgo.main(["", "--conservar", str(destino / CONF), str(proyecto)])
     shutil.copy(RAIZ / "scripts" / CONF, destino / CONF)
     return destino
 
