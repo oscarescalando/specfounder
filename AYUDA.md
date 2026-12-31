@@ -66,7 +66,7 @@ Cuando escribes `/iniciar`, el asistente te lleva por estos pasos. **En cada pas
 
 - **Glosario / Canon:** la lista de términos importantes con su significado exacto. En obras creativas es la "biblia" (personajes, lugares, reglas) que evita tener que redefinir todo en cada capítulo o imagen.
 - **Decisión irreversible (ADR):** una decisión difícil de cambiar después; el asistente la anota para no olvidarla.
-- **Checkpoint:** el guardado automático que ocurre tras cada respuesta.
+- **Checkpoint:** el guardado que el asistente hace tras cada respuesta, antes de la siguiente pregunta.
 - **Mapa del sistema (SYSTEM-MAP):** en proyectos existentes, la lista de lo que el asistente encontró en tu material, con la referencia exacta de dónde lo sacó.
 - **Prioridad (P1/P2/P3):** qué es imprescindible (P1, el mínimo viable), qué es importante (P2) y qué es deseable (P3).
 - **Programa / módulo:** en un proyecto grande, el programa es el conjunto y cada módulo una parte (Facturas, Clientes…) con su propio spec.
@@ -81,6 +81,9 @@ Cuando escribes `/iniciar`, el asistente te lleva por estos pasos. **En cada pas
 
 **Se cerró la app / se cayó internet. ¿Perdí todo?**
 No. Escribe `/retomar` (o vuelve a abrir el asistente): leerá tu avance y seguirá justo donde quedaste, sin repetir preguntas.
+
+**¿Por qué me pide permiso para ejecutar `sesion.py guardar`?**
+Es el guardado de tu avance: solo escribe en la carpeta `.specfounder/` de tu proyecto. Acéptalo y, si tu herramienta lo ofrece, marca que no vuelva a preguntar.
 
 **No sé responder una pregunta.**
 Cada pregunta trae una recomendación. Puedes aceptarla, o decir "no sé" y el asistente te propone una opción concreta.

@@ -5,6 +5,27 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## Sin publicar
+
+El avance de la entrevista deja de depender de que el modelo se acuerde de escribir dos archivos: lo guarda un script en una sola orden y, en Claude Code, un hook avisa si se olvida.
+
+### ⚠️ Al actualizar
+- **Vuelve a ejecutar el instalador en tus proyectos:** trae el script nuevo y los hooks que avisan.
+- **Claude Code pide permiso la primera vez** que se ejecuta `sesion.py guardar`. Elige la opción de no volver a preguntar.
+- **Las sesiones empezadas con versiones anteriores siguen valiendo.** Se guardan y se retoman sin convertirlas.
+
+### 🚀 Funcionalidades
+- **`sesion.py guardar`:** añade a `journal.md` lo que ha pasado y pone al día `session.md` con lo que toca, sin tocar lo demás. La hora, la sección en curso y las cuentas del glosario y de los ADR las pone él. Si falta la siguiente acción, si la pregunta ya está respondida o si un valor no existe, no escribe nada y dice qué corregir. Vale para un proyecto suelto y para cada módulo de uno grande (`--modulo`).
+- **`sesion.py retomar`:** el resumen para el usuario, la pregunta pendiente tal cual y el final del journal. Si `session.md` se quedó atrás, lo marca con `⚠` para ponerlo al día antes de preguntar.
+- **`sesion.py comprobar`:** `PASS` o `FAIL`, según la sesión se pueda retomar o no tal como está en disco.
+- **Aviso de respuesta sin guardar (Claude Code):** si la última respuesta no ha llegado a disco, el hook de `tablero.py` se lo dice al agente antes de la siguiente pregunta o al terminar el turno. Actúa solo en la conversación que lleva la entrevista.
+- **Sin Python**, o en una terminal que no admite `<<` (PowerShell), el agente hace las mismas escrituras a mano.
+
+### 🐛 Correcciones
+- **La plantilla de `session.md` llevaba una versión antigua del kit**, así que las sesiones nuevas nacían con ella. `validar_kit.py` lo comprueba ahora.
+- **Al abrir un módulo** solo se contaban los términos del glosario escritos sueltos. Ahora también los que van en viñetas o en una tabla.
+- **Comprobar el plugin ya no falla por haberlo usado:** si Claude Code lo lee desde este repositorio, Python deja su caché en `plugin/scripts/` y `construir_plugin.py --comprobar` la tomaba por un cambio.
+
 ## v2.8.0 (2026-12-31)
 
 Corrige tres comprobaciones que podían dejar pasar fallos sin avisar (la lectura de tareas, el gate G7 y el clasificador de riesgo) y una que bloqueaba de más, la barrera de commits de la v2.7.1. Cada proyecto puede tener además sus propias reglas de riesgo. El flujo de entrevista no cambia.

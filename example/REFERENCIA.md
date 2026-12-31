@@ -27,7 +27,7 @@ Es una carpeta oculta. De aquí sale todo lo anterior y con esto se retoma una s
 
 | Archivo | Qué guarda |
 |---|---|
-| `session.md` | Dónde quedó la sesión y cuál es la siguiente acción. Se reescribe entero |
+| `session.md` | Dónde quedó la sesión y cuál es la siguiente acción. Se pone al día en cada guardado |
 | `journal.md` | Cada decisión, en orden. Solo se añade |
 | `solicitudes/` | El pedido original, sin tocar, y su versión aprobada |
 | `PROGRAMA.md`, `CONTEXT.draft.md`, `adr/` | Lo común, en su versión de trabajo |

@@ -27,7 +27,8 @@ Copia a `.opencode/command/` los tres cargadores: [`../comandos/iniciar.opencode
 
 - **Iniciar:** `/iniciar` (o invoca el agente coordinador / pide "Crea el spec con SpecFounder v2").
 - **Retomar:** `/retomar` → el agente detecta `.specfounder/session.md` y continúa.
-- Verifica que OpenCode tenga permiso de escritura para `.specfounder/`.
+- **Checkpoint:** tras cada respuesta, el agente ejecuta `.specfounder/scripts/sesion.py guardar`; sin python3, escribe los dos archivos a mano.
+- Verifica que OpenCode tenga permiso para escribir en `.specfounder/` y para ejecutar esa orden.
 
 ## Notas
 - Confirma las rutas exactas de configuración contra tu versión de OpenCode; han cambiado entre releases.

@@ -18,7 +18,7 @@ El script instala en el proyecto objetivo:
 - `.claude/commands/` — `/iniciar`, `/retomar`, `/ayuda` (con el frontmatter correcto, apuntando a la copia instalada).
 - `.claude/agents/` — los 10 sub-agentes `sf-*` con `model`, `tools` y `maxTurns` propios (reparto en [`../RENDIMIENTO.md`](../RENDIMIENTO.md) §6).
 - `.claude/skills/` — las skills `sf-*` con rutas ajustadas (catálogo en [`../REFERENCIA.md`](../REFERENCIA.md)).
-- `.claude/specfounder/scripts/` — los scripts deterministas (gates, tareas, programa, HTML, tablero).
+- `.claude/specfounder/scripts/` — los scripts deterministas (guardado de la sesión, gates, tareas, programa, HTML, tablero).
 - Un puntero en el `CLAUDE.md` del proyecto.
 
 Después, abre Claude Code en el proyecto y escribe `/iniciar`.
@@ -78,7 +78,9 @@ Cada commit se revisa con los hooks de git (`.githooks/commit-msg` y `.githooks/
 ## Uso
 
 - **Iniciar:** `/iniciar` — pregunta el dominio (código o creativo), luego —si es código— la metodología, y el modo. En modo existente lanza `sf-map` (exploradores en paralelo) antes de entrevistar.
-- **Retomar tras caída:** `/retomar` — lee `.specfounder/session.md` + journal y continúa donde quedó.
+- **Guardado:** tras cada respuesta, Claude ejecuta `sesion.py guardar`. La primera vez Claude Code te pide permiso: elige la opción de no volver a preguntar y el resto de la entrevista no se interrumpe. En proyectos por módulos lo pide una vez por módulo.
+- **Aviso de respuesta sin guardar:** si la última respuesta no ha llegado a disco, un hook se lo dice a Claude antes de la siguiente pregunta o al terminar el turno. Actúa solo en la conversación que lleva la entrevista.
+- **Retomar tras caída:** `/retomar` — `sesion.py retomar` lee `.specfounder/session.md` + journal y continúa donde quedó.
 - **Ayuda:** `/ayuda` — guía de solo lectura (corre en `haiku`).
 - **Permisos:** el agente necesita escribir en `.specfounder/`; los exploradores/verificador solo leen.
 
