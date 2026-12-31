@@ -32,7 +32,7 @@ from pathlib import Path
 MAX_DESC_SKILL, MAX_DESC_AGENTE, MAX_LINEAS_SKILL, MAX_SIEMPRE_KB = 300, 350, 120, 9.5
 MAX_KB_ARCHIVO, MAX_CHARS_LINEA = 150, 1500
 ENLACE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
-AGENTES_BATCH = ("sf-explorer", "sf-verifier", "sf-emitter")
+AGENTES_BATCH = ("sf-explorer", "sf-verifier", "sf-emitter", "sf-analista-riesgos")
 AGENTE_CICLO = ("sf-implementador", "sf-evaluador-calidad", "sf-revisor-seguridad",
                 "sf-refutador", "sf-depurador", "sf-documentador")
 AGENTES_SOMBRERO = ("vision-generator", "interviewer", "glossarist", "architect-adr")
@@ -53,6 +53,7 @@ PARIDAD = (
     (r"<programa>", r"<programa>"),
     (r"8 módulos o más", r"8 módulos o más"),
     (r"nunca el SPEC de otro módulo", r"nunca el SPEC de otro módulo"),
+    (r"BLOQUES OPCIONALES \(solo código, siempre después de emitir\)", r"BLOQUES OPCIONALES \(solo código, siempre después de emitir\)"),
 )
 
 
@@ -285,7 +286,7 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
         for script in ("medir_sesiones.py", "superficies.py", "instalar.py", "capacidad.py",
                        "construir_plugin.py", "generar_referencia.py", "validar_kit.py", "validar_spec.py",
                        "validar_preparacion.py", "tareas.py", "plan.py", "clasificar_riesgo.py", "tablero.py",
-                       "programa.py", "spec_html.py"):
+                       "programa.py", "spec_html.py", "riesgos.py", "observabilidad.py"):
             ruta = raiz / "scripts" / script
             if ruta.is_file():
                 p = subprocess.run([sys.executable, str(ruta), "--self-test"], capture_output=True, text=True)
@@ -314,21 +315,22 @@ def self_test() -> int:
         (kit / "comandos").mkdir()
         (kit / "skills" / "sf-uno" / "SKILL.md").write_text('---\nname: sf-uno\ndescription: "corta"\n---\n\n[ref](references/g.md)\n', encoding="utf-8")
         (kit / "skills" / "sf-uno" / "references" / "g.md").write_text("# g\n", encoding="utf-8")
-        coord = "# Coordinator\n\n> **Versión:** 2.1.0\n\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. máximo 2 párrafos archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo\n"
+        coord = "# Coordinator\n\n> **Versión:** 2.1.0\n\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. máximo 2 párrafos archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n"
         for s in AGENTES_SOMBRERO:
             (kit / "agents" / f"{s}.md").write_text(f"# {s}\n", encoding="utf-8")
             coord += f"\nSombrero: ../agents/{s}.md\n"
         (kit / "core" / "coordinator.md").write_text(coord, encoding="utf-8")
         (kit / "monolith" / "specfounder-v2.monolith.md").write_text(
-            "# Monolito\n\n```\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo\n```\n", encoding="utf-8")
+            "# Monolito\n\n```\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n```\n", encoding="utf-8")
         (raiz / "README.md").write_text("<!-- VERSION:START -->\n**Versión actual:** `v2.1.0` (hoy)\n<!-- VERSION:END -->\n", encoding="utf-8")
         (raiz / "CHANGELOG.md").write_text("# CHANGELOG\n\n## v2.1.0 (hoy)\n\n## v2.0.0\n", encoding="utf-8")
         (raiz / "RELEASE-NOTES.md").write_text("# Notas de versión — v2.1.0 (hoy)\n", encoding="utf-8")
-        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo\n=== FIN ===\n", encoding="utf-8")
+        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n=== FIN ===\n", encoding="utf-8")
         (raiz / "scripts").mkdir()
         (raiz / "scripts" / "install-claude-code.sh").write_text(
             'emit_agent "sf-explorer" "sonnet" "Read" "40" "Explora una dimensión con evidencia." "explorer.md"\n'
             'emit_agent "sf-verifier" "inherit" "Read" "40" "Refuta inferencias." "verifier.md"\n'
+            'emit_agent "sf-analista-riesgos" "inherit" "Write" "40" "Borrador de riesgos." "analista-riesgos.md"\n'
             'emit_agent "sf-emitter" "haiku" "Write" "50" "Emite artefactos." "emitter.md"\n'
             'emit_agent "sf-cronista" "haiku" "Bash" "6" "Resume el tablero." "cronista.md"\n'
             'emit_agent "sf-implementador" "sonnet" "Write, Edit" "45" "Implementa una tarea TG-n." "implementador.md"\n'

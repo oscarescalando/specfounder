@@ -5,6 +5,25 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## Sin publicar
+
+### ⚠️ Al actualizar
+- Más cambios pasan por revisión: el código que ninguna regla nombra es `MEDIO` (un `sf-evaluador-calidad`). Antes salía `SIN_RIESGO` y se saltaba la revisión.
+- Reinstalar sustituye `rutas-sensibles.conf`: si lo editaste, guarda tus reglas y vuelve a añadirlas.
+
+### 🚀 Funcionalidades
+- **Matriz de riesgo opcional (`sf-riesgos`, `sf-analista-riesgos` y `riesgos.py`):** tras emitir el spec se pregunta si se aplica. Cubre seguridad, fallos técnicos y riesgos del proyecto, en proyectos nuevos, existentes o funcionalidades nuevas. Cada riesgo crítico o alto lleva un control comprobable que pasa a una tarea; aceptar uno sin mitigarlo exige nombre, fecha y motivo. `riesgos.py cerrar` comprueba que lo importante está probado, con comando y resultado.
+- **Observabilidad opcional con OpenTelemetry (`sf-observabilidad` y `observabilidad.py`):** un contrato igual para cualquier lenguaje dice qué flujos se siguen (dinero, estados importantes, otros sistemas, segundo plano), con qué pasos y qué datos. El negocio llama solo a la API oficial; el SDK va en un único arranque, por lotes y con interruptor. Seis pruebas la dan por buena, entre ellas que apagada todo funciona igual y que el impacto no pasa del 1 % del p95. `cerrar` rechaza además el envío inmediato en el código.
+- **Base común de los bloques opcionales:** la decisión queda en `session.md` (`riesgo`, `observabilidad`) y la pregunta va siempre después de emitir. Un bloque sin su guía no se ofrece.
+- **Una tarea puede apuntar a un control:** `prueba: SC-1, CR-2`. `tareas.py` incluye el texto de cada id en el paquete y en el issue.
+- **Gate G7:** si se decidió aplicar un bloque, exige su documento y una tarea por control. El documento debe estar completo y aprobado. Con "no", o en sesiones anteriores sin esos campos, no exige nada.
+
+### 🐛 Correcciones
+- **`clasificar_riesgo.py` ya no deja código sin revisar:** `SIN_RIESGO` queda solo para docs, tests e imágenes; acceso, permisos y pagos suben a `ALTO`.
+- Las reglas de `rutas-sensibles.conf` casan en la raíz y a cualquier profundidad, sin distinguir mayúsculas. Antes `Dockerfile` o `secrets/` en la raíz y `config/.env` no coincidían.
+- El clasificador cuenta también archivos borrados, renombrados y binarios y rutas con acentos, y nombra solo el archivo que contiene lo sensible.
+- Prefijo `codigo:` en el conf: reglas que no miran docs, tests ni imágenes.
+
 ## v2.6.0 (2026-12-30)
 
 Versión centrada en proyectos grandes: el trabajo se reparte por módulos y sesiones, el contexto se controla antes de que degrade los resultados y la especificación se puede enseñar en una página HTML.
