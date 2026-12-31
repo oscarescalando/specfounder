@@ -1,4 +1,16 @@
-# Notas de versión — v2.7.0 (2026-12-30)
+# Notas de versión — v2.7.1 (2026-12-30)
+
+## 🐛 Correcciones
+- **La barrera de commits frena los secretos se haga como se haga el commit:** antes, algunas formas habituales se la saltaban. Ahora la aplica también git, sea quien sea quien haga el commit.
+- **Los hooks funcionan desde cualquier carpeta:** si Claude trabajaba en una subcarpeta, tus mensajes podían quedar bloqueados.
+- **La verificación de cada tarea ya no da verde con los tests en rojo** en proyectos Node y PHP.
+
+## ⚠️ Cambios a tener en cuenta
+- Si usas el instalador de Claude Code, vuelve a ejecutarlo en tu proyecto; con `--con-barrera` si usas la barrera.
+- En cada clon nuevo, activa la barrera con `git config core.hooksPath .githooks`.
+- Si ya tenías `.specfounder/CAPACIDAD.md`, vuelve a ejecutar `sf-capacidad`: ese archivo conserva el comando anterior.
+
+## v2.7.0 (2026-12-30)
 
 ## 📢 Novedades
 - **Matriz de riesgo (`sf-riesgos`, opcional):** al terminar la definición, califica los riesgos de seguridad, técnicos y del proyecto, y convierte los controles en tareas con su prueba. Tú decides qué se acepta sin mitigar.
