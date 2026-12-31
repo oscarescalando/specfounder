@@ -139,7 +139,7 @@ def construir(destino: Path) -> list[str]:
     f.write_text(json.dumps(hooks, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     escritos.append(str(f.relative_to(destino)))
     (destino / "scripts").mkdir(parents=True, exist_ok=True)
-    for s in ("validar_spec.py", "validar_preparacion.py", "tareas.py", "plan.py",
+    for s in ("validar_spec.py", "validar_preparacion.py", "riesgos.py", "observabilidad.py", "tareas.py", "plan.py",
               "clasificar_riesgo.py", "capacidad.py", "programa.py", "spec_html.py",
               "tablero.py", "medir_sesiones.py", "rutas-sensibles.conf"):
         shutil.copy(RAIZ / "scripts" / s, destino / "scripts" / s)
@@ -192,7 +192,7 @@ def self_test() -> int:
         texto = ag.read_text(encoding="utf-8")
         assert texto.startswith("---\nname: sf-depurador\n") and "maxTurns: 40" in texto
         assert "Write" not in texto.split("---")[1].split("tools:")[1].split("\n")[0]
-        assert len(list((destino / "agents").glob("*.md"))) == 10
+        assert len(list((destino / "agents").glob("*.md"))) == 11
         assert (destino / "skills" / "sf-implementar" / "SKILL.md").is_file()
         hooks = json.loads((destino / "hooks" / "hooks.json").read_text(encoding="utf-8"))
         assert set(hooks["hooks"]) == set(EVENTOS_TABLERO)

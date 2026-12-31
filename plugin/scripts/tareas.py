@@ -18,6 +18,8 @@ El orden de los argumentos no importa.
 Formato de línea (sf-plan), con `depende` y `archivos` opcionales:
   `- [ ] TG-2 · texto · cubre S3.Módulo-X · prueba: SC-1 · depende: TG-1 · archivos: src/x.py, src/y.py`
 Fases: `## Fase 1 — nombre (P1)`.
+`prueba` admite varios ids: SC-n (criterio del SPEC), CR-n (control de RIESGOS.md) y CO-n (control de
+OBSERVABILIDAD.md). Los dos últimos solo existen si el proyecto aplicó esos bloques opcionales.
 
 Las plantillas se leen de persistence/templates/; un proyecto puede sustituir cualquiera
 poniendo la suya en .specfounder/plantillas/ con el mismo nombre.
@@ -36,6 +38,8 @@ CAMPOS = {"cubre": re.compile(r"^cubre:?\s+(.+)$"), "prueba": re.compile(r"^prue
           "depende": re.compile(r"^depende(?:\s+de)?:\s*(.+)$"), "archivos": re.compile(r"^archivos:\s*(.+)$")}
 COMANDOS = ("lista", "siguiente", "lote", "hecha", "validar", "issue", "commit", "pr")
 TIPOS = ("feat", "fix", "refactor", "perf", "test", "docs", "security", "chore")
+CONTROLES = {"CR": "RIESGOS.md", "CO": "OBSERVABILIDAD.md"}  # bloques opcionales, tras emitir el spec
+ID_PRUEBA = re.compile(r"\b(?:SC|CR|CO)-\d+\b")
 MAX_LOTE, MAX_ASUNTO, MAX_FRAGMENTO = 3, 72, 6000
 
 
@@ -50,6 +54,23 @@ def buscar_spec(ruta: Path) -> Path | None:
     """El borrador manda sobre el emitido; una carpeta de módulo lleva su SPEC.draft.md dentro."""
     candidatos = [ruta / "SPEC.draft.md", ruta / ".specfounder" / "SPEC.draft.md", ruta / "SPEC.md"]
     return next((c for c in candidatos if c.is_file()), None)
+
+
+def buscar_control(ruta: Path, sigla: str) -> Path | None:
+    nombre = CONTROLES[sigla]
+    candidatos = [ruta / ".specfounder" / nombre, ruta / nombre, ruta / "docs" / nombre]
+    return next((c for c in candidatos if c.is_file()), None)
+
+
+def controles(texto: str, sigla: str) -> list[str]:
+    """Ids declarados como `- **CR-1:** …`, en orden y con repetidos. Lo comentado no cuenta."""
+    limpio = re.sub(r"<!--.*?-->", "", texto, flags=re.DOTALL)
+    return re.findall(rf"^\s*[-*]\s+\*\*({sigla}-\d+)\b", limpio, flags=re.MULTILINE)
+
+
+def leer_controles(ruta: Path) -> str:
+    archivos = [f for f in (buscar_control(ruta, sigla) for sigla in CONTROLES) if f]
+    return "\n".join(f.read_text(encoding="utf-8") for f in archivos)
 
 
 def ruta_plantilla(nombre: str, ruta: Path) -> Path:
@@ -146,7 +167,7 @@ def validar_forma(texto: str) -> list[tuple[bool, str]]:
         (bool(ts), f"hay tareas TG-n (encontradas {len(ts)})"),
         (not dup, f"ids TG-n únicos (duplicados: {', '.join(dup) or 'ninguno'})"),
         (not sin_traza, f"toda tarea declara «· cubre …» (sin trazabilidad: {', '.join(sin_traza[:4]) or 'ninguna'})"),
-        (not sin_prueba, f"toda tarea declara «· prueba: SC-n» (sin prueba: {', '.join(sin_prueba[:4]) or 'ninguna'})"),
+        (not sin_prueba, f"toda tarea declara «· prueba: SC-n, CR-n o CO-n» (sin prueba: {', '.join(sin_prueba[:4]) or 'ninguna'})"),
         (not perdidas, f"toda dependencia existe (perdidas: {', '.join(perdidas[:4]) or 'ninguna'})"),
         (not vuelta, f"sin dependencias circulares (ciclo: {' → '.join(vuelta) or 'ninguno'})"),
         (fases >= 1, f"hay fases (encontradas {fases})"),
@@ -197,10 +218,14 @@ def fragmentos(spec: str, cubre: str) -> str:
     return "\n\n".join(f for f in (fragmento(spec, n, x) for n, x in destinos(cubre)) if f)
 
 
-def criterio(spec: str, prueba: str) -> str:
-    sc = re.search(r"SC-\d+", prueba)
-    m = re.search(rf"\*\*{sc.group(0)}\b[^*]*\*\*:?\s*(.+)", spec) if sc else None
-    return m.group(1).strip() if m else ""
+def criterio(textos: str, prueba: str) -> str:
+    """Lo que exige cada id de la prueba; con más de uno, cada texto lleva delante su id."""
+    hallados = []
+    for ident in dict.fromkeys(ID_PRUEBA.findall(prueba)):
+        m = re.search(rf"\*\*{ident}\b[^*]*\*\*:?\s*(.+)", textos)
+        if m:
+            hallados.append((ident, re.sub(r"\s+·\s+evidencia:.*$", "", m.group(1).strip())))
+    return hallados[0][1] if len(hallados) == 1 else " · ".join(f"{i}: {x}" for i, x in hallados)
 
 
 # ---------- salidas ----------
@@ -220,13 +245,14 @@ def elegir(ts: list[dict], ident: str | None) -> tuple[dict | None, str]:
     return t, "" if t else "todas las tareas pendientes esperan a otra sin terminar: revisa `depende`"
 
 
-def paquete(ts: list[dict], ident: str | None, spec: str = "") -> str:
+def paquete(ts: list[dict], ident: str | None, spec: str = "", extra: str = "") -> str:
     t, aviso = elegir(ts, ident)
     if not t:
         return aviso
     s = [f"PAQUETE {t['id']} · {t['fase']}", f"- Tarea: {t['titulo']}", f"- Trazabilidad: cubre {t['cubre'] or 'NO DECLARADA'}"]
     if t["prueba"]:
-        s.append(f"- Prueba esperada: {t['prueba']}" + (f" — {criterio(spec, t['prueba'])}" if criterio(spec, t["prueba"]) else ""))
+        exige = criterio(f"{spec}\n{extra}", t["prueba"])
+        s.append(f"- Prueba esperada: {t['prueba']}" + (f" — {exige}" if exige else ""))
     if t["depende"]:
         s.append(f"- Depende de: {', '.join(t['depende'])}")
     if t["archivos"]:
@@ -278,9 +304,9 @@ def asunto(tipo: str, ambito: str, descripcion: str) -> str:
     return cabeza + descripcion[:MAX_ASUNTO - len(cabeza) - 1].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
 
 
-def datos_tarea(t: dict, spec: str, tipo: str = "feat") -> dict[str, str]:
+def datos_tarea(t: dict, spec: str, tipo: str = "feat", extra: str = "") -> dict[str, str]:
     return {"id": t["id"], "titulo": t["titulo"], "fase": t["fase"], "cubre": t["cubre"] or "—", "prueba": t["prueba"] or "—",
-            "criterio": criterio(spec, t["prueba"]) or "ver el SPEC", "depende": ", ".join(t["depende"]) or "ninguna",
+            "criterio": criterio(f"{spec}\n{extra}", t["prueba"]) or "ver el SPEC", "depende": ", ".join(t["depende"]) or "ninguna",
             "archivos": ", ".join(t["archivos"]) or "por determinar",
             "fragmento": fragmentos(spec, t["cubre"]) or f"Ver {t['cubre'] or 'el SPEC'}.",
             "asunto": asunto(tipo, alcance(t["cubre"]), t["titulo"])}
@@ -405,6 +431,15 @@ def self_test() -> int:
         cod, pr = correr("pr", "1", d)
         assert cod == 0 and pr.startswith("feat(fase-1): mvp") and "TG-3" in pr and "TG-6" in pr and "{{" not in pr, pr
         assert correr("pr", "2", d)[0] == 1
+        # Una tarea puede apuntar a un control: el paquete y el issue traen su texto.
+        (p / ".specfounder" / "RIESGOS.md").write_text(
+            "<!-- - **CR-9:** ejemplo -->\n- **CR-1:** solo el dueño ve sus gastos\n- **CR-1:** repetido\n", encoding="utf-8")
+        assert controles(leer_controles(p), "CR") == ["CR-1", "CR-1"]
+        (p / "TASKS.md").write_text(texto.replace("Módulo-Saldo · prueba: SC-2 · archivos", "Módulo-Saldo · prueba: SC-2, CR-1 · archivos"),
+                                    encoding="utf-8")
+        for orden in ("siguiente", "issue"):
+            salida = correr(orden, "TG-2", d)[1]
+            assert "SC-2: el saldo es exacto · CR-1: solo el dueño ve sus gastos" in salida, salida
         # Plantilla propia del proyecto.
         (p / ".specfounder" / "plantillas").mkdir()
         (p / ".specfounder" / "plantillas" / "commit.template.md").write_text("{{asunto}} [{{id}}]\n", encoding="utf-8")
@@ -441,6 +476,7 @@ def main(argv: list[str]) -> int:
     texto = f.read_text(encoding="utf-8")
     ts, spec_f = tareas(texto), buscar_spec(ruta)
     spec = spec_f.read_text(encoding="utf-8") if spec_f else ""
+    extra = leer_controles(ruta)
     if cmd == "validar":
         resultados = validar_forma(texto)
         fallos = [m for ok, m in resultados if not ok]
@@ -460,14 +496,14 @@ def main(argv: list[str]) -> int:
         print(f"LOTE: {', '.join(t['id'] for t in elegidas)}" if elegidas else elegir(ts, None)[1])
         return 0
     if cmd == "siguiente":
-        print(paquete(ts, ident, spec))
+        print(paquete(ts, ident, spec, extra))
         return 1 if ident and not any(t["id"] == ident for t in ts) else 0
     try:
         if cmd == "pr":
             salida, error = texto_pr(ts, numero, spec, plantilla("pr.template.md", ruta))
         else:
             t, error = elegir(ts, ident)
-            salida = rellenar(plantilla(f"{cmd}.template.md", ruta), datos_tarea(t, spec, tipo)) if t else ""
+            salida = rellenar(plantilla(f"{cmd}.template.md", ruta), datos_tarea(t, spec, tipo, extra)) if t else ""
     except FileNotFoundError as exc:
         salida, error = "", str(exc)
     if error:

@@ -15,7 +15,7 @@
 <!-- generado:inicio -->
 
 > Generado por `scripts/generar_referencia.py`. No se edita a mano: cambia un skill, un agente o un script y vuelve a generarlo.
-> Inventario: **25 skills · 14 agentes · 3 comandos × 4 herramientas · 7 dominios · 4 metodologías**.
+> Inventario: **27 skills · 15 agentes · 3 comandos × 4 herramientas · 7 dominios · 4 metodologías**.
 
 ## Skills (`specfounder-v2/skills/`)
 
@@ -29,18 +29,20 @@
 | `sf-documentar` | Actualiza la documentación del proyecto destino tras una fase o un release — delega en el sub-agente sf-documentador (haiku, turnos acotados) para proponer parches mínimos. Úsala al cerrar fase o release, no por cada tarea. | 21 | — |
 | `sf-domain` | Selecciona el dominio/propósito del spec al inicio (software o creativo) y carga el perfil que renombra las 6 secciones. Úsala como primer paso, antes de elegir metodología y modo. | 29 | — |
 | `sf-drift` | Detecta drift entre el spec emitido y el código actual. Usa git diff desde la última emisión para re-explorar solo lo tocado y propone actualizaciones puntuales al spec. Úsala periódicamente o antes de una nueva feature, para que el spec siga siendo un contrato vivo. | 28 | — |
-| `sf-emit` | Emite los artefactos finales del spec en la metodología elegida (OpenSpec, GitHub Spec-Kit, SDD genérico o Biblia creativa) con el formato literal del destino, los valida y genera el handoff. Úsala al cierre, tras la pasada de sf-verify. | 13 | — |
+| `sf-emit` | Emite los artefactos finales del spec en la metodología elegida (OpenSpec, GitHub Spec-Kit, SDD genérico o Biblia creativa) con el formato literal del destino, los valida y genera el handoff. Úsala al cierre, tras la pasada de sf-verify. | 20 | — |
 | `sf-glossary-sync` | Reconcilia el glosario CONTEXT con el resto del spec. Úsala cuando un término aparezca con dos significados, o periódicamente para detectar términos del SPEC que no estén canonizados en CONTEXT. | 25 | — |
 | `sf-html` | Genera la documentación HTML del spec para personas — mapa de relaciones entre módulos, ediciones, glosario y decisiones en un solo archivo. Úsala al cerrar un módulo o el spec, o cuando el usuario quiera ver o compartir lo especificado. | 16 | — |
 | `sf-implementar` | Ejecuta TASKS.md tarea a tarea delegando en el sub-agente sf-implementador, con gate G7, verificación contra el SC y un commit por tarea. Úsala cuando spec y tareas ya existen y toca construir en el proyecto destino. | 23 | — |
 | `sf-implementar-fase` | Implementa una fase completa de TASKS.md en lote — tareas independientes en implementadores paralelos, cada una verificada contra su SC, con corte y aprobación al final. Úsala para avanzar por fases enteras en lugar de tarea a tarea. | 18 | — |
 | `sf-map` | Mapea un sistema existente de forma agéntica antes de entrevistar. Inventaría el repo, lanza exploradores en paralelo por dimensión, sintetiza un SYSTEM-MAP.md con evidencia (archivo:línea) y prepara la confirmación por lotes. Úsala en modo existente o re-spec-parcial, antes de la entrevista. | 63 | — |
-| `sf-plan` | Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo. | 26 | — |
+| `sf-observabilidad` | Observabilidad opcional con OpenTelemetry sobre un spec ya emitido — qué flujos seguir, con qué pasos y cómo probarlo, en cualquier lenguaje. Úsala cuando el usuario acepta aplicarla tras emitir, o la pide para un flujo. | 30 | `arranque.md` |
+| `sf-plan` | Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo. | 27 | — |
 | `sf-plan-corto` | Carril corto de planificación — plan por fases sin SPEC completo para cambios pequeños y bien entendidos, validado con plan.py. Úsala cuando el cambio no justifica entrevista+spec (fix acotado, feature chica, refactor) y no toca decisiones difíciles de revertir. | 39 | — |
 | `sf-programa` | Conduce proyectos grandes repartidos en módulos relacionados — lo común en PROGRAMA.md, una sesión por módulo y contratos entre ellos. Úsala con 8 o más módulos, varias ediciones o planes, varias personas, o al retomar un proyecto con PROGRAMA.md. | 51 | — |
 | `sf-resume` | Recupera una sesión SpecFounder interrumpida. Úsala al activar el agente para detectar .specfounder/session.md, mostrar un resumen de lo realizado y retomar exactamente donde quedó, sin repetir preguntas. | 24 | — |
 | `sf-retro` | Retrospectiva del ciclo en 3 preguntas — qué el spec no vio, qué se hizo dos veces y qué regla nueva emerge; deja el aprendizaje en el journal y propón regla o re-spec. Úsala al cerrar una fase grande, un release o el proyecto. | 26 | — |
-| `sf-revisar` | Revisión por capas según el riesgo real del diff — clasifica con clasificar_riesgo.py y solo escala a sub-agentes de revisión (calidad, seguridad, refutador) cuando el nivel lo pide. Úsala tras implementar una tarea, una fase o antes de un release. | 25 | — |
+| `sf-revisar` | Revisión por capas según el riesgo real del diff — clasifica con clasificar_riesgo.py y solo escala a sub-agentes de revisión (calidad, seguridad, refutador) cuando el nivel lo pide. Úsala tras implementar una tarea, una fase o antes de un release. | 26 | — |
+| `sf-riesgos` | Matriz de riesgo opcional sobre un spec ya emitido — seguridad, fallos técnicos y riesgos del proyecto, con controles que pasan a tareas. Úsala cuando el usuario acepta aplicarla tras emitir, o la pide para un proyecto o funcionalidad. | 34 | — |
 | `sf-solicitud` | Registra la solicitud original del usuario como trazabilidad de origen. Captura el pedido textual SIN parafrasear, lo normaliza en un prompt SDD y lo aprueba antes de la Visión o del mapeo. Úsala al iniciar una sesión nueva (modo nuevo o nuevo-con-material), antes de sf-vision o sf-brief. | 30 | — |
 | `sf-tablero` | Visibilidad de la sesión sin gastar tokens, vía el tablero vivo (.specfounder/TABLERO.md) que los hooks alimentan solos. Úsala para anotar notas o pendientes, fijar la fase, lanzar el cronista al volver el usuario, o indicar cómo ver el tablero. Nunca leas ni pegues el tablero en el chat. | 24 | — |
 | `sf-validate` | Valida el spec y los artefactos emitidos - checklist de completitud del spec neutral y validación del formato contra la metodología destino (incluye openspec validate cuando aplica). Úsala antes de dar por terminada la emisión, o en cualquier momento para auditar el estado del spec. | 51 | — |
@@ -53,6 +55,7 @@ Los sombreros los ejecuta el hilo principal; los demás se instalan como sub-age
 
 | Agente | Rol | Modelos donde se instala | `maxTurns` |
 |---|---|---|:-:|
+| `analista-riesgos` | escribir el borrador de `RIESGOS.md` a partir de un spec ya emitido. Propone; quien acepta o aprueba es el usuario, en el hilo. | inherit | 40 |
 | `architect-adr` | detectar cuándo una decisión merece un ADR (3 criterios) y proponer arquitectura concreta cuando el usuario responde "a decidir". | hilo principal (sombrero) | — |
 | `cronista` | redacta el resumen (≤ 6 líneas) para quien vuelve al proyecto tras una pausa, leyendo SOLO el tablero. No recibe la conversación — su única fuente es el tablero. | haiku | 6 |
 | `depurador` | diagnosticar un fallo que el implementador no resolvió — causa raíz y fix mínimo propuesto. NO modifica nada: sin Write/Edit, el fix lo aplica el hilo o el implementador siguiente. | sonnet | 40 |
@@ -158,6 +161,17 @@ medir_sesiones.py --dir CARPETA       carpeta de transcripciones ya resuelta
 medir_sesiones.py --self-test
 ```
 
+### `scripts/observabilidad.py`
+
+contrato opcional de observabilidad (OBSERVABILIDAD.md) con OpenTelemetry, sin modelo.
+
+```
+observabilidad.py validar [RUTA] [--borrador]   ¿el contrato está completo? (--borrador: aún sin aprobar)
+observabilidad.py verificar CO-n --comando "<cmd>" --resultado "<salida>" [RUTA]   anota la evidencia
+observabilidad.py cerrar [RUTA]                 ¿están probados los controles? ¿algún envío inmediato en el código?
+observabilidad.py --self-test
+```
+
 ### `scripts/plan.py`
 
 planes cortos por fases (carril de sf-plan-corto), sin modelo.
@@ -173,6 +187,18 @@ plan.py --self-test
 ### `scripts/programa.py`
 
 proyectos grandes: módulos, dependencias, ediciones y qué cargar en cada sesión (0 tokens).
+
+### `scripts/riesgos.py`
+
+matriz de riesgo opcional (RIESGOS.md): niveles, forma, evidencia y cierre, sin modelo.
+
+```
+riesgos.py calcular [RUTA]             escribe el nivel de cada riesgo y muestra la matriz ordenada por tipo
+riesgos.py validar [RUTA] [--borrador] forma, exigencias por nivel y cobertura (--borrador: aún sin aprobar)
+riesgos.py verificar CR-n --comando "<cmd>" --resultado "<salida>" [RUTA]   anota la evidencia de un control
+riesgos.py cerrar [RUTA]               ¿está probado lo que cada nivel exige?
+riesgos.py --self-test
+```
 
 ### `scripts/spec_html.py`
 

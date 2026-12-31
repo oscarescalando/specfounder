@@ -14,9 +14,9 @@ El hilo no implementa: prepara, delega y verifica. Scripts en `.claude/specfound
 **Cada vuelta**
 1. `tareas.py siguiente [TG-n]` da el paquete, con el fragmento del SPEC ya incluido. No abras el SPEC.
 2. Lanza `sf-implementador` con el paquete, los ADRs que restringen, el glosario que aplique y 2-3 rutas de arranque. Nada más.
-3. Comprueba tú la prueba declarada con el comando de CAPACIDAD.md. Si falla y la causa no es obvia → `sf-depurador` diagnostica y tú aplicas el fix.
+3. Comprueba tú la prueba declarada con el comando de CAPACIDAD.md. Si cita un `CR-n` o `CO-n`, anota su evidencia: `riesgos.py` (CR) u `observabilidad.py` (CO) `verificar <id> --comando "<cmd>" --resultado "<salida real>"`. Si falla y la causa no es obvia → `sf-depurador` diagnostica y tú aplicas el fix.
 4. `tareas.py hecha TG-n` y commit con el mensaje de `tareas.py commit TG-n` (`--tipo fix` si procede).
-5. ¿Última de la fase? `sf-revisar`, texto del PR con `tareas.py pr`, y corte por fase.
+5. ¿Última de la fase? `sf-revisar`, texto del PR con `tareas.py pr`, y corte por fase. ¿Última de todas y hay matriz de riesgo u observabilidad? `riesgos.py cerrar` y `observabilidad.py cerrar`; en FAIL, el trabajo no está terminado.
 
 **Salida por vuelta:** `TG-n hecha — <qué cambió> — <cómo se verificó>`.
 
