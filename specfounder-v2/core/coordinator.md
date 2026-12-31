@@ -1,6 +1,6 @@
 # SpecFounder v2 — Coordinator (núcleo de la sesión)
 
-> **Versión:** 2.7.1
+> **Versión:** 2.8.0
 > Conduce la sesión en el hilo principal. En herramientas sin sub-agentes usa `../monolith/specfounder-v2.monolith.md` (mismo comportamiento).
 > Todas las rutas `../` son relativas a esta carpeta. Lee cada archivo solo cuando la fase lo pida.
 
