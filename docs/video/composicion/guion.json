@@ -1,0 +1,58 @@
+{
+ "voz": "Paulina", "velocidad": 186, "fps": 30,
+ "pronunciacion": {".specfounder":"punto spec fáunder","SpecFounder":"Spec Fáunder","/iniciar":"barra iniciar","/retomar":"barra retomar","/ayuda":"barra ayuda","HTML":"hache te eme ele","Claude Code":"Clod Coud","OpenCode":"Open Coud","OpenSpec":"Open Spec","Spec-Kit":"Spec Kit","Cursor":"Cúrsor","session.md":"séshon","journal.md":"yúrnal","docs":"docs"},
+ "escenas": [
+  {"id":"gancho","titulo":"El problema","transicion":"Trazo de plano","frases":[
+   "Tienes una idea clara en la cabeza.",
+   "Se la cuentas a una IA, y cada quien entiende algo distinto.",
+   "SpecFounder evita ese malentendido:| te entrevista y convierte tu idea en un plano, antes de construir."]},
+  {"id":"dominios","titulo":"Qué puedes crear","transicion":"Barrido lateral","frases":[
+   "Sirve para software, con cualquier tecnología.",
+   "Y también para obras creativas:| novelas, series de imágenes o guiones de video."]},
+  {"id":"instalar","titulo":"Paso 1: instalar","transicion":"Empuje vertical","frases":[
+   "Paso uno: instálalo en tu proyecto.",
+   "En Claude Code basta un comando,| que copia los comandos, los agentes y las habilidades.",
+   "También hay guías para Cursor, Codex, OpenCode y Antigravity."]},
+  {"id":"comandos","titulo":"Tres comandos","transicion":"Barrido lateral","frases":[
+   "Todo se maneja con tres comandos.",
+   "/iniciar, para empezar un proyecto.",
+   "/retomar, para seguir donde quedaste.",
+   "Y /ayuda, para resolver tus dudas."]},
+  {"id":"crear","titulo":"Paso 2: crear el proyecto","transicion":"Empuje vertical","frases":[
+   "Paso dos: escribe /iniciar.",
+   "Primero dices qué vas a crear.",
+   "Después eliges el formato del resultado,| y si partes de cero o de algo que ya existe.",
+   "¿No sabes qué responder? Cada pregunta trae una recomendación."]},
+  {"id":"vision","titulo":"Visión y entrevista","transicion":"Barrido lateral","frases":[
+   "Cuentas tu idea con tus palabras| y recibes tres visiones. Tú eliges una.",
+   "Luego, la entrevista avanza en rondas cortas| por seis secciones: visión, usuarios, funcionalidades,| flujos, arquitectura y requisitos no funcionales."]},
+  {"id":"existente","titulo":"Proyecto existente","transicion":"Barrido lateral","frases":[
+   "¿Ya tienes código? Varios exploradores lo leen en paralelo.",
+   "Cada hallazgo indica el archivo y la línea de donde salió.| Tú confirmas, y completas lo que falta."]},
+  {"id":"memoria","titulo":"Carpeta de trabajo","transicion":"Empuje vertical","frases":[
+   "Cada respuesta se guarda en la carpeta .specfounder.",
+   "session.md marca en qué pregunta vas,| y journal.md guarda el historial de decisiones.",
+   "Al lado viven los borradores| de la especificación y del glosario.",
+   "Si la sesión se cierra,| escribe /retomar y continúas sin repetir preguntas."]},
+  {"id":"emision","titulo":"Paso 3: emitir","transicion":"Barrido lateral","frases":[
+   "Paso tres: revisar y emitir.| Un verificador busca contradicciones, y tú apruebas.",
+   "Los documentos finales quedan ordenados| en la carpeta docs: especificación, contratos y decisiones.",
+   "Puedes emitirlos como OpenSpec, Spec-Kit o formato genérico."]},
+  {"id":"html","titulo":"Documentación HTML","transicion":"Acercamiento a ventana","frases":[
+   "Y así se ve el resultado: una página HTML,| en un solo archivo, que abres sin internet.",
+   "Este es Facturador, el ejemplo incluido en el repositorio.",
+   "El mapa muestra cómo se relacionan sus veinticuatro módulos.",
+   "Al elegir uno, ves qué necesita y quién lo usa.",
+   "Cada módulo tiene su ficha,| y también encuentras las versiones y planes, el glosario y las decisiones."]},
+  {"id":"extras","titulo":"Proyectos grandes y extras","transicion":"Barrido lateral","frases":[
+   "¿Tu proyecto es grande?| Trabajas módulo por módulo,| cada uno en su propia sesión.",
+   "Y si lo necesitas, sumas una guía de diseño,| una matriz de riesgo u observabilidad."]},
+  {"id":"construir","titulo":"Paso 4: construir","transicion":"Empuje vertical","frases":[
+   "Paso cuatro: construir.| El mismo kit ejecuta el plan, tarea por tarea.",
+   "Verifica cada una,| revisa los cambios según su riesgo,| y pone al día la documentación.",
+   "Lo aprendido queda como reglas de tu proyecto."]},
+  {"id":"cierre","titulo":"Resumen","transicion":"Trazo de plano","frases":[
+   "En resumen: instala, inicia, responde, emite y construye.",
+   "SpecFounder. Primero el plano, después la obra.",
+   "Escribe /iniciar, y cuéntale tu idea."]}
+ ]}
