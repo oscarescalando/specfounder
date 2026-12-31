@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- componentes.html — guía viva de la plantilla base. Sin build: usa @tailwindcss/browser (CDN).
+     El bloque @theme de abajo es una COPIA de tokens-tailwind.css: manténlos sincronizados.
+     En el proyecto real, sf-diseno reemplaza la paleta de ejemplo por la paleta base confirmada. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plantilla base — guía de componentes</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<link rel="stylesheet" href="componentes-tailwind.css">
+<style type="text/tailwindcss">
+@custom-variant dark (&:where(.dark, .dark *));
+@theme static {
+  --color-primary-50: #f3f0ff;
+  --color-primary-100: #e5e0ff;
+  --color-primary-500: #7048e8;
+  --color-primary-600: #5f3dc4;
+  --color-primary-700: #4c2f9e;
+  --color-accent-500: #e64980;
+  --color-success-500: #2f9e44;
+  --color-warning-500: #e8590c;
+  --color-danger-500: #e03131;
+  --color-info-500: #1971c2;
+  --color-neutral-50: #f8f9fa;
+  --color-neutral-100: #f1f3f5;
+  --color-neutral-200: #e9ecef;
+  --color-neutral-300: #dee2e6;
+  --color-neutral-500: #adb5bd;
+  --color-neutral-700: #495057;
+  --color-neutral-900: #212529;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 12px;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.08);
+}
+</style>
+</head>
+<body class="min-h-screen p-8 space-y-10">
+<div class="flex items-center justify-between">
+  <h1 class="text-2xl font-bold">Plantilla base — guía de componentes</h1>
+  <button class="btn btn-secondary" onclick="document.documentElement.classList.toggle('dark')">Claro / oscuro</button>
+</div>
+<p class="text-sm" style="color: var(--ds-text-muted)">Paleta de EJEMPLO: sustitúyela por la base confirmada. Swatches completos en <code>tokens-tailwind.css</code>.</p>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">1 · Paleta</h2>
+  <div class="flex flex-wrap gap-2 text-xs text-center">
+    <div class="w-20 rounded-lg border border-[--ds-border] overflow-hidden"><div class="h-10 bg-primary-600"></div><div class="py-1 bg-[var(--ds-surface)]">primary-600</div></div>
+    <div class="w-20 rounded-lg border border-[--ds-border] overflow-hidden"><div class="h-10 bg-primary-100"></div><div class="py-1 bg-[var(--ds-surface)]">primary-100</div></div>
+    <div class="w-20 rounded-lg border border-[--ds-border] overflow-hidden"><div class="h-10 bg-accent-500"></div><div class="py-1 bg-[var(--ds-surface)]">accent-500</div></div>
+    <div class="w-20 rounded-lg border border-[--ds-border] overflow-hidden"><div class="h-10 bg-success-500"></div><div class="py-1 bg-[var(--ds-surface)]">success-500</div></div>
+    <div class="w-20 rounded-lg border border-[--ds-border] overflow-hidden"><div class="h-10 bg-warning-500"></div><div class="py-1 bg-[var(--ds-surface)]">warning-500</div></div>
+    <div class="w-20 rounded-lg border border-[--ds-border] overflow-hidden"><div class="h-10 bg-danger-500"></div><div class="py-1 bg-[var(--ds-surface)]">danger-500</div></div>
+    <div class="w-20 rounded-lg border border-[--ds-border] overflow-hidden"><div class="h-10 bg-info-500"></div><div class="py-1 bg-[var(--ds-surface)]">info-500</div></div>
+    <div class="w-20 rounded-lg border border-[--ds-border] overflow-hidden"><div class="h-10 bg-neutral-100"></div><div class="py-1 bg-[var(--ds-surface)]">neutral-100</div></div>
+  </div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">2 · Botones</h2>
+  <div class="card"><div class="card-body flex flex-wrap items-center gap-3">
+    <button class="btn btn-primary">Primario</button>
+    <button class="btn btn-secondary">Secundario</button>
+    <button class="btn btn-ghost">Fantasma</button>
+    <button class="btn btn-danger">Peligro</button>
+    <button class="btn btn-primary btn-sm">Pequeño</button>
+    <button class="btn btn-primary btn-lg">Grande</button>
+  </div></div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">3 · Badges</h2>
+  <div class="card"><div class="card-body flex flex-wrap gap-2">
+    <span class="badge badge-primary">activo</span>
+    <span class="badge badge-success">completado</span>
+    <span class="badge badge-warning">pendiente</span>
+    <span class="badge badge-danger">error</span>
+    <span class="badge badge-neutral">borrador</span>
+  </div></div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">4 · Card y formulario</h2>
+  <div class="grid gap-4 md:grid-cols-2">
+    <div class="card">
+      <div class="card-header">Título de la card</div>
+      <div class="card-body text-sm">Cuerpo con texto de ejemplo. Las cards usan <code>--radius-card</code> y <code>--shadow-card</code> de los tokens.</div>
+      <div class="card-footer"><button class="btn btn-primary btn-sm">Acción</button></div>
+    </div>
+    <div class="card"><div class="card-body space-y-3">
+      <div><label class="form-label">Nombre</label><input class="form-control" placeholder="Texto de ejemplo"><p class="form-help">Ayuda opcional del campo.</p></div>
+      <div><label class="form-label">Correo</label><input class="form-control" value="no válido"><p class="form-error">Introduce un correo válido.</p></div>
+    </div></div>
+  </div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">5 · Tabla</h2>
+  <div class="card overflow-hidden"><table class="table">
+    <thead><tr><th>Concepto</th><th>Estado</th><th class="text-right">Importe</th></tr></thead>
+    <tbody>
+      <tr><td>Ejemplo uno</td><td><span class="badge badge-success">pagado</span></td><td class="text-right">100,00</td></tr>
+      <tr><td>Ejemplo dos</td><td><span class="badge badge-warning">pendiente</span></td><td class="text-right">50,00</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">6 · Acceso seguro: código OTP</h2>
+  <div class="card"><div class="card-body space-y-3">
+    <label class="form-label">Código de 6 dígitos (llega por correo, vence en 5 minutos)</label>
+    <div class="code-input">
+      <input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1">
+    </div>
+    <p class="form-help">Vista estática del paso OTP del layout Auth. El componente vive en <code>componentes.css</code> (`.code-input`).</p>
+  </div></div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">7 · Alertas y modal</h2>
+  <div class="alert alert-info">Alerta informativa de ejemplo.</div>
+  <div class="alert alert-danger">Alerta de error de ejemplo.</div>
+  <div class="modal" style="position:relative">
+    <div class="modal-header">Modal de ejemplo</div>
+    <div class="modal-body text-sm">Vista estática del modal; en pantalla va sobre <code>.modal-backdrop</code>.</div>
+    <div class="modal-footer"><button class="btn btn-secondary btn-sm">Cancelar</button><button class="btn btn-primary btn-sm">Confirmar</button></div>
+  </div>
+</section>
+</body>
+</html>

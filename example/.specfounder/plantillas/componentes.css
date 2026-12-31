@@ -1,0 +1,141 @@
+/* componentes.css — componentes de la plantilla base de Facturador.
+   Hereda los componentes del kit (sf-diseno, modo C) y añade dos propios del
+   proyecto: .kpi (panel y reportes) y .stepper (editor de factura por pasos).
+   CSS plano con variables --ds-*: prototipo sin build y app final comparten tokens. */
+
+:root {
+  --ds-bg: #f8fafc;
+  --ds-surface: #ffffff;
+  --ds-border: #e2e8f0;
+  --ds-text: #0f172a;
+  --ds-text-muted: #64748b;
+  --ds-primary: #0f766e;        /* = --color-primary-700 de tokens.css */
+  --ds-primary-hover: #115e59;  /* = --color-primary-800 */
+  --ds-primary-soft: #ccfbf1;   /* = --color-primary-100 */
+  --ds-radius: 8px;
+  --ds-radius-lg: 12px;
+  --ds-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  --ds-ring: 0 0 0 3px #99f6e4;
+}
+
+.dark {
+  --ds-bg: #0f172a;
+  --ds-surface: #1e293b;
+  --ds-border: #334155;
+  --ds-text: #e2e8f0;
+  --ds-text-muted: #94a3b8;
+  --ds-primary: #2dd4bf;
+  --ds-primary-hover: #5eead4;
+  --ds-primary-soft: #134e4a;
+  color-scheme: dark;
+}
+
+body { background: var(--ds-bg); color: var(--ds-text); font-family: var(--font-sans, sans-serif); }
+
+/* — Botones — */
+.btn { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem;
+  border-radius: var(--ds-radius); border: 1px solid transparent;
+  font-weight: 600; font-size: .875rem; cursor: pointer; }
+.btn:focus-visible { outline: none; box-shadow: var(--ds-ring); }
+.btn-primary { background: var(--ds-primary); color: #ffffff; }
+.dark .btn-primary { color: #0f172a; }
+.btn-primary:hover { background: var(--ds-primary-hover); }
+.btn-secondary { background: var(--ds-surface); color: var(--ds-text); border-color: var(--ds-border); }
+.btn-secondary:hover { background: var(--ds-bg); }
+.btn-ghost { background: transparent; color: var(--ds-primary); }
+.btn-danger { background: #dc2626; color: #ffffff; }
+.btn-sm { padding: .25rem .625rem; font-size: .8125rem; }
+.btn-lg { padding: .75rem 1.5rem; font-size: 1rem; }
+
+/* — Badges y estados — */
+.badge { display: inline-flex; align-items: center; gap: .25rem; padding: .125rem .625rem;
+  border-radius: 999px; font-size: .75rem; font-weight: 600; }
+.badge-primary { background: var(--ds-primary-soft); color: var(--ds-primary); }
+.badge-success { background: #dcfce7; color: #15803d; }
+.badge-warning { background: #fef3c7; color: #b45309; }
+.badge-danger { background: #fee2e2; color: #b91c1c; }
+.badge-neutral { background: #f1f5f9; color: var(--ds-text-muted); }
+.dark .badge-success { background: #14532d; color: #86efac; }
+.dark .badge-warning { background: #451a03; color: #fcd34d; }
+.dark .badge-danger { background: #450a0a; color: #fca5a5; }
+.dark .badge-neutral { background: #334155; color: var(--ds-text-muted); }
+
+/* — Cards — */
+.card { background: var(--ds-surface); border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow); }
+.card-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--ds-border); font-weight: 600; }
+.card-body { padding: 1.25rem; }
+.card-footer { padding: 1rem 1.25rem; border-top: 1px solid var(--ds-border); }
+
+/* — KPI (propio de Facturador: panel y reportes; total por cobrar, facturas del mes…) — */
+.kpi { display: flex; flex-direction: column; gap: .25rem; padding: 1rem 1.25rem;
+  background: var(--ds-surface); border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow); }
+.kpi-label { font-size: .75rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--ds-text-muted); }
+.kpi-value { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi-delta { font-size: .75rem; font-weight: 600; }
+.kpi-delta-up { color: #15803d; }
+.kpi-delta-down { color: #b91c1c; }
+
+/* — Formularios — */
+.form-label { display: block; font-size: .8125rem; font-weight: 600; margin-bottom: .375rem; }
+.form-control { width: 100%; padding: .5rem .75rem; background: var(--ds-surface);
+  color: var(--ds-text); border: 1px solid var(--ds-border); border-radius: var(--ds-radius);
+  font-size: .875rem; }
+.form-control:focus { outline: none; border-color: var(--ds-primary); box-shadow: var(--ds-ring); }
+.form-help { font-size: .75rem; color: var(--ds-text-muted); margin-top: .25rem; }
+.form-error { font-size: .75rem; color: #b91c1c; margin-top: .25rem; }
+
+/* — Tablas (lista de facturas, clientes, productos…) — */
+.table { width: 100%; border-collapse: collapse; font-size: .875rem; background: var(--ds-surface); }
+.table th { text-align: left; padding: .625rem .75rem; font-size: .75rem; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--ds-text-muted); border-bottom: 2px solid var(--ds-border); }
+.table td { padding: .625rem .75rem; border-bottom: 1px solid var(--ds-border); }
+.table tbody tr:hover { background: var(--ds-bg); }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* — Stepper (propio de Facturador: editor de factura por pasos) — */
+.stepper { display: flex; align-items: center; gap: .5rem; }
+.step { display: inline-flex; align-items: center; gap: .5rem; font-size: .8125rem;
+  color: var(--ds-text-muted); }
+.step-num { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem;
+  border-radius: 999px; border: 1px solid var(--ds-border); font-weight: 600; font-size: .75rem; }
+.step-activo { color: var(--ds-text); font-weight: 600; }
+.step-activo .step-num { background: var(--ds-primary); border-color: var(--ds-primary); color: #ffffff; }
+.dark .step-activo .step-num { color: #0f172a; }
+.step-hecho .step-num { background: var(--ds-primary-soft); border-color: var(--ds-primary); color: var(--ds-primary); }
+.step-line { width: 2rem; height: 1px; background: var(--ds-border); }
+
+/* — Alertas — */
+.alert { display: flex; gap: .75rem; padding: .75rem 1rem; border-radius: var(--ds-radius);
+  border: 1px solid var(--ds-border); font-size: .875rem; }
+.alert-info { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; }
+.alert-success { background: #dcfce7; border-color: #86efac; color: #15803d; }
+.alert-warning { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
+.alert-danger { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+
+/* — Código OTP (layout Auth) y exportación — */
+.code-input { display: flex; gap: .5rem; }
+.code-input input { width: 2.75rem; height: 3rem; text-align: center; font-size: 1.25rem;
+  font-weight: 600; background: var(--ds-surface); color: var(--ds-text);
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius); }
+.code-input input:focus { outline: none; border-color: var(--ds-primary); box-shadow: var(--ds-ring); }
+
+.no-print { }
+.print-only { display: none; }
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block; }
+  body { background: #ffffff; color: #000000; }
+}
+
+/* — Modal — */
+.modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5);
+  display: grid; place-items: center; padding: 1rem; }
+.modal { background: var(--ds-surface); border-radius: var(--ds-radius-lg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); max-width: 32rem; width: 100%; }
+.modal-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--ds-border); font-weight: 600; }
+.modal-body { padding: 1.25rem; }
+.modal-footer { padding: 1rem 1.25rem; border-top: 1px solid var(--ds-border);
+  display: flex; justify-content: flex-end; gap: .5rem; }

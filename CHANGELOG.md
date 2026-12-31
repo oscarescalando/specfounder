@@ -5,13 +5,23 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
-## Sin publicar
+## v2.7.0 (2026-12-30)
+
+Versión con tres extensiones opcionales, que se ofrecen después de emitir el spec: matriz de riesgo, observabilidad con OpenTelemetry y diseño de la interfaz. Corrige además el clasificador de riesgo de los diffs. El flujo de entrevista no cambia.
 
 ### ⚠️ Al actualizar
 - Más cambios pasan por revisión: el código que ninguna regla nombra es `MEDIO` (un `sf-evaluador-calidad`). Antes salía `SIN_RIESGO` y se saltaba la revisión.
 - Reinstalar sustituye `rutas-sensibles.conf`: si lo editaste, guarda tus reglas y vuelve a añadirlas.
 
 ### 🚀 Funcionalidades
+- **Guía de diseño y plantilla base de interfaz (`sf-diseno`, opcional):** crea `.specfounder/DISENO.draft.md` (principios, tokens, layouts, menús por perfil, componentes, mapa de pantallas, flujos, acceso seguro) y la plantilla base de estilos en `.specfounder/plantillas/` (`tokens.css` con el bloque `@theme` + `componentes.css`), que al aprobarse se emite a `docs/DISENO.md` junto al resto del spec. Al cerrar la emisión, el coordinator la ofrece junto a sf-plan y sf-html (solo Claude Code carga skills).
+- **Layouts por tipo de uso, no un solo shell:** la guía inventaria siempre público (informativa con su menú y footer), auth (sin menú, con su flujo propio), app (menú filtrado por perfil), portal externo (B2B), exportación (PDF/Excel sin navegación, con `.no-print`/`@media print`) y admin del sistema (otra ruta, su propio login y shell, mismos tokens). Cada perfil puede tener su propio dashboard, no solo su menú.
+- **Menús y navegación por perfil como estructura base:** la guía fija qué grupos y enlaces ve cada perfil en cada layout en el momento del spec — el contexto que más se pierde si se explica en plena implementación. Lo que un perfil no puede ver no se renderiza.
+- **Acceso seguro en el spec de diseño:** modo de acceso (login por pasos con OTP de N dígitos, TTL, intentos y reenvío), bloqueos por fallos, vigencia de claves con política, recuperación sobre el layout auth, reconfirmación para acciones sensibles y sesiones activas. Componente `.code-input` en la plantilla base.
+- **Integración con el plan:** sf-plan incluye las sub-actividades base de diseño (plantilla y layouts con sus menús) en la PRIMERA fase de TASKS.md; la configuración fina puede venir después, la base no queda para el final.
+- **Cuatro modos de creación:** paso a paso por capas; copiar de un diseño existente (extracción con evidencia `archivo:línea`); partir de la plantilla base del kit; o extraer la guía de pantallas/componentes ya existentes (inventario literal de labels, columnas y clases, marcando lo inconsistente).
+- **La paleta base de colores es el prerrequisito:** `sf-diseno` no diseña nada hasta que existe una paleta confirmada; si el usuario no la aporta, propone 2-3 alternativas con recomendación.
+- **Plantilla base Tailwind CSS v4 que viaja con el kit:** bloque `@theme` (configuración en CSS, sin `tailwind.config`), clases de componentes en CSS plano con variables `--ds-*` (prototipo sin build y app final comparten los mismos tokens) y una guía viva `componentes.html`. Framework configurable: la guía es neutra y hay variantes para Tailwind v3, CSS plano y otros sistemas.
 - **Matriz de riesgo opcional (`sf-riesgos`, `sf-analista-riesgos` y `riesgos.py`):** tras emitir el spec se pregunta si se aplica. Cubre seguridad, fallos técnicos y riesgos del proyecto, en proyectos nuevos, existentes o funcionalidades nuevas. Cada riesgo crítico o alto lleva un control comprobable que pasa a una tarea; aceptar uno sin mitigarlo exige nombre, fecha y motivo. `riesgos.py cerrar` comprueba que lo importante está probado, con comando y resultado.
 - **Observabilidad opcional con OpenTelemetry (`sf-observabilidad` y `observabilidad.py`):** un contrato igual para cualquier lenguaje dice qué flujos se siguen (dinero, estados importantes, otros sistemas, segundo plano), con qué pasos y qué datos. El negocio llama solo a la API oficial; el SDK va en un único arranque, por lotes y con interruptor. Seis pruebas la dan por buena, entre ellas que apagada todo funciona igual y que el impacto no pasa del 1 % del p95. `cerrar` rechaza además el envío inmediato en el código.
 - **Base común de los bloques opcionales:** la decisión queda en `session.md` (`riesgo`, `observabilidad`) y la pregunta va siempre después de emitir. Un bloque sin su guía no se ofrece.
