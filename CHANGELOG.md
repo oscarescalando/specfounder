@@ -7,8 +7,24 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 ## Sin publicar
 
+### ⚠️ Al actualizar
+- **Vuelve a ejecutar el instalador en tus proyectos.** Si usas la barrera de commits, hazlo con `--con-barrera`: la de la v2.7.1 bloquea líneas normales de Laravel y de Terraform.
+- **Tus reglas de riesgo ya no se pierden:** las que añadiste a `rutas-sensibles.conf` pasan a `.specfounder/rutas-sensibles.conf`, que reinstalar no toca. Las del kit que borraste vuelven; para bajar una, ponla en ese archivo con nivel `MEDIO`.
+- **`tareas.py validar` y el gate G7 pueden fallar donde daban `PASS`:** si `TASKS.md` tiene tareas que no se podían leer, ahora dicen en qué línea.
+- **`validar_preparacion.py --json` termina con 1 si el proyecto no está listo.** Antes terminaba siempre con 0.
+- **Más cambios salen `ALTO`**, con revisión de seguridad: entre 0 y 6 archivos más de cada 100 en las doce aplicaciones públicas con las que se midió.
+
 ### 🚀 Funcionalidades
+- **Reglas de riesgo de cada proyecto (`.specfounder/rutas-sensibles.conf`):** se suman a las del kit, en Claude Code, en el plugin y en los demás IDE. La que nombra lo mismo que una del kit la sustituye. Una regla mal escrita se dice con su archivo y su línea.
+- **Prefijo `palabra:` en esas reglas:** casa con palabras enteras de la ruta y separa `camelCase`, así que «rol» no salta con «control».
 - **CI local para quien desarrolla el kit (`.githooks/pre-push`):** antes de cada `git push`, ejecuta `validar_kit.py` sobre el último commit de cada rama o etiqueta que se sube, en una copia temporal y no en la carpeta de trabajo. Usa el `python3` del PATH y, si es otra versión, también `/usr/bin/python3`. Si algo falla o no se puede comprobar, detiene el push. Se activa una vez por clon con `git config core.hooksPath .githooks`; no se instala en los proyectos destino.
+
+### 🐛 Correcciones
+- **Tareas que se perdían (`tareas.py` y `plan.py`):** una tarea escrita con una diferencia mínima desaparecía sin aviso: de cinco se leía una y daba `PASS`. Ahora se leen las que en Markdown son lo mismo (sangrado, otra viñeta, `[X]`). Las demás, como `TG-2:` en lugar de `TG-2 ·`, se nombran con su línea, hacen fallar la validación y no cuentan como hechas en el programa ni en la documentación HTML.
+- **Gate G7 (`validar_preparacion.py`):** solo miraba el borrador del spec y rechazaba todos los planes cortos. Acepta también el `SPEC.md` ya emitido y la carpeta de un plan corto, y dice qué archivo ha validado.
+- **Clasificador de riesgo:** `jwt.ts`, `billing/charge.ts` o `roles.ts` se quedaban en `MEDIO`, igual que una contraseña escrita en mayúsculas (`PASSWORD = '…'`), con el nombre entre comillas (JSON, PHP) o sin comillas (YAML). Ahora suben a `ALTO`.
+- **Reinstalar borraba las reglas de riesgo añadidas a mano.** Los dos instaladores las conservan.
+- **Barrera de commits:** la v2.7.1 tomaba por contraseñas las reglas de validación (`'password' => 'required|string|min:8'`) y las variables de Terraform, Gradle y SQL (`password = var.clave`).
 
 ## v2.7.1 (2026-12-30)
 

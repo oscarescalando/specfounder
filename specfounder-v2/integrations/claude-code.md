@@ -35,7 +35,7 @@ Cada commit se revisa con los hooks de git (`.githooks/commit-msg` y `.githooks/
 - **Contenido:** frena claves privadas, claves de AWS, tokens, JWT, archivos `.env` y contraseñas o claves de 16 caracteres o más escritas junto a su nombre. Es una red de seguridad: no reconoce todos los secretos posibles.
 - **Valores de ejemplo:** añade `# ejemplo` en la misma línea. Una clave privada o un token con forma real se frenan siempre; si son de prueba, haz tú ese commit con `--no-verify`.
 - **En cada clon:** git no copia esta configuración. Actívala con `git config core.hooksPath .githooks`.
-- **Si la instalaste antes de la v2.7.1:** repite el comando con `--con-barrera` para actualizarla.
+- **Si la instalaste con la v2.7.1 o una anterior:** repite el comando con `--con-barrera` para actualizarla.
 
 ## Instalación manual (si prefieres controlar cada pieza)
 
