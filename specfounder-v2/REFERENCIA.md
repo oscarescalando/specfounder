@@ -211,6 +211,10 @@ riesgos.py cerrar [RUTA]               ¿está probado lo que cada nivel exige?
 riesgos.py --self-test
 ```
 
+### `scripts/sesion.py`
+
+guarda, comprueba y retoma una sesión de SpecFounder (session.md + journal.md).
+
 ### `scripts/spec_html.py`
 
 documentación HTML del spec para personas (0 tokens, un solo archivo, sin internet).

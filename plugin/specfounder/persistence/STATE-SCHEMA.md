@@ -8,7 +8,7 @@
 
 En v1 toda la entrevista vivía en el contexto de la conversación. Si el aplicativo se cerraba, la red fallaba o el contexto se truncaba, **se perdía todo el progreso**. v2 persiste el estado en disco tras cada respuesta, de modo que cualquier sesión puede retomarse exactamente donde quedó, sin re-preguntar lo ya respondido.
 
-Desde v2.1 el estado se divide en **cursor** (pequeño, se reescribe) y **journal** (histórico, solo-append). Esta separación hace el checkpoint barato y determinista: reescribir un archivo de ~25 líneas y añadir una línea al final de otro son operaciones que un LLM ejecuta de forma fiable, a diferencia de "editar incrementalmente" un archivo largo (que en la práctica tiende a reescribirse entero).
+El estado se divide en **cursor** (pequeño, se reescribe) y **journal** (histórico, solo-append). Son dos escrituras por respuesta y, hechas a mano, la segunda se olvida: el journal crece, `session.md` se queda atrás y al volver se pregunta lo ya respondido. Por eso las hace un script en una sola orden, `sesion.py guardar`, que además pone la hora y los contadores y no escribe nada si algo no cuadra.
 
 ---
 
@@ -18,7 +18,7 @@ Se crea en la **raíz del proyecto objetivo** (no en este repo). Es la única fu
 
 ```
 .specfounder/
-├── session.md            # CURSOR: en qué punto exacto está la sesión. Pequeño, se reescribe entero cada turno.
+├── session.md            # CURSOR: en qué punto exacto está la sesión. Pequeño; se pone al día en cada guardado.
 ├── journal.md            # HISTÓRICO: log de decisiones, contradicciones y notas. SOLO-APPEND, nunca se edita ni condensa.
 ├── SPEC.draft.md         # Spec vivo (6 secciones); se consolida al CERRAR cada sección
 ├── CONTEXT.draft.md      # Glosario/canon vivo; se actualiza al aparecer cada término
@@ -46,14 +46,14 @@ Se crea en la **raíz del proyecto objetivo** (no en este repo). Es la única fu
 
 ## Esquema de `session.md` (el cursor)
 
-Markdown con **frontmatter YAML** + un cuerpo mínimo. Se eligió markdown sobre JSON por portabilidad entre herramientas, fiabilidad de los LLM al leer/escribir, y porque un humano puede abrirlo y entender el progreso de un vistazo. **Debe mantenerse pequeño (~25-35 líneas, sin contar la ronda pendiente, que va literal):** al serlo, reescribirlo entero en cada checkpoint es barato y evita los errores de la "edición incremental".
+Markdown con **frontmatter YAML** + un cuerpo mínimo. Se eligió markdown sobre JSON por portabilidad entre herramientas, fiabilidad de los LLM al leer/escribir, y porque un humano puede abrirlo y entender el progreso de un vistazo. **Debe mantenerse pequeño (~25-35 líneas, sin contar la ronda pendiente, que va literal):** es lo primero que se lee al volver.
 
 ```markdown
 ---
-spec_founder_version: "2.6.0"
+spec_founder_version: "X.Y.Z"  # la del kit que creó la sesión
 session_id: "2026-07-09-mi-proyecto"
 created_at: "2026-07-09T10:00:00Z"
-updated_at: "2026-07-09T10:42:00Z"
+updated_at: "2026-07-09T10:42:00Z"   # del último guardado, en UTC
 domain: "software"             # software | novela | serie-imagenes | guion-video | custom
 methodology: "openspec"        # openspec | github-spec-kit | generic-sdd | creative-bible (SIEMPRE presente; en dominios creativos es creative-bible)
 project_mode: "existente"      # nuevo | nuevo-con-material | existente | re-spec-parcial | glosario-urgente
@@ -63,7 +63,7 @@ project_root: "."              # siempre "." (la carpeta que contiene .specfound
 phase: "entrevista"            # seleccion | exploracion | vision | entrevista | cierre | emitido
 vision_mode: "generada"        # generada | aportada | derivada (desde material, sf-brief) | "" si aún no se definió
 current_section: 2             # 1..6  (0 = aún en selección)
-current_question_id: "S2.Q3"   # id estable de la pregunta en curso
+current_question_id: "S2.Q4"   # id estable de la pregunta en curso
 sections:                       # claves fijas s1..s6 (ranuras universales); su ETIQUETA depende del perfil de dominio
   s1_vision:        "completa"   # pendiente | en_curso | completa
   s2_actores:       "en_curso"
@@ -71,8 +71,8 @@ sections:                       # claves fijas s1..s6 (ranuras universales); su 
   s4_estructura:    "pendiente"
   s5_forma:         "pendiente"
   s6_restricciones: "pendiente"
-glossary_terms: 7              # nº de términos del canon/glosario (detalle en CONTEXT.draft.md)
-adr_count: 1
+glossary_terms: 7              # términos de CONTEXT.draft.md; lo cuenta el script
+adr_count: 1                   # archivos de adr/; también
 riesgo: ""                      # "" sin preguntar | si | no (bloque opcional, tras emitir)
 observabilidad: ""              # "" sin preguntar | si | no
 ---
@@ -80,7 +80,7 @@ observabilidad: ""              # "" sin preguntar | si | no
 # Sesión: Mi Proyecto
 
 ## Siguiente acción (lo PRIMERO que se lee al retomar)
-> Formular S2.Q3: "¿Existe un usuario anónimo no autenticado con acciones propias?
+> Formular S2.Q4: "¿Existe un usuario anónimo no autenticado con acciones propias?
 > Mi recomendación: sí, al menos lectura pública del catálogo."
 
 ## Ramas abiertas (deben cerrarse antes de avanzar de sección)
@@ -90,7 +90,7 @@ observabilidad: ""              # "" sin preguntar | si | no
 **Todo lo demás** (log de decisiones, contradicciones resueltas, notas de retomada) vive en `journal.md`, no aquí.
 
 ### Campos obligatorios del frontmatter
-`domain`, `methodology`, `project_mode`, `phase`, `current_section`, `current_question_id`, `sections.*`, `updated_at`. Sin estos, el resume no es fiable. En dominios creativos, `methodology` es siempre `creative-bible` (no se pregunta; se fija al elegir el dominio).
+`domain`, `methodology`, `project_mode`, `phase`, `current_section`, `current_question_id`, `sections.*`, `updated_at`. Sin estos, el resume no es fiable: `sesion.py comprobar` lo dice, y también si `session.md` se ha quedado atrás respecto al journal. En dominios creativos, `methodology` es siempre `creative-bible` (no se pregunta; se fija al elegir el dominio).
 
 ### Bloques opcionales: `riesgo` y `observabilidad`
 Se preguntan solo en dominios de código, después de emitir y solo si su skill está instalada.
@@ -117,16 +117,16 @@ Una línea por evento, con timestamp e id. **Nunca se edita, reordena ni condens
 # Journal — Mi Proyecto
 <!-- SOLO-APPEND: añadir líneas al final; nunca editar ni borrar las existentes. -->
 
-- 2026-07-09T10:05Z · SEL · domain=software · methodology=openspec · mode=existente · specfounder_git=versionar
-- 2026-07-09T10:08Z · MAP · sf-map: 4 exploradores · 23 afirmaciones (14 confirmadas, 6 inferidas, 3 ausentes) → SYSTEM-MAP.md
-- 2026-07-09T10:15Z · S2.LOTE ✅ · roles confirmados desde código: Administrador, Operador, Cliente (corrigió: "Supervisor" no existe)
-- 2026-07-09T10:20Z · S2.Q3 ✅ · acciones solo-admin: gestionar usuarios y tarifas. Recomendación aceptada.
-- 2026-07-09T10:24Z · CANON · "Grupo" canonizado (_Evitar_: organización, cuenta) — contradicción resuelta con el usuario
-- 2026-07-09T10:31Z · ADR-0001 · BaaS (Supabase) para v1 — difícil de revertir, trade-off validado
-- 2026-07-09T10:40Z · NOTA · el usuario quiere revisar la Sección 4 con su socio antes de cerrar
+- 2026-07-09T10:05:00Z · SEL · domain=software · methodology=openspec · mode=existente · specfounder_git=versionar
+- 2026-07-09T10:08:00Z · MAP · sf-map: 4 exploradores · 23 afirmaciones (14 confirmadas, 6 inferidas, 3 ausentes) → SYSTEM-MAP.md
+- 2026-07-09T10:15:00Z · S2.LOTE ✅ · roles confirmados desde código: Administrador, Operador, Cliente (corrigió: "Supervisor" no existe)
+- 2026-07-09T10:20:00Z · S2.Q3 ✅ · acciones solo-admin: gestionar usuarios y tarifas. Recomendación aceptada.
+- 2026-07-09T10:24:00Z · CANON · "Grupo" canonizado (_Evitar_: organización, cuenta) — contradicción resuelta con el usuario
+- 2026-07-09T10:31:00Z · ADR-0001 · BaaS (Supabase) para v1 — difícil de revertir, trade-off validado
+- 2026-07-09T10:40:00Z · NOTA · el usuario quiere revisar la Sección 4 con su socio antes de cerrar
 ```
 
-Prefijos de evento: `SEL` (selección) · `SOL` (solicitud registrada/aprobada, skill sf-solicitud) · `MAP` (exploración/mapeo) · `S{n}.R{m}` (ronda grill-me: hasta 4 preguntas con sus respuestas resumidas) · `S{n}.Q{m} ✅/❌` (decisión individual: recomendación aceptada/rechazada) · `S{n}.LOTE` (confirmación por lotes) · `CANON` (término/contradicción) · `ADR-NNNN` · `EMIT` (artefactos emitidos y rutas) · `CORTE` (cierre de sesión por fase, con la siguiente acción) · `NOTA` (libre).
+Prefijos de evento: `SEL` (selección) · `SOL` (solicitud registrada/aprobada, skill sf-solicitud) · `MAP` (exploración/mapeo) · `S{n}.R{m}` (ronda grill-me: hasta 4 preguntas con sus respuestas resumidas) · `S{n}.Q{m} ✅/❌` (decisión individual: recomendación aceptada/rechazada) · `S{n}.LOTE` (confirmación por lotes) · `CIERRE.R{m}` (ronda de la verificación final) · `CANON` (término/contradicción) · `ADR-NNNN` · `EMIT` (artefactos emitidos y rutas) · `CORTE` (cierre de sesión por fase, con la siguiente acción) · `NOTA` (libre).
 
 ---
 
@@ -153,13 +153,31 @@ Lo conduce la skill `sf-programa` y lo calcula `programa.py`.
 
 Tras **cada** respuesta del usuario, y **antes** de formular la siguiente ronda (o pregunta/gate solitaria), en este orden:
 
-1. **Journal** — *append* de una línea con la decisión/evento del turno (en rondas: id de ronda + respuestas resumidas).
-2. **Drafts según el tipo de dato**:
+1. **Drafts según el tipo de dato**:
    - `CONTEXT.draft.md`: **inmediato** si apareció o cambió un término (la igualdad semántica no espera).
    - `adr/NNNN-*.md`: **inmediato** si se confirmó una decisión que cumple los 3 criterios.
    - `SPEC.draft.md`: se **consolida al cerrar cada sección** (un solo volcado por sección). Turno a turno, la respuesta ya quedó en el journal — si la sesión cae a mitad de sección, el resume reconstruye la sección en curso desde el journal.
-3. **Reescribir `session.md` entero** (es pequeño): `updated_at`, estado de la sección, `current_question_id` (ronda o pregunta), contadores, el bloque **"Siguiente acción"** con la pregunta/ronda exacta que toca y las ramas abiertas vigentes.
-4. **Recién entonces** formular la siguiente ronda o pregunta al usuario.
+2. **`sesion.py guardar`**, con lo que ha pasado y lo que toca:
+
+```bash
+python3 .claude/specfounder/scripts/sesion.py guardar <<'SESION'
+evento: S2.Q3 ✅ · acciones solo-admin: gestionar usuarios y tarifas
+current_question_id: S2.Q4
+
+## Siguiente acción
+<la pregunta o ronda exacta que toca, literal>
+
+## Ramas abiertas
+- [ ] <lo que queda por cerrar>
+SESION
+```
+
+   - Con otro instalador, el script está en `.specfounder/scripts/`. En la sesión de un módulo, `guardar --modulo <id>`.
+   - Cada `evento:` es una línea del journal, sin fecha. De `session.md` se nombran solo los campos que cambian (`phase: cierre`, `s2_actores: completa`); los demás se conservan. Las ramas, solo si cambian.
+   - Escribe primero el journal y después `session.md`: si algo se corta en medio, se nota al retomar. Repetir la orden no duplica la línea.
+   - Con `✗` no se ha escrito nada: dice qué falta (la siguiente acción, un id ya respondido, un valor que no existe) y se repite corregida.
+   - **Sin el script** (no hay python3, o la terminal no admite `<<`): las dos escrituras a mano, en ese mismo orden.
+3. **Recién entonces** formular la siguiente ronda o pregunta al usuario.
 
 > Si el agente formula una ronda o pregunta sin haber persistido el turno anterior, está violando el protocolo. El checkpoint es atómico respecto a la ronda: primero se persiste, luego se pregunta.
 
@@ -170,12 +188,12 @@ Tras **cada** respuesta del usuario, y **antes** de formular la siguiente ronda 
 Al cerrar una fase (`seleccion` · `exploracion` · `vision` · `entrevista` —cada sección completa también permite corte— · `cierre` · `emitido`), o en **cualquier ronda** si el contexto llega al corte, la sesión **se cierra de verdad**:
 
 1. Checkpoint normal (journal con prefijo `CORTE`, drafts al día).
-2. `session.md` reescrito con la **"Siguiente acción" como el paso exacto de la sesión siguiente** (p. ej. "Ejecutar sf-map sobre este repo" o "Continuar entrevista en S3.R1") — el resume de la nueva sesión la lee y arranca sin re-preguntar.
+2. `session.md` con la **"Siguiente acción" como el paso exacto de la sesión siguiente** (p. ej. "Ejecutar sf-map sobre este repo" o "Continuar entrevista en S3.R1") — el resume de la nueva sesión la lee y arranca sin re-preguntar.
 3. Resumen al usuario de lo realizado + indicación explícita de continuar en una sesión limpia (`/clear` y `/retomar`). **Nunca** se ofrece "seguimos aquí": el 80% del costo de tokens se pagó históricamente en turnos con contexto saturado.
 4. **Control del contexto** (Claude Code, `tablero.py hook`): el corte es el 65 % de la ventana del modelo, con tope en 150k tokens (130k en una ventana de 200k). Se ajusta con `SPECFOUNDER_UMBRAL_CONTEXTO`.
    - Al 75 % del corte, un aviso: seguir con la entrevista sin abrir archivos grandes. No es motivo para cortar, salvo al acabar una fase o antes del cierre.
    - Al llegar al corte: guardar la respuesta, dejar escrita la ronda siguiente y cortar en ese turno. En otros entornos, tras ~10 rondas.
-5. **Tras una compactación** automática, el resumen no es fuente de verdad: se releen `session.md` y las últimas 15 líneas de `journal.md`. Lo que solo esté en el resumen se confirma con el usuario.
+5. **Tras una compactación** automática, el resumen no es fuente de verdad: se releen `session.md` y las últimas 15 líneas de `journal.md` (`sesion.py retomar`). Lo que solo esté en el resumen se confirma con el usuario.
 
 ### Excepción — chat puro (sin acceso a archivos)
 No hay archivos que escribir: reimprime el **cursor** (equivalente a `session.md`) como bloque de texto tras cada turno y pide al usuario que lo guarde. Cada ~5 turnos, reimprime también el journal acumulado. Avisa de esta limitación al inicio.
@@ -188,30 +206,29 @@ No hay archivos que escribir: reimprime el **cursor** (equivalente a `session.md
    - **No existe** → sesión nueva. Ir a la fase de selección del `coordinator`.
    - **Sí existe** → continuar abajo.
    - **Existe `PROGRAMA.md`** → `programa.py estado`, elegir módulo (si solo hay uno en curso, ese), y aplicar lo que sigue a su carpeta.
-2. **Cargar estado**: leer `session.md` completo + las **últimas ~15 líneas** de `journal.md` (no todo: el journal puede ser largo) + `CONTEXT.draft.md`. Leer `SPEC.draft.md` y `SYSTEM-MAP.md` solo si la fase lo requiere.
-3. **Mostrar resumen de retomada** al usuario (sin re-preguntar nada):
-   - Dominio, metodología y modo de la sesión.
-   - Secciones completas vs pendientes.
-   - Nº de términos del glosario y ADRs.
-   - La última decisión registrada en el journal.
-   - Las ramas abiertas que faltan cerrar.
-4. **Retomar**: "Retomo en **{Siguiente acción}**" y, en el mismo turno, formular esa pregunta exacta. No se repite ninguna pregunta cuyo id ya aparezca en el journal.
+2. **Cargar estado**: `sesion.py retomar` (`--modulo <id>` para un módulo) trae el resumen, la siguiente acción literal y las **últimas 15 entradas** del journal (no todo: puede ser largo). Después, `CONTEXT.draft.md`; `SPEC.draft.md` y `SYSTEM-MAP.md`, solo si la fase lo requiere. Sin el script, se leen los archivos y se compone el resumen a mano.
+3. **Si marca `⚠`**, `session.md` no cuenta todo lo que pasó: se pone al día con lo que dice el journal antes de preguntar nada.
+4. **Mostrar el resumen de retomada** al usuario, sin re-preguntar nada.
+5. **Retomar**: en el mismo turno, formular la pregunta exacta de "Siguiente acción". No se repite ninguna pregunta cuyo id ya aparezca en el journal.
 
 ### Resumen de retomada — formato visible al usuario
 ```
-🔄 Sesión recuperada — "Mi Proyecto" (software · OpenSpec · existente)
-
+🔄 Sesión recuperada — "Mi Proyecto" (software · openspec · existente)
 Progreso:
-  ✅ Sección 1 · Visión
-  ⏳ Sección 2 · Usuarios (en curso)
-  ⬜ Secciones 3–6 pendientes
+  ✅ Sección 1 · Visión del Producto
+  ⏳ Sección 2 · Usuarios y Casos de Uso
+  ⬜ Sección 3 · Funcionalidades por Módulo
+  ⬜ Sección 4 · Flujos de Usuario
+  ⬜ Sección 5 · Arquitectura
+  ⬜ Sección 6 · Requisitos No Funcionales
 Glosario: 7 términos · ADRs: 1
+Última decisión: ADR-0001 · BaaS (Supabase) para v1 — difícil de revertir, trade-off validado
+Ramas abiertas:
+- [ ] S2: confirmar si "Operador" y "Supervisor" son roles distintos o el mismo con permisos.
 
-Última decisión: acciones solo-admin definidas (S2.Q3).
-Rama abierta: confirmar si "Operador" y "Supervisor" son el mismo rol.
-
-▶️ Retomo aquí: S2.Q4 — ¿Existe un usuario anónimo con acciones propias?
-   <la pregunta exacta>
+▶️ Retomo aquí (S2.Q4):
+Formular S2.Q4: "¿Existe un usuario anónimo no autenticado con acciones propias?
+Mi recomendación: sí, al menos lectura pública del catálogo."
 ```
 
 ---

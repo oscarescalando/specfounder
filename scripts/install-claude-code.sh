@@ -44,10 +44,10 @@ mkdir -p "$REF"
 cp -R "$SRC/core" "$SRC/agents" "$SRC/monolith" "$SRC/domains" \
       "$SRC/methodologies" "$SRC/persistence" "$REF/"
 cp "$SRC/RENDIMIENTO.md" "$REF/"
-# Gates deterministas (0 tokens): G1, tablero vivo, medición de sesiones y ciclo destino
+# Scripts deterministas (0 tokens): guardar y retomar la sesión, G1, tablero vivo, medición de sesiones y ciclo destino
 # (tareas/plan/riesgo/G7), con self-test verificable.
 mkdir -p "$REF/scripts"
-for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py riesgos.py observabilidad.py capacidad.py programa.py spec_html.py; do
+for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py riesgos.py observabilidad.py capacidad.py programa.py sesion.py spec_html.py; do
   cp "$REPO_DIR/scripts/$s" "$REF/scripts/$s"
 done
 # Las reglas de riesgo del kit se renuevan enteras: las que el proyecto añadió a su copia pasan antes a .specfounder/.
