@@ -18,6 +18,7 @@ Este repositorio es **SpecFounder**: un sistema de prompts/agentes para construi
 
 - Todo el contenido en **español**.
 - Commits en formato [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…) — el changelog se agrupa por tipo.
+- **CI solo en local, sin GitHub Actions:** `.githooks/pre-push` ejecuta `validar_kit.py` sobre el último commit de cada rama o etiqueta que se sube y detiene el push si falla. Se activa una vez por clon: `git config core.hooksPath .githooks`.
 - Versionado SemVer; la versión vigente se marca en README (bloque `VERSION:START/END`), CHANGELOG.md y RELEASE-NOTES.md.
 - Los comandos de `specfounder-v2/comandos/*.md` (variantes por IDE: claude-code, opencode, codex, cursor) llevan **frontmatter como lo primero del archivo** (los comentarios HTML van después del frontmatter, nunca antes).
 - **Anatomía de skill** (`specfounder-v2/skills/ANATOMIA.md`): `name` = carpeta, descripción ≤ 300 caracteres con su trigger ("Úsala cuando…"), objetivo ≤ 80 líneas (tope duro 120), convenciones en `references/` enlazadas, lo determinista en `scripts/`. La aplica `validar_kit.py`.

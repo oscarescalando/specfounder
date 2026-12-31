@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# pre-push — la integración continua de este repo, en local: ejecuta scripts/validar_kit.py sobre el último
+# commit de cada rama o etiqueta que se sube y detiene el push si algo falla o si no se ha podido comprobar.
+# Se activa una vez por clon: git config core.hooksPath .githooks
+# Es solo para el repo del kit: los hooks de los proyectos destino salen de specfounder-v2/gates/.
+
+set -euo pipefail
+exec >&2  # la salida estándar es la de git push
+
+detener() {
+  echo "✗ Push detenido: $1"
+  exit 1
+}
+
+# Git pasa una línea por rama o etiqueta: ref local, commit, ref remota y commit remoto. Se cuenta desde el
+# final porque la ref local puede llevar espacios. Un commit todo ceros borra la rama remota: no sube nada.
+subidos=$(awk '$(NF-2) !~ /^0+$/ { print $(NF-2) }')
+commits=$(for s in $subidos; do git rev-parse --verify "$s^{commit}" || exit 1; done | sort -u) \
+  || detener "se sube algo que no es un commit y no sé comprobarlo."
+[[ -n "$commits" ]] || exit 0
+
+# El python3 del PATH y, si es otra versión, el del sistema: en macOS es la más antigua en la que se prueba
+# el kit. Va por delante en el PATH para que lo usen también el instalador y los hooks que prueba el validador.
+version=$(python3 -V 2>&1) || detener "no puedo ejecutar python3 ($version)."
+sistema=$(PATH="/usr/bin:$PATH" python3 -V 2>&1) || detener "no puedo ejecutar /usr/bin/python3 ($sistema)."
+rutas=("$PATH")
+versiones=("$version")
+if [[ "$sistema" != "$version" ]]; then
+  rutas+=("/usr/bin:$PATH")
+  versiones+=("$sistema")
+fi
+
+# Git puede definir GIT_DIR y otras variables para el hook. Con ellas, cualquier git que se ejecute en la
+# copia, incluido el de las pruebas, actuaría sobre este repo.
+repo=$(git rev-parse --git-common-dir)
+variables=$(git rev-parse --local-env-vars)
+unset $variables
+
+tmp=$(mktemp -d) || detener "no puedo crear una carpeta temporal."
+trap 'kill $(jobs -p) 2>/dev/null || true; wait 2>/dev/null; rm -rf "$tmp"' EXIT
+
+fallos=0
+for commit in $commits; do
+  copia="$tmp/$commit"
+  # reset y no checkout: si no puede escribir un archivo, checkout solo avisa y termina bien.
+  git clone -q --shared --no-checkout "$repo" "$copia" && git -C "$copia" reset -q --hard "$commit" \
+    || detener "no puedo copiar el commit ${commit:0:7} para comprobarlo."
+  echo "▶ Comprobando $(git -C "$copia" log -1 --format='%h «%s»')"
+  procesos=()
+  for i in "${!rutas[@]}"; do
+    (cd "$copia" && PATH="${rutas[i]}" exec python3 scripts/validar_kit.py) </dev/null >"$copia.$i" 2>&1 &
+    procesos+=($!)
+  done
+  for i in "${!rutas[@]}"; do
+    if wait "${procesos[i]}"; then
+      echo "  ✓ ${versiones[i]} · $(tail -n 1 "$copia.$i")"
+    else
+      fallos=1
+      echo "  ✗ ${versiones[i]}"
+      sed '/^$/d; s/^/    /' "$copia.$i"
+    fi
+  done
+done
+[[ "$fallos" == 0 ]] || detener "no está todo en verde. Se comprueba el commit, no tu carpeta: corrígelo, haz commit y repite."
