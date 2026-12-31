@@ -24,6 +24,8 @@ Se crea en la **raíz del proyecto objetivo** (no en este repo). Es la única fu
 ├── CONTEXT.draft.md      # Glosario/canon vivo; se actualiza al aparecer cada término
 ├── SYSTEM-MAP.md         # (solo modo existente/re-spec) mapa del sistema con evidencia, generado por sf-map
 ├── solicitudes/          # registros de solicitud original + normalizada (skill sf-solicitud)
+├── RIESGOS.md            # (opcional) controles CR-n, si se aplicó la matriz de riesgo
+├── OBSERVABILIDAD.md     # (opcional) controles CO-n, si se aplicó la observabilidad
 ├── adr/
 │   └── 0001-slug.md      # ADRs borrador (solo si aplican los 3 criterios)
 ├── DISENO.draft.md       # (opcional, skill sf-diseno) guía de diseño: tokens, layout, componentes y mapa de pantallas; al aprobarse se emite a docs/DISENO.md
@@ -70,6 +72,8 @@ sections:                       # claves fijas s1..s6 (ranuras universales); su 
   s6_restricciones: "pendiente"
 glossary_terms: 7              # nº de términos del canon/glosario (detalle en CONTEXT.draft.md)
 adr_count: 1
+riesgo: ""                      # "" sin preguntar | si | no (bloque opcional, tras emitir)
+observabilidad: ""              # "" sin preguntar | si | no
 ---
 
 # Sesión: Mi Proyecto
@@ -86,6 +90,18 @@ adr_count: 1
 
 ### Campos obligatorios del frontmatter
 `domain`, `methodology`, `project_mode`, `phase`, `current_section`, `current_question_id`, `sections.*`, `updated_at`. Sin estos, el resume no es fiable. En dominios creativos, `methodology` es siempre `creative-bible` (no se pregunta; se fija al elegir el dominio).
+
+### Bloques opcionales: `riesgo` y `observabilidad`
+Se preguntan solo en dominios de código, después de emitir y solo si su skill está instalada.
+
+| Valor | Significado | Qué exige G7 |
+|---|---|---|
+| `""` o ausente | no se ha preguntado (también en sesiones antiguas) | nada |
+| `"no"` | el usuario decidió no aplicarlo | nada |
+| `"si"` | se aplica | que exista su documento y que cada control tenga una tarea |
+
+- Documentos: `RIESGOS.md` (controles `CR-n`) y `OBSERVABILIDAD.md` (controles `CO-n`), en `.specfounder/` o en la carpeta del módulo. Cada control es una línea `- **CR-1:** qué se exige`. Solo lleva id lo que hay que construir. `RIESGOS.md` sigue `templates/riesgos.template.md`: nivel y evidencia los escribe `riesgos.py`; la aprobación y lo aceptado, solo con la palabra del usuario. `OBSERVABILIDAD.md` sigue `templates/observabilidad.template.md`, con las mismas reglas y `observabilidad.py`.
+- La decisión vale para lo que se acaba de definir. Una funcionalidad nueva vuelve a `""` al emitirse y se pregunta otra vez; los ids ya usados no se reutilizan.
 
 ### IDs de pregunta estables
 Formato `S{sección}.Q{n}` (p. ej. `S4.Q2`). Las preguntas adaptativas (no del guion base) se numeran `S{sección}.Qa{n}` (`a` = ad-hoc). El turno que abre una sección con la **confirmación por lotes** (modos existente y programa) usa el id `S{sección}.LOTE` e incluye la primera ronda: sus respuestas van en la misma línea del journal, y la siguiente ronda es `S{sección}.R2`. Las rondas que nacen de la verificación final usan `CIERRE.R{m}`. Las **rondas grill-me** (hasta 4 preguntas respondibles) usan el id `S{sección}.R{m}`; `current_question_id` apunta a la ronda en curso (`S2.R1`) o a la pregunta/gate solitaria (`S2.Q3`).

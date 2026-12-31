@@ -6,8 +6,12 @@ Encadena G1 (validar_spec) + trazabilidad del TASKS.md:
   2. TASKS.md existe y tiene la forma de sf-plan (`- [ ] TG-1 · … · cubre S3.X · prueba: SC-n`).
   3. Cada `cubre S<n>.algo` apunta a la sección <n> del SPEC y `algo` aparece en ella (sin contar
      acentos, guiones ni el prefijo «Módulo:»: `S3.Módulo-Gastos` es «### Módulo: Gastos»).
-  4. Cada `prueba: SC-n` corresponde a un criterio `**SC-n` del SPEC.
+  4. Cada id de `prueba` existe: SC-n en el SPEC, CR-n en RIESGOS.md, CO-n en OBSERVABILIDAD.md.
   5. Todas las tareas tienen cubre y prueba.
+  6. Solo si session.md dice `riesgo: "si"` u `observabilidad: "si"`: su documento existe y
+     cada control que declara (`- **CR-1:** …`) tiene una tarea que lo prueba.
+     Cada documento pasa además su validación completa (`riesgos.py` u `observabilidad.py validar`).
+     Con "no" o sin decidir, no se exige nada.
 
 Uso:
   validar_preparacion.py [RUTA]     RUTA = proyecto o carpeta de módulo (.specfounder/modulos/<slug>)
@@ -26,7 +30,46 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tareas as tareas_mod  # noqa: E402
 import validar_spec  # noqa: E402
+import observabilidad  # noqa: E402
+import riesgos  # noqa: E402
+from programa import cabecera  # noqa: E402
 
+BLOQUES = {"riesgo": "CR", "observabilidad": "CO"}  # campo de session.md → sigla de sus controles
+VALIDADORES = {"riesgo": riesgos.validar, "observabilidad": observabilidad.validar}  # quien conoce la forma de cada documento
+
+
+def decisiones(ruta: Path) -> dict[str, str]:
+    """{campo: valor} de los bloques opcionales; «» si no se ha decidido o no hay sesión."""
+    f = next((c for c in (ruta / "session.md", ruta / ".specfounder" / "session.md") if c.is_file()), None)
+    datos = cabecera(f.read_text(encoding="utf-8")) if f else {}
+    return {campo: str(datos.get(campo, "")).strip("'").lower().replace("í", "i") for campo in BLOQUES}
+
+
+def comprobar_bloques(ruta: Path, probados: set[str]) -> list[tuple[bool, str]]:
+    r: list[tuple[bool, str]] = []
+    for campo, valor in decisiones(ruta).items():
+        sigla = BLOQUES[campo]
+        nombre = tareas_mod.CONTROLES[sigla]
+        if valor in ("", "no"):
+            continue
+        if valor != "si":
+            r.append((False, f"session.md: {campo} debe ser \"si\", \"no\" o \"\" (dice «{valor}»)"))
+            continue
+        f = tareas_mod.buscar_control(ruta, sigla)
+        if not f:
+            r.append((False, f"se decidió aplicar {campo} y no encontré {nombre}"))
+            continue
+        ids = tareas_mod.controles(f.read_text(encoding="utf-8"), sigla)
+        faltan = [i for i in dict.fromkeys(ids) if i not in probados]
+        fallos = [m for ok, m in VALIDADORES[campo](ruta)[0] if not ok]
+        if fallos:
+            r.append((False, f"{nombre}: {fallos[0]}{' …' if len(fallos) > 1 else ''}"))
+        elif not ids:
+            r.append((True, f"{nombre}: sin controles que construir"))
+        else:
+            r.append((not faltan, f"{nombre}: {len(ids)} controles, todos con tarea" if not faltan
+                      else f"{nombre}: controles sin tarea que los pruebe: {', '.join(faltan[:4])}"))
+    return r
 
 
 def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
@@ -54,21 +97,28 @@ def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
     if not ts:
         return r, {}
 
-    scs = set(re.findall(r"\*\*(SC-\d+)", spec))
+    validos = set(re.findall(r"\*\*(SC-\d+)", spec))
+    for sigla in tareas_mod.CONTROLES:
+        f = tareas_mod.buscar_control(ruta_proyecto, sigla)
+        validos |= set(tareas_mod.controles(f.read_text(encoding="utf-8"), sigla)) if f else set()
+    probados: set[str] = set()
     mal_cubre, mal_prueba, sin_traza = [], [], []
     for t in ts:
-        destinos, pruebas = tareas_mod.destinos(t["cubre"]), re.findall(r"SC-\d+", t["prueba"])
+        destinos, pruebas = tareas_mod.destinos(t["cubre"]), tareas_mod.ID_PRUEBA.findall(t["prueba"])
+        probados.update(pruebas)
         if not destinos or not pruebas:
             sin_traza.append(t["id"])
             continue
         mal_cubre += [f"{t['id']}→S{n}.{x}" for n, x in destinos if not tareas_mod.fragmento(spec, n, x)]
-        mal_prueba += [f"{t['id']}→{sc}" for sc in pruebas if sc not in scs]
+        mal_prueba += [f"{t['id']}→{x}" for x in pruebas if x not in validos]
     r.append((not sin_traza, f"tareas con cubre+prueba: {len(ts) - len(sin_traza)}/{len(ts)}"
               + (f" (sin traza: {', '.join(sin_traza[:4])})" if sin_traza else "")))
     r.append((not mal_cubre, "cada «cubre S<n>.X» existe en el SPEC" if not mal_cubre
               else f"«cubre» sin destino en el SPEC: {', '.join(mal_cubre[:4])}"))
-    r.append((not mal_prueba, "cada «prueba: SC-n» existe en el SPEC" if not mal_prueba
-              else f"«prueba» sin SC en el SPEC: {', '.join(mal_prueba[:4])}"))
+    r.append((not mal_prueba, "cada id de «prueba» existe en su documento" if not mal_prueba
+              else f"«prueba» con ids que no existen: {', '.join(mal_prueba[:4])}"))
+
+    r += comprobar_bloques(ruta_proyecto, probados)
 
     pendientes = [t["id"] for t in ts if not t["hecha"]]
     return r, {"tareas": len(ts), "pendientes": len(pendientes), "tasks": str(tasks_f)}
@@ -128,6 +178,41 @@ Prioridad: P1
                                     encoding="utf-8")
         r, _ = comprobar(p)
         assert all(ok for ok, _ in r), r
+        # Bloques opcionales: sin decidir o con "no" no exigen nada; con "si", documento y tarea por control.
+        base = (p / "TASKS.md").read_text(encoding="utf-8")
+        sesion, matriz = p / ".specfounder" / "session.md", p / ".specfounder" / "RIESGOS.md"
+
+        def rojos(valor: str, pruebas: str = "SC-1", doc: str | None = None) -> str:
+            sesion.write_text(f'---\nphase: "emitido"\nriesgo: {valor}\n---\n', encoding="utf-8")
+            (p / "TASKS.md").write_text(base.replace("prueba: SC-1", f"prueba: {pruebas}"), encoding="utf-8")
+            matriz.unlink(missing_ok=True)
+            if doc is not None:
+                matriz.write_text(doc, encoding="utf-8")
+            return " | ".join(m for ok, m in comprobar(p)[0] if not ok)
+
+        dos = ("Aprobada: Ana Pérez, 2027-01-15\n- **Exportador** · R-1\n"
+               "- **R-1:** Exporta lo ajeno · seguridad · P3×I4 = 12 Alto · residual: P1×I4 · origen: S3.Exportador · controles: CR-1, CR-2\n"
+               "- **CR-1:** a · tipo: prueba · comprueba: x\n- **CR-2:** b · tipo: config · comprueba: y\n")
+        nada = "Aprobada: Ana Pérez, 2027-01-15\n- **Exportador** · sin riesgo: solo muestra texto fijo\n"
+        for bien in (('""',), ('"no"',), ('"no"', "SC-1", dos), ('"si"   # decidido', "SC-1, CR-1, CR-2", dos), ("sí", "CR-1, CR-2", dos), ('"si"', "SC-1", nada)):
+            assert not rojos(*bien), (bien, rojos(*bien))
+        for mal, esperado in ((('"si"',), "no encontré RIESGOS.md"), (('"si"', "SC-1", "# vacío\n"), "RIESGOS.md: "),
+                              (('"si"', "SC-1, CR-1", dos), "sin tarea que los pruebe: CR-2"), (('"no"', "CR-7"), "TG-1→CR-7"),
+                              (('"si"', "CR-1, CR-2", dos.replace("**CR-2:**", "**CR-1:**")), "id repetido: CR-1"),
+                              (('"si"', "CR-1, CR-2", dos.replace("Ana Pérez, ", "")), "falta «Aprobada"), (('"quizá"',), "debe ser")):
+            assert esperado in rojos(*mal), (mal, rojos(*mal))
+        rojos('""')
+        # La observabilidad se exige igual, con su propio documento.
+        sesion.write_text('---\nobservabilidad: "si"\n---\n', encoding="utf-8")
+        contrato = p / ".specfounder" / "OBSERVABILIDAD.md"
+        for doc, esperado in ((None, "no encontré OBSERVABILIDAD.md"), ("# vacío\n", "OBSERVABILIDAD.md: "),
+                              ("Aprobada: Ana Pérez, 2027-01-15\n- **exportar** · sin observar: solo lee datos propios\n", "")):
+            if doc:
+                contrato.write_text(doc, encoding="utf-8")
+            malos = " | ".join(m for ok, m in comprobar(p)[0] if not ok)
+            assert esperado in malos and bool(malos) == bool(esperado), (doc, malos)
+        contrato.unlink()
+        sesion.unlink()
         # Una carpeta de módulo (modo programa) se valida igual que un proyecto.
         m = p / ".specfounder" / "modulos" / "csv"
         m.mkdir(parents=True)

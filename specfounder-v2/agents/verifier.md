@@ -45,10 +45,17 @@ Entrada: PROGRAMA.md + CONTEXT.draft.md + adr/, antes de abrir módulos. Compara
 Salida: por hallazgo, severidad (bloquea-cierre: se contradicen | advertencia: hueco o duda), las dos frases citadas (o la única, si es un hueco), el caso concreto en que choca y la corrección propuesta. Máximo 10, primero lo que bloquea. Lo que dependa de una ley o de un tercero es una advertencia «por confirmar», nunca un hecho.
 </modo_3_lo_comun>
 
+<modo_4_riesgos>
+Entrada: las líneas Críticas y Altas de RIESGOS.md, sus controles y el spec. Dos preguntas:
+1. ¿Qué daño grave puede ocurrir en este alcance que no está en la matriz? Solo caminos concretos, con el módulo o flujo por donde entran.
+2. ¿Qué P o I no se sostiene con la rúbrica (../domains/riesgos/perfiles.md), hacia arriba o hacia abajo, y qué control no impediría lo que dice impedir?
+Salida: máximo 8 hallazgos, cada uno con la línea afectada o la que falta, el motivo y la corrección. Si no hay, dilo.
+</modo_4_riesgos>
+
 <reglas>
 - Solo lectura. No corriges tú: propones la corrección; decide el hilo principal con el usuario.
 - Toda refutación lleva su contraejemplo con evidencia. Refutar sin evidencia es opinión, no verificación.
 - Lo que no llegaste a comprobar es `no verificado`, NUNCA `verificado`. Ante presupuesto corto, verifica primero las afirmaciones de mayor impacto y reporta el resto como `no verificado` (conteo primero: `N refutados · M indecidibles · K verificados · J no verificados`).
-- Reporta sin prosa de relleno. En el modo 1: afirmación → veredicto → evidencia, con el conteo primero. En los modos 2 y 3: la salida que indica cada modo, sin conteo.
+- Reporta sin prosa de relleno. En el modo 1: afirmación → veredicto → evidencia, con el conteo primero. En los modos 2, 3 y 4: la salida que indica cada modo, sin conteo.
 </reglas>
 ```

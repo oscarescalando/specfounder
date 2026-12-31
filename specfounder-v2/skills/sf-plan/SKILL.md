@@ -5,7 +5,7 @@ description: Puente del spec al plan. Prepara el paso nativo del destino (Spec-K
 
 # sf-plan — Del spec al plan
 
-Si el destino ya planifica, prepáralo y lánzalo; no lo dupliques. No planifiques sobre un spec que no pasó sf-validate.
+Si el destino ya planifica, prepáralo y lánzalo; no lo dupliques. No planifiques sobre un spec que no pasó sf-validate. Si `session.md` dice `riesgo: "si"` u `observabilidad: "si"`, su documento (RIESGOS.md, OBSERVABILIDAD.md) va antes que el plan y entra como contexto en cualquier destino.
 
 **github-spec-kit:** indica `/speckit.plan` sobre el primer módulo P1 (después `/speckit.tasks`; `/speckit.analyze` para consistencia). Aporta como contexto los ADRs y la Sección 5, que el spec.md no contiene.
 
@@ -16,6 +16,7 @@ Si el destino ya planifica, prepáralo y lánzalo; no lo dupliques. No planifiqu
 2. `TASKS.md` ← `../../persistence/templates/tasks.template.md`. En modo programa, en la carpeta del módulo. Una línea por tarea:
    `- [ ] TG-2 · <tarea> · cubre S3.Módulo-X · prueba: SC-1 · depende: TG-1 · archivos: src/x`
    - `cubre` y `prueba` son obligatorios: apuntan a un encabezado de §3/§4 y a un criterio SC-n del SPEC.
+   - `prueba` admite varios ids. Cada control de un bloque aplicado (CR-n de riesgo, CO-n de observabilidad) debe quedar en alguna tarea: `prueba: SC-1, CR-2`. Súmalo a la tarea que construye esa parte; crea una nueva solo si es trabajo aparte.
    - `depende` y `archivos` permiten trabajar en paralelo sin choques; sin `archivos`, la tarea va sola.
    - Una responsabilidad por tarea. Sin estimaciones inventadas.
    - Si existe `docs/DISENO.md` (skill sf-diseno), la FASE 1 incluye las sub-actividades base de diseño: plantilla de estilos (`.specfounder/plantillas/`) y los layouts del §3 con sus menús por perfil (§4). La configuración fina puede venir después; la base no queda para el final.
