@@ -15,7 +15,7 @@
 <!-- generado:inicio -->
 
 > Generado por `scripts/generar_referencia.py`. No se edita a mano: cambia un skill, un agente o un script y vuelve a generarlo.
-> Inventario: **26 skills · 15 agentes · 3 comandos × 4 herramientas · 7 dominios · 4 metodologías**.
+> Inventario: **27 skills · 15 agentes · 3 comandos × 4 herramientas · 7 dominios · 4 metodologías**.
 
 ## Skills (`specfounder-v2/skills/`)
 
@@ -25,6 +25,7 @@
 | `sf-capacidad` | Inventaría la capacidad de verificación del proyecto destino — tests, typecheck, lint, CI — con capacidad.py y fija con qué comando se verificará cada tarea. Úsala al empezar a implementar o cuando cambia el stack; sin capacidad declarada, sf-implementar no sabe cuándo una tarea está hecha. | 21 | — |
 | `sf-checkpoint` | Persiste el estado de la sesión SpecFounder tras cada respuesta. Úsala SIEMPRE antes de formular la siguiente pregunta, para que la sesión sobreviva a caídas. Append al journal + reescritura del session.md mínimo. | 18 | — |
 | `sf-crear-regla` | Destila una convención aprendida en UNA regla del proyecto destino y la instala donde cada IDE la lee (CLAUDE.md/AGENTS.md, .cursor/rules, .cursorrules). Úsala cuando sf-retro o una revisión detecta un patrón que debe valer siempre, no solo esta vez. | 24 | — |
+| `sf-diseno` | Crea la guía de diseño de vistas/UI (tokens, layouts, menús por perfil, componentes, pantallas, acceso seguro) y la plantilla base de estilos: paso a paso, copiar de un diseño existente, desde plantilla o extrayendo de ejemplos. Exige primero una paleta de colores. Úsala al diseñar la interfaz. | 31 | `componentes-tailwind.css`, `componentes.html`, `diseno.template.md`, `plantilla-tailwind.md`, `tokens-tailwind.css` |
 | `sf-documentar` | Actualiza la documentación del proyecto destino tras una fase o un release — delega en el sub-agente sf-documentador (haiku, turnos acotados) para proponer parches mínimos. Úsala al cerrar fase o release, no por cada tarea. | 21 | — |
 | `sf-domain` | Selecciona el dominio/propósito del spec al inicio (software o creativo) y carga el perfil que renombra las 6 secciones. Úsala como primer paso, antes de elegir metodología y modo. | 29 | — |
 | `sf-drift` | Detecta drift entre el spec emitido y el código actual. Usa git diff desde la última emisión para re-explorar solo lo tocado y propone actualizaciones puntuales al spec. Úsala periódicamente o antes de una nueva feature, para que el spec siga siendo un contrato vivo. | 28 | — |
@@ -35,7 +36,7 @@
 | `sf-implementar-fase` | Implementa una fase completa de TASKS.md en lote — tareas independientes en implementadores paralelos, cada una verificada contra su SC, con corte y aprobación al final. Úsala para avanzar por fases enteras en lugar de tarea a tarea. | 18 | — |
 | `sf-map` | Mapea un sistema existente de forma agéntica antes de entrevistar. Inventaría el repo, lanza exploradores en paralelo por dimensión, sintetiza un SYSTEM-MAP.md con evidencia (archivo:línea) y prepara la confirmación por lotes. Úsala en modo existente o re-spec-parcial, antes de la entrevista. | 63 | — |
 | `sf-observabilidad` | Observabilidad opcional con OpenTelemetry sobre un spec ya emitido — qué flujos seguir, con qué pasos y cómo probarlo, en cualquier lenguaje. Úsala cuando el usuario acepta aplicarla tras emitir, o la pide para un flujo. | 30 | `arranque.md` |
-| `sf-plan` | Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo. | 26 | — |
+| `sf-plan` | Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo. | 27 | — |
 | `sf-plan-corto` | Carril corto de planificación — plan por fases sin SPEC completo para cambios pequeños y bien entendidos, validado con plan.py. Úsala cuando el cambio no justifica entrevista+spec (fix acotado, feature chica, refactor) y no toca decisiones difíciles de revertir. | 39 | — |
 | `sf-programa` | Conduce proyectos grandes repartidos en módulos relacionados — lo común en PROGRAMA.md, una sesión por módulo y contratos entre ellos. Úsala con 8 o más módulos, varias ediciones o planes, varias personas, o al retomar un proyecto con PROGRAMA.md. | 51 | — |
 | `sf-resume` | Recupera una sesión SpecFounder interrumpida. Úsala al activar el agente para detectar .specfounder/session.md, mostrar un resumen de lo realizado y retomar exactamente donde quedó, sin repetir preguntas. | 24 | — |

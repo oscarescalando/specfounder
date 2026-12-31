@@ -1,0 +1,169 @@
+<!doctype html>
+<!-- Guía viva de componentes — Facturador. Sin build (Tailwind por CDN): se abre con doble clic.
+     Generada por sf-diseno (modo C) con la paleta confirmada. Las clases de componentes viven en
+     componentes.css; los tokens de color, en tokens.css (aquí va una copia sincronizada). -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facturador — guía de componentes</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<link rel="stylesheet" href="componentes.css">
+<style type="text/tailwindcss">
+@custom-variant dark (&:where(.dark, .dark *));
+@theme static {
+  --color-primary-50: #f0fdfa;
+  --color-primary-100: #ccfbf1;
+  --color-primary-300: #5eead4;
+  --color-primary-400: #2dd4bf;
+  --color-primary-700: #0f766e;
+  --color-primary-800: #115e59;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+  --color-success-500: #16a34a;
+  --color-warning-500: #d97706;
+  --color-danger-500: #dc2626;
+  --color-info-500: #2563eb;
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-700: #334155;
+  --color-neutral-900: #0f172a;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 12px;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.08);
+}
+</style>
+</head>
+<body class="min-h-screen p-8 space-y-10">
+<div class="flex items-center justify-between">
+  <div>
+    <h1 class="text-2xl font-bold">Facturador — guía de componentes</h1>
+    <p class="text-sm" style="color:var(--ds-text-muted)">Paleta confirmada: teal de acción · ámbar de acento · slate de superficie</p>
+  </div>
+  <button class="btn btn-secondary" onclick="document.documentElement.classList.toggle('dark')">Claro / oscuro</button>
+</div>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">1 · Paleta</h2>
+  <div class="flex flex-wrap gap-2 text-xs text-center">
+    <div class="w-20 rounded-lg border overflow-hidden" style="border-color:var(--ds-border)"><div class="h-10 bg-primary-700"></div><div class="py-1 bg-[var(--ds-surface)]">primary-700</div></div>
+    <div class="w-20 rounded-lg border overflow-hidden" style="border-color:var(--ds-border)"><div class="h-10 bg-primary-100"></div><div class="py-1 bg-[var(--ds-surface)]">primary-100</div></div>
+    <div class="w-20 rounded-lg border overflow-hidden" style="border-color:var(--ds-border)"><div class="h-10 bg-accent-500"></div><div class="py-1 bg-[var(--ds-surface)]">accent-500</div></div>
+    <div class="w-20 rounded-lg border overflow-hidden" style="border-color:var(--ds-border)"><div class="h-10 bg-success-500"></div><div class="py-1 bg-[var(--ds-surface)]">success-500</div></div>
+    <div class="w-20 rounded-lg border overflow-hidden" style="border-color:var(--ds-border)"><div class="h-10 bg-warning-500"></div><div class="py-1 bg-[var(--ds-surface)]">warning-500</div></div>
+    <div class="w-20 rounded-lg border overflow-hidden" style="border-color:var(--ds-border)"><div class="h-10 bg-danger-500"></div><div class="py-1 bg-[var(--ds-surface)]">danger-500</div></div>
+    <div class="w-20 rounded-lg border overflow-hidden" style="border-color:var(--ds-border)"><div class="h-10 bg-info-500"></div><div class="py-1 bg-[var(--ds-surface)]">info-500</div></div>
+    <div class="w-20 rounded-lg border overflow-hidden" style="border-color:var(--ds-border)"><div class="h-10 bg-neutral-100"></div><div class="py-1 bg-[var(--ds-surface)]">neutral-100</div></div>
+  </div>
+  <p class="text-sm" style="color:var(--ds-text-muted)">Escala completa de primary, neutral y el resto en <code>tokens.css</code>. Los estados de factura usan badges: pagada → success, pendiente → warning, vencida → danger, borrador → neutral.</p>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">2 · Botones</h2>
+  <div class="card"><div class="card-body flex flex-wrap items-center gap-3">
+    <button class="btn btn-primary">Emitir factura</button>
+    <button class="btn btn-secondary">Guardar borrador</button>
+    <button class="btn btn-ghost">Cancelar</button>
+    <button class="btn btn-danger">Anular</button>
+    <button class="btn btn-primary btn-sm">Enviar por correo</button>
+    <button class="btn btn-primary btn-lg">Registrar Empresa</button>
+  </div></div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">3 · Badges de estado</h2>
+  <div class="card"><div class="card-body flex flex-wrap gap-2">
+    <span class="badge badge-success">pagada</span>
+    <span class="badge badge-warning">pendiente</span>
+    <span class="badge badge-danger">vencida</span>
+    <span class="badge badge-neutral">borrador</span>
+    <span class="badge badge-primary">enviada</span>
+    <span class="badge badge-neutral" style="background:#fef3c7;color:#b45309">plan Gratis · sin WhatsApp</span>
+  </div></div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">4 · KPI del panel</h2>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="kpi"><span class="kpi-label">Total por cobrar</span><span class="kpi-value">$ 4.820.000</span><span class="kpi-delta kpi-delta-up">+12 % vs. mes anterior</span></div>
+    <div class="kpi"><span class="kpi-label">Facturas del mes</span><span class="kpi-value">128</span><span class="kpi-delta kpi-delta-up">+9 %</span></div>
+    <div class="kpi"><span class="kpi-label">Vencidas</span><span class="kpi-value">7</span><span class="kpi-delta kpi-delta-down">3 nuevas esta semana</span></div>
+    <div class="kpi"><span class="kpi-label">Facturas restantes del plan</span><span class="kpi-value">172 <span class="text-sm font-normal" style="color:var(--ds-text-muted)">/ 300</span></span><span class="kpi-delta" style="color:var(--ds-text-muted)">plan Básico</span></div>
+  </div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">5 · Editor de factura por pasos</h2>
+  <div class="card"><div class="card-body space-y-4">
+    <div class="stepper">
+      <span class="step step-hecho"><span class="step-num">1</span> Cliente</span>
+      <span class="step-line"></span>
+      <span class="step step-activo"><span class="step-num">2</span> Productos</span>
+      <span class="step-line"></span>
+      <span class="step"><span class="step-num">3</span> Cobro</span>
+      <span class="step-line"></span>
+      <span class="step"><span class="step-num">4</span> Envío</span>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div><label class="form-label">Producto</label><input class="form-control" placeholder="Buscar producto o servicio"></div>
+      <div><label class="form-label">Cantidad</label><input class="form-control" value="3"></div>
+      <div><label class="form-label">Precio</label><input class="form-control" value="45.000"></div>
+    </div>
+  </div><div class="card-footer flex justify-between items-center">
+    <span class="text-sm" style="color:var(--ds-text-muted)">Meta CP-2: 3 productos en menos de 1 minuto</span>
+    <button class="btn btn-primary">Agregar y seguir</button>
+  </div></div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">6 · Tabla de facturas</h2>
+  <div class="card overflow-hidden"><table class="table">
+    <thead><tr><th>Número</th><th>Cliente</th><th>Estado</th><th class="num">Total</th><th class="num">Vence</th></tr></thead>
+    <tbody>
+      <tr><td>FV-000123</td><td>Ferretería La Unión</td><td><span class="badge badge-success">pagada</span></td><td class="num">$ 135.000</td><td class="num">—</td></tr>
+      <tr><td>FV-000124</td><td>Café Don Óscar</td><td><span class="badge badge-warning">pendiente</span></td><td class="num">$ 60.000</td><td class="num">15 ene</td></tr>
+      <tr><td>FV-000119</td><td>Distribuidora Andina</td><td><span class="badge badge-danger">vencida</span></td><td class="num">$ 890.000</td><td class="num">28 dic</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">7 · Alertas y modal</h2>
+  <div class="alert alert-warning">El plan Gratis no envía por WhatsApp: los mensajes a Clientes salen por correo (regla de planes).</div>
+  <div class="alert alert-info">La numeración de esta factura usa el rango autorizado por la DIAN (T-11).</div>
+  <div class="modal" style="position:relative">
+    <div class="modal-header">Registrar cobro</div>
+    <div class="modal-body text-sm">Vista estática; en pantalla va sobre <code>.modal-backdrop</code>. Deja rastro: queda quién y cuándo (CP-3).</div>
+    <div class="modal-footer"><button class="btn btn-ghost btn-sm">Cancelar</button><button class="btn btn-primary btn-sm">Registrar</button></div>
+  </div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">8 · Acceso seguro: código OTP</h2>
+  <div class="card"><div class="card-body space-y-3">
+    <label class="form-label">Código de 6 dígitos (vence en 5 minutos · llega por correo, o por WhatsApp si el plan lo incluye)</label>
+    <div class="code-input">
+      <input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1">
+    </div>
+    <p class="form-help">Paso OTP del login por pasos (layout Auth, sin menú). Componente en <code>componentes.css</code> (`.code-input`).</p>
+  </div></div>
+</section>
+
+<section class="space-y-3">
+  <h2 class="text-lg font-semibold">9 · Card y formulario</h2>
+  <div class="grid gap-4 md:grid-cols-2">
+    <div class="card">
+      <div class="card-header">Ficha del Cliente</div>
+      <div class="card-body text-sm">Cada módulo compone sus pantallas con estas cards. Un Cliente reúne la ficha de Clientes y la de Notificaciones (unión de fichas).</div>
+      <div class="card-footer"><button class="btn btn-secondary btn-sm">Editar</button></div>
+    </div>
+    <div class="card"><div class="card-body space-y-3">
+      <div><label class="form-label">Nombre de la Empresa</label><input class="form-control" placeholder="Mi tienda"></div>
+      <div><label class="form-label">Versión</label><input class="form-control" value="Comercio"><p class="form-help">Cambiar de versión no pierde datos.</p></div>
+    </div></div>
+  </div>
+</section>
+</body>
+</html>

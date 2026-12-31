@@ -15,6 +15,7 @@ Qué es cada archivo, qué significa cada código y qué comando produce cada co
 | `docs/spec/PROGRAMA.md` | Lo común a los 24 módulos | `programa.py emitir` |
 | `docs/spec/<módulo>/SPEC.md` | Especificación del módulo, en 6 secciones | `programa.py emitir` |
 | `docs/spec/<módulo>/CONTRATO.md` | Qué ofrece el módulo, qué necesita y de qué datos es dueño | `programa.py emitir` |
+| `docs/DISENO.md` | Guía de diseño de la interfaz: tokens, layout, componentes y mapa de pantallas | `sf-diseno` (skill opcional v2.7.0) |
 | `docs/adr/` | Decisiones técnicas difíciles de revertir | `programa.py emitir` |
 | `CONTEXT.md` | Glosario: una palabra, un significado | `programa.py emitir` |
 
@@ -30,6 +31,8 @@ Es una carpeta oculta. De aquí sale todo lo anterior y con esto se retoma una s
 | `journal.md` | Cada decisión, en orden. Solo se añade |
 | `solicitudes/` | El pedido original, sin tocar, y su versión aprobada |
 | `PROGRAMA.md`, `CONTEXT.draft.md`, `adr/` | Lo común, en su versión de trabajo |
+| `DISENO.draft.md` | La guía de diseño en su versión de trabajo; al aprobarse se copia a `docs/DISENO.md` (skill opcional `sf-diseno`) |
+| `plantillas/` | Plantilla base de estilos del proyecto: `tokens.css` (paleta en `@theme`), `componentes.css` y la guía viva `componentes.html` (skill opcional `sf-diseno`) |
 | `modulos/<módulo>/MODULO.md` | Contrato del módulo; existe también en los pendientes |
 | `modulos/<módulo>/SPEC.draft.md` | Borrador del spec |
 | `modulos/<módulo>/session.md`, `journal.md` | Cursor e historial propios del módulo |

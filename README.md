@@ -1,7 +1,7 @@
 # Sistema de Prompts — SpecFounder
 
 <!-- VERSION:START -->
-**Versión actual:** `v2.6.0` (2026-12-30) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
+**Versión actual:** `v2.7.0` (2026-12-30) — ver [CHANGELOG.md](CHANGELOG.md) · [RELEASE-NOTES.md](RELEASE-NOTES.md)
 <!-- VERSION:END -->
 
 Repositorio de **especificaciones de agentes** para Spec-Driven Development (SDD). Su objetivo es construir la **capa de fundación del spec** de cualquier proyecto —de **código** (cualquier tecnología) o **creativo** (novela, serie de imágenes, guion…)— con **igualdad semántica**: que los términos del usuario sean exactamente los que la IA asimila como propios.
@@ -136,7 +136,8 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
     ├── methodologies/                 ← openspec, github-spec-kit, generic-sdd, creative-bible (formatos literales + handoff)
     ├── skills/                        ← fundación: sf-domain, sf-vision, sf-solicitud, sf-map, sf-verify, sf-checkpoint,
     │                                    sf-resume, sf-glossary-sync, sf-programa, sf-html, sf-emit, sf-validate,
-    │                                    sf-riesgos, sf-observabilidad, sf-plan, sf-drift, sf-tablero
+    │                                    sf-riesgos, sf-observabilidad, sf-plan, sf-drift, sf-tablero, sf-diseno
+    │                                    (opcional: guía de diseño de UI y plantilla base de estilos)
     │                                    ciclo destino: sf-plan-corto, sf-implementar, sf-implementar-fase, sf-revisar,
     │                                    sf-capacidad, sf-documentar, sf-retro, sf-crear-regla
     │                                    (convención: skills/ANATOMIA.md · catálogo: REFERENCIA.md)
@@ -163,7 +164,9 @@ En la raíz del **proyecto objetivo** (no en este repo) se crea:
 ├── solicitudes/        ← registro de solicitud original + normalizada (skill sf-solicitud)
 ├── TABLERO.md          ← (opcional, instalado) tablero vivo que alimentan los hooks, 0 tokens
 ├── adr/                ← ADRs borrador
-├── plantillas/         ← (opcional) tus propias plantillas; ganan a las del kit
+├── DISENO.draft.md     ← (opcional, sf-diseno) guía de diseño de la interfaz; se emite a docs/DISENO.md
+├── plantillas/         ← (opcional) tus propias plantillas; ganan a las del kit. sf-diseno deja
+│                          aquí la base de estilos: tokens.css y componentes.css
 ├── PROGRAMA.md         ← (proyectos grandes) lo común a todos los módulos
 └── modulos/<id>/       ← (proyectos grandes) contrato, spec y sesión de cada módulo
 ```

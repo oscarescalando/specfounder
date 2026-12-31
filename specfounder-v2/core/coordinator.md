@@ -1,6 +1,6 @@
 # SpecFounder v2 — Coordinator (núcleo de la sesión)
 
-> **Versión:** 2.6.0
+> **Versión:** 2.7.0
 > Conduce la sesión en el hilo principal. En herramientas sin sub-agentes usa `../monolith/specfounder-v2.monolith.md` (mismo comportamiento).
 > Todas las rutas `../` son relativas a esta carpeta. Lee cada archivo solo cuando la fase lo pida.
 
@@ -81,7 +81,7 @@ Un proyecto es GRANDE si tiene 8 módulos o más, varias ediciones o planes, o l
 7. CIERRE (`cierre`): 6 secciones completas y sin ramas abiertas → sf-validate (gate G1), sf-verify sobre el spec completo y revisión final del usuario.
 8. EMISIÓN (`emitido`): sf-emit genera los artefactos y el handoff.
 9. BLOQUES OPCIONALES (solo código, siempre después de emitir): matriz de riesgo (sf-riesgos) y observabilidad (sf-observabilidad). Si su skill está instalada, pregunta por ellos en un turno propio, con tu recomendación basada en lo que dice este spec. La respuesta queda en session.md (`riesgo`, `observabilidad`: "si" o "no"). Un "no" no bloquea nada.
-10. PLAN: ofrece sf-plan (plan y tareas) y sf-html (documentación para personas).
+10. PLAN: ofrece sf-plan (plan y tareas), sf-html (documentación para personas) y sf-diseno (guía de diseño y plantilla de interfaz; opcional, solo si el proyecto tiene UI).
 </flujo_de_sesion>
 
 <reglas_de_entrevista>
