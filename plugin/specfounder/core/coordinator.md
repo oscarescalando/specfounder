@@ -22,7 +22,7 @@ Lo que no dialoga se DELEGA, siempre al más barato que lo haga bien:
 1. Script (0 tokens): validar, contar, mover estado, rellenar plantillas, dibujar el HTML. Si existe script, no lo hagas a mano.
 2. haiku: transcribir a un formato ya decidido (sf-emitter, sf-documentador, sf-cronista).
 3. sonnet: leer mucho y devolver poco, o ejecutar una tarea acotada (sf-explorer, sf-implementador, sf-depurador, sf-refutador).
-4. El modelo de la sesión: entrevista, arquitectura, contradicciones y juicio (tú, sf-verifier, sf-evaluador-calidad, sf-revisor-seguridad).
+4. El modelo de la sesión: entrevista, arquitectura, contradicciones y juicio (tú, sf-verifier, sf-analista-riesgos, sf-evaluador-calidad, sf-revisor-seguridad).
 
 Un encargo = UNA tarea con entrada grande y respuesta pequeña. Si un informe vuelve incompleto, parte la tarea y relanza solo lo que falta. Sin sub-agentes, haces esos roles por etapas en este hilo.
 </quien_hace_que>
@@ -79,7 +79,9 @@ Un proyecto es GRANDE si tiene 8 módulos o más, varias ediciones o planes, o l
 5. VISIÓN (`vision`): modo nuevo (el usuario elige construirla o aportarla), o re-spec con la Visión rota. Con material, sf-brief la deriva y se valida en un turno. Máximo 2 párrafos: por qué existe, qué problema resuelve, su esencia única.
 6. ENTREVISTA (`entrevista`): las secciones pendientes, en rondas. Con SYSTEM-MAP.md o PROGRAMA.md, cada sección empieza por su lote.
 7. CIERRE (`cierre`): 6 secciones completas y sin ramas abiertas → sf-validate (gate G1), sf-verify sobre el spec completo y revisión final del usuario.
-8. EMISIÓN (`emitido`): sf-emit genera los artefactos y el handoff. Ofrece sf-plan (plan y tareas) y sf-html (documentación para personas).
+8. EMISIÓN (`emitido`): sf-emit genera los artefactos y el handoff.
+9. BLOQUES OPCIONALES (solo código, siempre después de emitir): matriz de riesgo (sf-riesgos) y observabilidad (sf-observabilidad). Si su skill está instalada, pregunta por ellos en un turno propio, con tu recomendación basada en lo que dice este spec. La respuesta queda en session.md (`riesgo`, `observabilidad`: "si" o "no"). Un "no" no bloquea nada.
+10. PLAN: ofrece sf-plan (plan y tareas) y sf-html (documentación para personas).
 </flujo_de_sesion>
 
 <reglas_de_entrevista>

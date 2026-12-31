@@ -33,6 +33,7 @@ Después, abre Claude Code en el proyecto y escribe `/iniciar`.
    |---|---|---|---|---|
    | `sf-explorer` | `explorer.md` | `sonnet` | Read, Grep, Glob, Bash | Lectura de contexto grande; no requiere el modelo de razonamiento máximo. |
    | `sf-verifier` | `verifier.md` | `inherit` | Read, Grep, Glob, Bash | Refutar exige juicio: hereda el modelo de la sesión. |
+   | `sf-analista-riesgos` | `analista-riesgos.md` | `inherit` | Read, Grep, Glob, Write, Edit, Bash | Calificar riesgos es juicio. Solo se lanza si se aplica la matriz de riesgo. |
    | `sf-emitter` | `emitter.md` | `haiku` | Read, Grep, Glob, Write, Edit, Bash | Relleno de plantillas casi determinista. |
 
    ```markdown

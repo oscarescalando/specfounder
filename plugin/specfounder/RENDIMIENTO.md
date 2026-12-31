@@ -60,7 +60,7 @@ Regla mental: **el script calcula, el modelo barato transcribe, el intermedio le
 | **0 · Script** (0 tokens) | validar, contar, mover estado, rellenar plantillas, trazar relaciones, generar el HTML | `validar_spec`, `programa`, `tareas`, `spec_html`, `tablero`, `capacidad`… |
 | **1 · `haiku`** | transcribir a un formato ya decidido | `sf-emitter`, `sf-documentador`, `sf-cronista`, `/ayuda` |
 | **2 · `sonnet`** | leer mucho y devolver poco; ejecutar una tarea acotada y verificable | `sf-explorer`, `sf-implementador`, `sf-depurador`, `sf-refutador` |
-| **3 · Modelo de la sesión** (`inherit`) | entrevistar, decidir arquitectura, encontrar contradicciones, juzgar calidad y seguridad | hilo principal, `sf-verifier`, `sf-evaluador-calidad`, `sf-revisor-seguridad` |
+| **3 · Modelo de la sesión** (`inherit`) | entrevistar, decidir arquitectura, encontrar contradicciones, juzgar calidad y seguridad | hilo principal, `sf-verifier`, `sf-analista-riesgos`, `sf-evaluador-calidad`, `sf-revisor-seguridad` |
 
 - **Elige el modelo de la sesión por la dificultad del proyecto:** el más fuerte para un spec complejo o para definir un programa; uno intermedio para implementar tareas ya especificadas.
 - **Ajuste puntual:** al lanzar un sub-agente se puede indicar otro modelo solo para esa llamada (una tarea de concurrencia o de dinero puede merecer el modelo fuerte). Orden de prioridad en Claude Code: modelo de la llamada → `model` del agente → `CLAUDE_CODE_SUBAGENT_MODEL` → modelo de la sesión.
