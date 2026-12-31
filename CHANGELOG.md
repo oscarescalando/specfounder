@@ -5,6 +5,22 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## v2.7.1 (2026-12-30)
+
+Corrige tres protecciones que podían dar por bueno lo que no lo era: la barrera de commits, los hooks que se instalan en Claude Code y el comando con el que se verifica cada tarea. El flujo de entrevista no cambia.
+
+### ⚠️ Al actualizar
+- **Con el instalador de Claude Code:** vuelve a ejecutarlo en tu proyecto; corrige los hooks que ya tenías. Si usas la barrera de commits, hazlo con `--con-barrera`.
+- **Si ya tienes `.specfounder/CAPACIDAD.md`:** vuelve a ejecutar `sf-capacidad`; ese archivo conserva el comando anterior.
+- La barrera reconoce más secretos. Un valor de ejemplo pasa si lo dices en la misma línea (`# ejemplo`).
+
+### 🐛 Correcciones
+- **Barrera de commits:** un secreto entraba con `git add . && git commit`, `git commit -am` o `git -C carpeta commit`, porque solo se miraba lo que estaba preparado antes de la orden. Ahora lo revisa también un hook `pre-commit` de git, que ve lo que de verdad entra. Reconoce además claves privadas, un `.env` en la raíz y contraseñas que antes se escapaban, y señala archivo y línea sin mostrar el valor.
+- **Merges locales:** la barrera los bloqueaba por el asunto que escribe git.
+- **Hooks de Claude Code:** usaban rutas relativas. Con Claude en una subcarpeta, los del tablero bloqueaban tus mensajes y el de la barrera dejaba de revisar sin avisar.
+- **Comando de verificación (`capacidad.py`):** en proyectos Node y PHP podía dar verde con los tests en rojo. Ahora usa el script de tests del proyecto o, si no lo hay, su herramienta de tests; sin ninguno, no propone comando. Detecta también los errores de tipos en proyectos creados con Vite, que daban siempre verde, y prueba todos los paquetes de un workspace de Rust.
+- **`probar_instalacion.py`:** instala el kit en proyectos temporales y prueba allí los hooks y la barrera. `validar_kit.py` la ejecuta siempre.
+
 ## v2.7.0 (2026-12-30)
 
 Versión con tres extensiones opcionales, que se ofrecen después de emitir el spec: matriz de riesgo, observabilidad con OpenTelemetry y diseño de la interfaz. Corrige además el clasificador de riesgo de los diffs. El flujo de entrevista no cambia.
