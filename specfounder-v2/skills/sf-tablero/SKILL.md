@@ -17,6 +17,7 @@ El tablero (`TABLERO.md` + `.tablero.json` en `.specfounder/`) lo actualizan los
 - **Notas y pendientes** que los hooks no ven: `tablero.py nota "..."`, `tablero.py pendiente "..."`, `tablero.py hecho N`.
 - **Al volver el usuario tras una pausa:** lanza el sub-agente `sf-cronista` para que redacte el resumen (≤ 6 líneas, leyendo solo el tablero).
 - **Contexto alto:** los hooks avisan al hilo con un mensaje `[SpecFounder] Contexto…`; no hay que mirar el tablero. Aplica `<corte_por_fase>` del coordinator. El corte es el 65 % de la ventana (máximo 150k tokens); se ajusta con `SPECFOUNDER_UMBRAL_CONTEXTO`.
+- **Respuesta sin guardar:** otro mensaje `[SpecFounder]` avisa si la última respuesta del usuario no ha llegado a disco. Haz lo que dice, con sf-checkpoint.
 - Si un hook falla o el tablero no existe, continúa normal: un fallo del tablero nunca frena la sesión.
 
 ## Paradas

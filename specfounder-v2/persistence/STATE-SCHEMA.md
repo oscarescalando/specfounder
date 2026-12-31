@@ -181,6 +181,8 @@ SESION
 
 > Si el agente formula una ronda o pregunta sin haber persistido el turno anterior, está violando el protocolo. El checkpoint es atómico respecto a la ronda: primero se persiste, luego se pregunta.
 
+**El aviso** (Claude Code, `tablero.py hook`): si la última respuesta del usuario no ha llegado a disco, el hilo recibe un mensaje `[SpecFounder]` antes de abrir otra consulta o al terminar el turno; si no es seguro que falte algo, junto con la respuesta siguiente. Solo en la conversación que lleva la entrevista, y una vez por descuido.
+
 ---
 
 ## Protocolo de CORTE POR FASE

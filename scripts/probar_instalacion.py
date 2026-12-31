@@ -10,6 +10,7 @@ Instala el kit en proyectos temporales y comprueba lo que solo se ve una vez ins
   - la barrera frena un secreto se haga como se haga el commit, y deja pasar todo lo demás
   - reinstalar sobre una versión anterior corrige sus hooks sin tocar lo que es del usuario
   - las reglas de riesgo que el usuario añadió siguen valiendo tras reinstalar, también con instalar.py
+  - la sesión se guarda y se retoma con la copia instalada, y en Claude Code el hook avisa si falta guardar
 
 Exit 0 si todo pasa, 1 si hay fallos.
 """
@@ -30,7 +31,7 @@ BARRERA_ANTIGUA = '"bash .claude/hooks/validate-commit.sh"'
 # Partida a propósito: entera, la barrera bloquearía este archivo.
 CLAVE_PRIVADA = "-----BEGIN " + "PRIVATE KEY-----\nMIIE" + "Zx81kLm2" * 8 + "\n"
 # Ni la configuración de git ni el proyecto de quien lanza la prueba influyen en ella.
-ENTORNO = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "CLAUDE_"))}
+ENTORNO = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "CLAUDE_", "PYTHON"))}
 ENTORNO.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="p", GIT_AUTHOR_EMAIL="p@p",
                GIT_COMMITTER_NAME="p", GIT_COMMITTER_EMAIL="p@p")
 
@@ -152,11 +153,15 @@ def hooks_propios(kit: Path, base: Path) -> Resultado:
     ]
 
 
+def instaladores(kit: Path) -> tuple[tuple[str, str, str], ...]:
+    """De cada instalador: su nombre, dónde deja los scripts y la orden que instala en la carpeta actual."""
+    return (("install-claude-code.sh", ".claude/specfounder/scripts", f'bash "{kit}/scripts/install-claude-code.sh" .'),
+            ("instalar.py", ".specfounder/scripts", f'"{sys.executable}" "{kit}/scripts/instalar.py" cursor .'))
+
+
 def reglas_de_riesgo(kit: Path, base: Path) -> Resultado:
     salida: Resultado = []
-    for nombre, scripts, orden in (
-            ("install-claude-code.sh", ".claude/specfounder/scripts", f'bash "{kit}/scripts/install-claude-code.sh" .'),
-            ("instalar.py", ".specfounder/scripts", f'"{sys.executable}" "{kit}/scripts/instalar.py" cursor .')):
+    for nombre, scripts, orden in instaladores(kit):
         proyecto = base / f"reglas con {nombre}"
         proyecto.mkdir()
         correr(orden, proyecto)
@@ -173,8 +178,55 @@ def reglas_de_riesgo(kit: Path, base: Path) -> Resultado:
     return salida
 
 
+def guardado(kit: Path, base: Path) -> Resultado:
+    r: Resultado = []
+    for nombre, scripts, orden in instaladores(kit):
+        proyecto = base / f"sesión con {nombre}"
+        sub = proyecto / "src"
+        sub.mkdir(parents=True)
+        correr(orden, proyecto)
+        cursor, diario = (proyecto / ".specfounder" / f for f in ("session.md", "journal.md"))
+
+        def guardar(texto: str, desde: Path = proyecto) -> subprocess.CompletedProcess[str]:
+            return correr(f"python3 \"{proyecto}/{scripts}/sesion.py\" guardar <<'SESION'\n{texto}\nSESION", desde)
+
+        p = guardar("evento: SEL · domain=software\ndomain: software\nmethodology: generic-sdd\nproject_mode: nuevo\n"
+                    "current_question_id: S2.R1\n\n## Siguiente acción\n1. ¿Quién cierra la caja?")
+        creada = p.returncode == 0 and "SOLO-APPEND" in diario.read_text(encoding="utf-8") and "observabilidad:" in cursor.read_text(encoding="utf-8")
+        r.append((creada, f"{nombre}: el primer guardado crea la sesión con las plantillas instaladas ({p.stderr.strip()[:160] or 'sin fallos'})"))
+        p = guardar("evento: S2.R1 ✅ · el cajero\ncurrent_question_id: S2.R2\n\n## Siguiente acción\n2. ¿Y quién la revisa?", sub)
+        t = correr(f"python3 ../{scripts}/sesion.py retomar", sub)
+        r.append((p.returncode == t.returncode == 0 and "2. ¿Y quién la revisa?" in t.stdout and "S2.R1 ✅ · el cajero" in t.stdout
+                  and not (sub / ".specfounder").exists(), f"{nombre}: se guarda y se retoma desde una subcarpeta"))
+        r.append((not (proyecto / scripts / "__pycache__").exists(), f"{nombre}: guardar no deja archivos de Python en el proyecto"))
+        if nombre == "instalar.py":
+            continue
+
+        # El aviso, con los hooks tal como quedan en settings.json
+        hooks = json.loads((proyecto / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]
+        n = 0
+
+        def hook(ev: str, **evento) -> str:
+            nonlocal n
+            n += 1
+            orden = next(h["command"] for g in hooks[ev] for h in g["hooks"] if "tablero.py" in h["command"])
+            datos = {"cwd": str(sub), "hook_event_name": ev, "session_id": "x", "tool_use_id": str(n), **evento}
+            return correr(orden, sub, json.dumps(datos), CLAUDE_PROJECT_DIR=str(proyecto)).stdout
+
+        consulta = {"tool_name": "AskUserQuestion", "tool_input": {"questions": [{"question": "¿?"}]}}
+        callado = [hook("UserPromptSubmit", prompt="/retomar"), hook("PreToolUse", **consulta),
+                   hook("PostToolUse", **consulta, tool_response={"answers": {"¿?": "a"}})]
+        freno = json.loads(hook("PreToolUse", **consulta) or "{}").get("hookSpecificOutput", {})
+        r.append((not any(callado) and freno.get("permissionDecision") == "deny" and f"`python3 {scripts}/sesion.py guardar`" in freno.get("permissionDecisionReason", ""),
+                  f"el hook instalado frena la consulta siguiente a una respuesta sin guardar ({freno or 'no dijo nada'})"))
+        hook("PostToolUse", **consulta, tool_response={"answers": {"¿?": "a"}})
+        guardar("evento: S2.R2 ✅ · a\ncurrent_question_id: S2.R3\n\n## Siguiente acción\n3. ¿?")
+        r.append((not hook("PreToolUse", **consulta), "y deja pasar la que llega después de guardar"))
+    return r
+
+
 def probar(kit: Path) -> Resultado:
-    pruebas = (instalacion_nueva, reinstalacion, hooks_propios, reglas_de_riesgo)
+    pruebas = (instalacion_nueva, reinstalacion, hooks_propios, reglas_de_riesgo, guardado)
     with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor() as hilos:
         tandas = [hilos.submit(p, kit, Path(d)) for p in pruebas]
         return [x for t in tandas for x in t.result()]

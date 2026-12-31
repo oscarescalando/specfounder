@@ -153,7 +153,8 @@ fi
 echo "  ✓ Skills sf-* → .claude/skills/"
 
 # 4b. Hooks del tablero vivo + (opcional) barrera de commits -------------------
-# El tablero se alimenta solo desde los hooks (0 tokens del hilo). Si ya hay settings.json,
+# El tablero se alimenta solo desde los hooks (0 tokens del hilo), que además avisan al hilo si la última
+# respuesta del usuario no se ha guardado. Si ya hay settings.json,
 # no lo tocamos: instruye qué bloque añadir (mezclar settings del usuario sin leerlo es arriesgado).
 SETTINGS="$TARGET/.claude/settings.json"
 SETTINGS_PREEXISTENTE=0
@@ -205,7 +206,7 @@ else
   }
 }
 EOF
-  echo "  ✓ Hooks del tablero vivo y del control de contexto → .claude/settings.json"
+  echo "  ✓ Hooks del tablero vivo, del control de contexto y del aviso de guardado → .claude/settings.json"
 fi
 
 # 4c. Doble barrera de commits (opcional --con-barrera) ------------------------
