@@ -5,10 +5,14 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
-## Sin publicar
+## v2.8.0 (2026-12-31)
+
+Corrige tres comprobaciones que podían dejar pasar fallos sin avisar (la lectura de tareas, el gate G7 y el clasificador de riesgo) y una que bloqueaba de más, la barrera de commits de la v2.7.1. Cada proyecto puede tener además sus propias reglas de riesgo. El flujo de entrevista no cambia.
 
 ### ⚠️ Al actualizar
-- **Vuelve a ejecutar el instalador en tus proyectos.** Si usas la barrera de commits, hazlo con `--con-barrera`: la de la v2.7.1 bloquea líneas normales de Laravel y de Terraform.
+- **Con el instalador de Claude Code:** vuelve a ejecutarlo en tus proyectos. Si usas la barrera de commits, hazlo con `--con-barrera`: la de la v2.7.1 bloquea líneas normales de Laravel y de Terraform.
+- **En los demás IDE:** `python3 scripts/instalar.py <ide> <proyecto> --actualizar`.
+- **Con el plugin:** `claude plugin update specfounder@specfounder` y abre una sesión nueva.
 - **Tus reglas de riesgo ya no se pierden:** las que añadiste a `rutas-sensibles.conf` pasan a `.specfounder/rutas-sensibles.conf`, que reinstalar no toca. Las del kit que borraste vuelven; para bajar una, ponla en ese archivo con nivel `MEDIO`.
 - **`tareas.py validar` y el gate G7 pueden fallar donde daban `PASS`:** si `TASKS.md` tiene tareas que no se podían leer, ahora dicen en qué línea.
 - **`validar_preparacion.py --json` termina con 1 si el proyecto no está listo.** Antes terminaba siempre con 0.

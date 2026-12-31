@@ -1,4 +1,26 @@
-# Notas de versión — v2.7.1 (2026-12-30)
+# Notas de versión — v2.8.0 (2026-12-31)
+
+## 📢 Novedades
+- **Reglas de riesgo de cada proyecto:** decide qué archivos del tuyo son delicados en `.specfounder/rutas-sensibles.conf`. Se suman a las del kit en cualquier IDE, y reinstalar ya no las borra.
+
+## 🐛 Correcciones
+- **Ninguna tarea se pierde en silencio:** si `TASKS.md` tiene una tarea que no se puede leer, la validación falla y dice en qué línea está.
+- **El gate G7 acierta en los dos sentidos:** acepta los planes cortos y el `SPEC.md` ya emitido, y con `--json` también falla si el proyecto no está listo.
+- **Más código delicado pasa por la revisión de seguridad:** archivos como `jwt.ts`, `billing/charge.ts` o `roles.ts`, y más formas de dejar una contraseña escrita en el código.
+- **La barrera de commits ya no bloquea líneas normales** de Laravel, Terraform, Gradle o SQL, como hacía la de la v2.7.1.
+
+## ⚠️ Cambios a tener en cuenta
+- Más cambios salen `ALTO` y pasan por la revisión de seguridad, que gasta algo más de tokens. Si una regla no encaja en tu proyecto, bájala en `.specfounder/rutas-sensibles.conf`.
+- Un `TASKS.md` que daba `PASS` puede fallar: tenía tareas que antes se perdían.
+- Si usas `validar_preparacion.py --json` en un script, ahora termina con 1 cuando el proyecto no está listo.
+
+## 🆙 Cómo actualizar
+- **Plugin:** `claude plugin update specfounder@specfounder` y abre una sesión nueva.
+- **Instalador de Claude Code:** vuelve a ejecutar `./scripts/install-claude-code.sh <proyecto>`, con `--con-barrera` si usas la barrera.
+- **Los demás IDE:** `python3 scripts/instalar.py <ide> <proyecto> --actualizar`.
+- Detalle en [CHANGELOG.md](CHANGELOG.md).
+
+## v2.7.1 (2026-12-30)
 
 ## 🐛 Correcciones
 - **La barrera de commits frena los secretos se haga como se haga el commit:** antes, algunas formas habituales se la saltaban. Ahora la aplica también git, sea quien sea quien haga el commit.
