@@ -49,11 +49,11 @@ Pasa las afirmaciones `[inferido]` por `sf-verify` (modo inferencias): sub-agent
 
 1. Guarda la línea `MAP` (nº exploradores, nº afirmaciones por etiqueta) con sf-checkpoint.
 2. Reporta al usuario un resumen del mapa: qué secciones quedaron precargadas, cuántas afirmaciones por confianza, contradicciones encontradas.
-3. La entrevista arranca cada sección con **confirmación por lotes** (`S{n}.LOTE`): lo confirmado/verificado con su evidencia y, en el mismo turno, la primera ronda. El grill-me sigue solo sobre lo `[ausente]`, lo refutado y lo corregido.
+3. Abre `../../agents/interviewer.md` y `../../agents/glossarist.md`. La entrevista arranca cada sección con **confirmación por lotes** (`S{n}.LOTE`): lo confirmado/verificado con su evidencia y, en el mismo turno, la primera ronda. El grill-me sigue solo sobre lo `[ausente]`, lo refutado y lo corregido.
 
 ## Modo re-spec-parcial
 
-No re-mapees todo: si hay una emisión previa registrada en el journal (línea EMIT) usa `sf-drift`; si no, compara el spec existente contra el material con exploradores dirigidos solo a las secciones sospechosas, y lista las **secciones rotas** — solo esas van a entrevista.
+No re-mapees todo: si hay una emisión previa registrada en el journal (línea EMIT) usa `sf-drift`; si no, compara el spec existente contra el material con exploradores dirigidos solo a las secciones sospechosas, y lista las **secciones rotas** — solo esas van a entrevista. Si no quedan borradores, créalos copiando lo emitido (SPEC.md, CONTEXT.md y docs/adr/): lo que se vuelva a emitir sale de ellos.
 
 ## Reglas
 

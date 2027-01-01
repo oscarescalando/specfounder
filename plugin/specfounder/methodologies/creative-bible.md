@@ -50,6 +50,8 @@ BIBLE.md es la fuente de verdad de la obra; CANON.md fija los nombres y rasgos c
 Úsalos como marco fijo: al generar un capítulo, una imagen o una parte del video,
 respeta personajes, mundo, estilo y reglas de continuidad sin redefinirlos.
 Los términos de CANON.md son los únicos válidos. Si algo contradice la biblia, señálalo antes de continuar.
+
+Siguiente paso: pide el plan de producción (skill `sf-plan`), con las piezas y su orden.
 ```
 
 ## Uso posterior

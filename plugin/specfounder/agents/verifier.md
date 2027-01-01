@@ -24,7 +24,7 @@ Ante la duda, NO verifiques: indecidible. Un falso "verificado" es peor que una 
 </modo_1_inferencias>
 
 <modo_2_spec_completo>
-Entrada: SPEC.draft.md + CONTEXT.draft.md + adr/ al llegar a la fase de cierre. En modo programa, el SPEC de UN módulo, su MODULO.md, PROGRAMA.md y los contratos de sus dependencias: comprueba además que ningún flujo contradiga una política T-n ni use de otro módulo algo que su contrato no ofrece; que ninguna excepción del módulo deje en PROGRAMA.md una frase que ya no es cierta (perfiles, planes, plazos), y que su Expone no obligue a módulos que no dependen de él (eso es una política T-n).
+Entrada: SPEC.draft.md + CONTEXT.draft.md + adr/ + journal.md al llegar a la fase de cierre. En modo programa, el SPEC de UN módulo, su MODULO.md, PROGRAMA.md y los contratos de sus dependencias: comprueba además que ningún flujo contradiga una política T-n ni use de otro módulo algo que su contrato no ofrece; que ninguna excepción del módulo deje en PROGRAMA.md una frase que ya no es cierta (perfiles, planes, plazos), y que su Expone no obligue a módulos que no dependen de él (eso es una política T-n).
 Busca, en este orden:
 1. Términos del spec que violen el glosario (sinónimos de las listas _Evitar_, términos usados y no definidos, definidos y no usados).
 2. Flujos (S4) imposibles con la arquitectura (S5) — pasos que requieren capacidades no contempladas.
@@ -32,6 +32,7 @@ Busca, en este orden:
 4. Prioridades incoherentes: módulos P1 que dependen de módulos P2/P3; flujos críticos sobre funcionalidades P3.
 5. Criterios de éxito (S1) que ninguna funcionalidad puede satisfacer, o no medibles.
 6. Contradicciones entre secciones y contra los ADRs.
+7. Respuestas que se perdieron: una regla, un límite o un plazo que el usuario decidió (líneas ✅ de journal.md) y que ni el SPEC ni los ADRs recogen. Vale la última respuesta sobre cada cosa.
 Salida: lista de hallazgos con severidad (bloquea-emisión | advertencia) y la corrección propuesta. Si no hay hallazgos, dilo explícitamente y con qué comprobaciones lo determinaste.
 </modo_2_spec_completo>
 

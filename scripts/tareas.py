@@ -49,6 +49,7 @@ TIPOS = ("feat", "fix", "refactor", "perf", "test", "docs", "security", "chore")
 CONTROLES = {"CR": "RIESGOS.md", "CO": "OBSERVABILIDAD.md"}  # bloques opcionales, tras emitir el spec
 ID_PRUEBA = re.compile(r"\b(?:SC|CR|CO)-\d+\b")
 MAX_LOTE, MAX_ASUNTO, MAX_FRAGMENTO = 3, 72, 6000
+POR_BLOQUES = (3, 4)  # módulos y flujos: «S3» a secas no dice cuál; las demás secciones se pueden citar enteras
 
 
 # ---------- localizar archivos ----------
@@ -239,15 +240,16 @@ def seccion(spec: str, numero: int) -> str:
 
 
 def destinos(cubre: str) -> list[tuple[int, str]]:
-    return [(int(n), nombre.strip()) for n, nombre in re.findall(r"S(\d+)\.([^,]+)", cubre)]
+    """[(sección, apartado)]; el apartado va vacío si se cita la sección entera: `S5`."""
+    return [(int(n), nombre.strip()) for n, nombre in re.findall(r"\bS(\d+)(?:\.([^,]+))?", cubre)]
 
 
 def fragmento(spec: str, numero: int, nombre: str) -> str:
-    """El bloque del SPEC que cubre `S<numero>.<nombre>`; vacío si no existe."""
+    """El bloque del SPEC que cubre `S<numero>.<nombre>`; vacío si no existe. Sin nombre, la sección entera (salvo POR_BLOQUES)."""
     s, buscado = seccion(spec, numero), nombre_corto(nombre)
-    if not s or not buscado:
-        return ""
     bloques = re.split(r"(?=^### )", s, flags=re.MULTILINE)
+    if not s or not buscado:
+        return "" if numero in POR_BLOQUES and len(bloques) > 1 else s if len(s) <= MAX_FRAGMENTO else s[:MAX_FRAGMENTO].rsplit("\n", 1)[0]
     titulos = [(nombre_corto(re.sub(r"[—–].*$", "", b.splitlines()[0].lstrip("# "))), b) for b in bloques[1:]]
     for casa in (lambda t: t == buscado, lambda t: t.startswith(buscado), lambda t: buscado in t):
         hallado = next((b for t, b in titulos if casa(t)), None)
@@ -461,6 +463,12 @@ def self_test() -> int:
     assert fragmento(spec, 3, "Módulo-Gastos").startswith("### Módulo: Gastos") and "Saldo" not in fragmento(spec, 3, "modulo_gastos")
     assert "Abre el grupo" in fragmento(spec, 4, "Flujo-Registrar gasto") and "Miembro" in fragmento(spec, 2, "Usuarios")
     assert fragmento(spec, 3, "Módulo-Nada") == "" and fragmento(spec, 8, "Gastos") == ""
+    # «S5» es la arquitectura entera, con sus apartados; «S3» no dice qué módulo
+    assert destinos("S5, S3.Módulo-Gastos, S6") == [(5, ""), (3, "Módulo-Gastos"), (6, "")]
+    llana = spec + "\n## 5. Arquitectura\n- **Almacenamiento:** en S3 de la UE\n- **Plataforma:** web\n### Decisiones\n- ninguna\n"
+    assert "Almacenamiento" in fragmento(llana, 5, "") and "web" in fragmentos(llana, "S5") and fragmento(llana, 3, "") == "" == fragmento(llana, 9, "")
+    largo = fragmento(llana + "- **Nota:** x\n" * 900, 5, "")
+    assert 5000 < len(largo) <= MAX_FRAGMENTO and largo.endswith("x"), "se corta por una línea entera"
     paq = paquete(ts, None, spec)
     for esperado in ("PAQUETE TG-1", "registrar un gasto toma < 30s", "### Módulo: Gastos", "Pendientes en TASKS.md: 5 de 6"):
         assert esperado in paq, (esperado, paq)

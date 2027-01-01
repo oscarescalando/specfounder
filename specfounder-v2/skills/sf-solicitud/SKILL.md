@@ -11,17 +11,17 @@ Problema que resuelve: el agente tiende a reemplazar la voz del solicitante con 
 
 1. **Captura el original** según el caso:
    - **Modo A — trajo material escrito** (docs, brief, correos): cópialo LITERAL al registro (recortes de formato permitidos; rewording no).
-   - **Modo B — ingreso libre**: pide que cuente lo que quiere con sus palabras y transcríbelo verbatim antes de interpretar nada.
-2. **Re-pregunta solo lo ambiguo** — UNA ronda (`S0.Qa{n}`, hasta 4) sobre las ambigüedades reales del pedido. Nada de alcance nuevo: lo que el agente propone que el usuario no dijo se marca `[inferido]` en el registro, nunca se mezcla con el pedido.
+   - **Modo B — ingreso libre**: pide que cuente lo que quiere con sus palabras y transcríbelo verbatim antes de interpretar nada. Si ya lo contó al empezar, está en el journal (`NOTA · pedido`).
+2. **Re-pregunta solo lo ambiguo** — UNA ronda (`S0.Qa{n}`, hasta 4) sobre las ambigüedades reales del pedido; si no dijo el nombre del proyecto (`project_name`), va aquí, con uno propuesto por ti. Nada de alcance nuevo: lo que el agente propone que el usuario no dijo se marca `[inferido]` en el registro, nunca se mezcla con el pedido.
 3. **Normaliza** el pedido en un prompt SDD: dominio y subtipo · modo de proyecto · funcionalidades pedidas · resultado esperado · restricciones dichas por el usuario.
 4. **Registro de ajustes**: cada diferencia entre el original y el normalizado, con su porqué (parafraseo, orden, término canonizado de CONTEXT).
-5. **Aprobación (gate solitaria)**: muestra original y normalizado lado a lado y pregunta: "¿Apruebas este registro de solicitud? ¿Corrijo algo?"
-6. **Guarda** `.specfounder/solicitudes/AAAA-MM-DD-slug.md` (formato de `../../persistence/templates/solicitud.template.md`), guarda la línea `SOL` (estado: aprobada) con sf-checkpoint y continúa el flujo: si el proyecto es grande, propón antes `sf-programa`; si no, Visión (`sf-vision`) en modo nuevo, `sf-brief` si trajo material, `sf-map` si es existente.
+5. **Aprobación, sola en su turno**: muestra original y normalizado lado a lado y pregunta: "¿Apruebas este registro de solicitud, o corrijo algo?", con tu recomendación: qué conviene mirar antes de decir que sí (lo marcado `[inferido]`). Nada más en ese mensaje: ni el nombre, ni dudas, ni la Visión. Que conteste a la ronda del paso 2 no es aprobarla.
+6. **Guarda** `.specfounder/solicitudes/AAAA-MM-DD-slug.md` (formato de `../../persistence/templates/solicitud.template.md`), guarda la línea `SOL ✅` con sf-checkpoint y continúa el flujo: si el proyecto es grande, propón antes `sf-programa`; si no, Visión (`sf-vision`) en modo nuevo, `sf-brief` si trajo material, `sf-map` si es existente.
 
 ## Salida
 
 - `.specfounder/solicitudes/AAAA-MM-DD-slug.md` con las 5 secciones del template completas.
-- Línea `SOL · solicitud aprobada → <archivo>` en `journal.md`.
+- Línea `SOL ✅ · solicitud aprobada → <archivo>` en `journal.md`.
 
 ## Paradas
 

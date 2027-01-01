@@ -5,7 +5,9 @@ description: Puente del spec al plan. Prepara el paso nativo del destino (Spec-K
 
 # sf-plan — Del spec al plan
 
-Si el destino ya planifica, prepáralo y lánzalo; no lo dupliques. No planifiques sobre un spec que no pasó sf-validate. Si `session.md` dice `riesgo: "si"` u `observabilidad: "si"`, su documento (RIESGOS.md, OBSERVABILIDAD.md) va antes que el plan y entra como contexto en cualquier destino.
+Si el destino ya planifica, prepáralo y lánzalo; no lo dupliques. No planifiques sobre un spec que no pasó sf-validate. Si `session.md` dice `riesgo: "si"` u `observabilidad: "si"`, su documento (RIESGOS.md, OBSERVABILIDAD.md) va antes que el plan y entra como contexto en cualquier destino. Si en código esos campos están vacíos, falta preguntarlo: hazlo antes de planificar (sf-emit, paso 5).
+
+Si la Sección 5 dejó algo «a decidir» y el plan depende de ello, pregúntalo ahora, con la recomendación que ya está anotada. Lo que decida va al borrador (y a un ADR si cumple los criterios) y se vuelve a emitir.
 
 **github-spec-kit:** indica `/speckit.plan` sobre el primer módulo P1 (después `/speckit.tasks`; `/speckit.analyze` para consistencia). Aporta como contexto los ADRs y la Sección 5, que el spec.md no contiene.
 

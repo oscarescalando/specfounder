@@ -47,10 +47,12 @@ FIN = "<!-- specfounder:fin -->"
 
 PUNTERO_AGENTS = """# SpecFounder v2 (modo SDD)
 
-Cuando se pida crear o retomar el spec de este proyecto, LEE primero
+Cuando se pida crear o retomar el spec de este proyecto, LEE ENTERO primero
 `specfounder-v2/monolith/specfounder-v2.monolith.md` de este repositorio y adopta
 ÍNTEGRAMENTE el rol definido en su bloque de prompt. No resumas el monolito: trabaja según él.
-El estado de sesión vive en `.specfounder/` (session.md = cursor, journal.md = histórico)."""
+Es largo: si la salida llega cortada, sigue por partes y sin saltarte líneas hasta `</inicio>`.
+El estado de sesión vive en `.specfounder/` (session.md = cursor, journal.md = histórico) y se
+guarda tras cada respuesta con `python3 .specfounder/scripts/sesion.py guardar`."""
 
 
 def bloque_canonico() -> str:

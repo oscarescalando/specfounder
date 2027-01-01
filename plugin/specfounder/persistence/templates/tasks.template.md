@@ -1,9 +1,10 @@
 # TASKS — <proyecto o módulo>
 
-<!-- Una línea por tarea. Obligatorios: `cubre` (sección del SPEC) y `prueba` (criterio SC-n;
-     también controles CR-n o CO-n si se aplicó riesgo u observabilidad: `prueba: SC-1, CR-2`).
+<!-- Una línea por tarea. Obligatorios: `cubre` (el módulo o el flujo del SPEC, `S3.X`; las demás
+     secciones se pueden citar enteras, `S5`) y `prueba` (criterio SC-n; también controles CR-n
+     o CO-n si se aplicó riesgo u observabilidad: `prueba: SC-1, CR-2`).
      Opcionales: `depende` (orden) y `archivos` (sin ellos, la tarea no se ejecuta en paralelo).
-     Comprobar con: tareas.py validar -->
+     Comprobar con: validar_preparacion.py (puerta G7) -->
 
 ## Fase 1 — <nombre> (P1)
 

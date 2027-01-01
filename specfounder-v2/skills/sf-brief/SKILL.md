@@ -40,7 +40,7 @@ Del resultado esperado del brief, redacta la Visión (≤ 2 párrafos, normativa
 ## Paso 4 — Sesión sembrada
 
 1. Guarda con sf-checkpoint la línea `MAP` (fuente: brief; nº de afirmaciones por etiqueta) y el lote de la primera sección como siguiente acción.
-2. La entrevista corre como en brownfield: cada sección arranca con **confirmación por lotes** (`S{n}.LOTE`) de lo que el brief ya responde y, en el mismo turno, la primera ronda; el grill-me cubre SOLO los `[ausente]` — que en este caso son justo las preguntas que hacen que el spec valga la pena (resiliencia, NFRs, prioridades, criterios de éxito).
+2. Abre `../../agents/interviewer.md` y `../../agents/glossarist.md`. La entrevista corre como en brownfield: cada sección arranca con **confirmación por lotes** (`S{n}.LOTE`) de lo que el brief ya responde y, en el mismo turno, la primera ronda; el grill-me cubre SOLO los `[ausente]` — que en este caso son justo las preguntas que hacen que el spec valga la pena (resiliencia, NFRs, prioridades, criterios de éxito).
 3. Si el dominio es software con APIs consumidas, usa la **extensión de perfil** de `../../domains/software.md` (contrato expuesto, fallos por API, secretos, observabilidad).
 
 ## Reglas

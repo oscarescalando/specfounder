@@ -7,7 +7,10 @@ description: Guarda cada respuesta de la sesión SpecFounder con una sola orden 
 
 Tras CADA respuesta del usuario, en este orden. Basta cargar esta skill una vez por sesión; después, repite la orden.
 
-**1. Los borradores que cambian.** `CONTEXT.draft.md` si hubo término; `adr/NNNN-slug.md` (plantilla `../../persistence/templates/adr.template.md`) si hubo decisión irreversible; `SPEC.draft.md` solo al cerrar una sección. Glosario y `adr/`, siempre en la raíz.
+**1. Los borradores que cambian**, con los títulos de su plantilla, porque los scripts los buscan. Glosario y `adr/`, siempre en la raíz.
+- `CONTEXT.draft.md` (`../../persistence/templates/context.template.md`): en el turno en que aparece un término.
+- `adr/NNNN-slug.md` (`../../persistence/templates/adr.template.md`): si hubo decisión irreversible.
+- `SPEC.draft.md` (`../../persistence/templates/spec.template.md`): al cerrar una sección, antes de darla por `completa`.
 
 **2. La respuesta y lo que toca ahora:**
 
@@ -24,13 +27,13 @@ current_question_id: S3.R3
 SESION
 ```
 
-- `evento:` es la línea del journal, sin fecha. Uno por cada cosa que ha pasado, con su prefijo: `SEL` · `SOL` · `MAP` · `S{n}.R{m}` · `S{n}.Q{m} ✅/❌` · `S{n}.LOTE` · `CIERRE.R{m}` · `CANON` · `ADR-NNNN` · `EMIT` · `CORTE` · `NOTA`.
+- `evento:` es la línea del journal, sin fecha. Recoge también lo que el usuario añadió sin que se lo preguntaras: lo que no llega al journal ni a un borrador se pierde. Uno por cada cosa que ha pasado, con su prefijo: `SEL` · `SOL` · `MAP` · `S{n}.R{m}` · `S{n}.Q{m} ✅/❌` · `S{n}.LOTE` · `CIERRE.R{m}` · `CANON` · `ADR-NNNN` · `EMIT` · `CORTE` · `NOTA`.
 - Los campos de `session.md` que cambian, uno por línea y con su nombre: `phase: cierre`, `s3_elementos: completa`, `riesgo: si`. Lo que no nombras se conserva. La hora, la sección en curso y las cuentas del glosario y los ADR las pone el script.
 - «Ramas abiertas», solo si cambian; `ninguna` las vacía.
 - Si solo ha pasado una `NOTA`, un `CANON` o un `ADR-NNNN`, basta su `evento:`: la pregunta pendiente es la misma.
 - En la sesión de un módulo: `guardar --modulo <id>`.
 
-**3. Solo entonces, pregunta.** Con «Guardado» ya está en disco; una consulta (AskUserQuestion) puede ir en el mismo mensaje, detrás de la orden. Con `✗` no se ha escrito nada: corrige lo que dice y repite.
+**3. Solo entonces, pregunta.** Con «Guardado» ya está en disco; una consulta (AskUserQuestion) puede ir en el mismo mensaje, detrás de la orden. Con `✗` no se ha escrito nada: corrige lo que dice y repite. Con `· aviso:` sí se ha guardado: resuélvelo antes de preguntar.
 
 `sesion.py comprobar` dice si la sesión se puede retomar tal como está en disco.
 

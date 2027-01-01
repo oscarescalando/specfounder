@@ -32,4 +32,4 @@ Copia a `.opencode/command/` los tres cargadores: [`../comandos/iniciar.opencode
 
 ## Notas
 - Confirma las rutas exactas de configuración contra tu versión de OpenCode; han cambiado entre releases.
-- `.specfounder/` a `.gitignore` durante la sesión.
+- `.specfounder/` en git: el agente pregunta si versionarla (recomendado en equipos) o ignorarla. Es tu decisión.

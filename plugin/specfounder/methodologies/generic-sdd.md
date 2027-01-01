@@ -13,7 +13,7 @@
 | `CONTEXT.draft.md` | `CONTEXT.md` |
 | `adr/0001-*.md`, … | `docs/adr/0001-*.md`, … |
 
-No hay transformación estructural: las 6 secciones se copian tal cual. Es el "formato neutral" hecho permanente.
+No hay transformación: es una copia literal (`cp`) de los borradores que aprobó el usuario. Si algo está mal, se corrige en el borrador y se vuelve a copiar; nunca solo en el destino. Es el "formato neutral" hecho permanente.
 
 ## Estructura resultante
 
@@ -49,6 +49,8 @@ Los términos de CONTEXT.md son los únicos válidos para este dominio.
 Antes de generar código, historias de usuario o pruebas, verifica que no contradigan SPEC.md.
 docs/adr/ contiene decisiones irreversibles que debes respetar.
 Si una tarea contradice el spec, señálalo antes de proceder.
+
+Siguiente paso: pide el plan y las tareas (skill `sf-plan`), que salen de este spec.
 ```
 
 ## Del spec al plan

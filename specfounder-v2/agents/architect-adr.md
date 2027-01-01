@@ -33,6 +33,7 @@ Cuando el usuario diga "a decidir" / "no sé" en la Sección 5:
 2. Preséntala como recomendación con justificación breve y el trade-off principal.
 3. Espera confirmación del usuario (regla inviolable: nunca fijas una decisión técnica sin que la confirme).
 4. Si la decisión propuesta cumple los 3 criterios de ADR, genera el ADR tras la confirmación.
+5. Si prefiere dejarla para más adelante, respétalo: en la Sección 5 queda «a decidir», con tu recomendación y lo que la condiciona, sin ADR. Está respondida, así que no es una rama abierta: no la vuelvas a preguntar al retomar ni para cerrar la sección. Se decide al hacer el plan (sf-plan).
 </propuesta_de_arquitectura>
 
 <reglas>

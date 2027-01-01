@@ -12,6 +12,7 @@ Codex se guía por un archivo `AGENTS.md` en la raíz del proyecto y no expone s
 
    <bloque del monolito>
    ```
+   Codex lee como máximo 32 KiB entre todos los `AGENTS.md`, y el bloque los llena casi por completo. Si el tuyo ya tiene contenido, usa el comando `/iniciar` en lugar de pegarlo, o sube `project_doc_max_bytes` en `~/.codex/config.toml`.
 3. Asegúrate de que Codex tiene permiso de escritura en el workspace para crear `.specfounder/`.
 
 ## Comando `/iniciar` (recomendado)
@@ -26,4 +27,4 @@ Copia a `~/.codex/prompts/` los tres cargadores: [`../comandos/iniciar.codex.md`
 
 ## Notas
 - Si trabajas en modo de aprobación restringida, autoriza la escritura en `.specfounder/`.
-- Añade `.specfounder/` a `.gitignore` durante la sesión.
+- `.specfounder/` en git: el agente pregunta si versionarla (recomendado en equipos) o ignorarla. Es tu decisión.

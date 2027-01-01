@@ -85,5 +85,5 @@ Cada commit se revisa con los hooks de git (`.githooks/commit-msg` y `.githooks/
 - **Permisos:** el agente necesita escribir en `.specfounder/`; los exploradores/verificador solo leen.
 
 ## Notas
-- Al crear `.specfounder/`, el agente pregunta si **versionarlo en git** (recomendado en equipos: la sesión sobrevive a cambios de máquina) o ignorarlo. No es un default; es una decisión.
+- Si el proyecto es un repositorio, el agente pregunta al empezar si **versionar `.specfounder/` en git** (recomendado en equipos: la sesión sobrevive a cambios de máquina) o ignorarla. No es un default; es una decisión.
 - Los artefactos finales que emite `sf-emitter` sí se versionan siempre.

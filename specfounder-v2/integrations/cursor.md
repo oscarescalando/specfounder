@@ -27,4 +27,4 @@ Copia a `.cursor/commands/` los tres cargadores: [`../comandos/iniciar.cursor.md
 
 ## Notas
 - Usa el modo **Agent** (no solo chat) para que pueda escribir los archivos de `.specfounder/` y los artefactos finales.
-- `.specfounder/` a `.gitignore` durante la sesión.
+- `.specfounder/` en git: el agente pregunta si versionarla (recomendado en equipos) o ignorarla. Es tu decisión.

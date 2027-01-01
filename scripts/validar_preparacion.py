@@ -5,7 +5,8 @@ Encadena G1 (validar_spec) + trazabilidad del TASKS.md:
   1. El spec pasa el gate G1 completo: SPEC.draft.md o, si no hay borrador, el SPEC.md ya emitido.
   2. TASKS.md existe y tiene la forma de sf-plan (`- [ ] TG-1 · … · cubre S3.X · prueba: SC-n`).
   3. Cada `cubre S<n>.algo` apunta a la sección <n> del SPEC y `algo` aparece en ella (sin contar
-     acentos, guiones ni el prefijo «Módulo:»: `S3.Módulo-Gastos` es «### Módulo: Gastos»).
+     acentos, guiones ni el prefijo «Módulo:»: `S3.Módulo-Gastos` es «### Módulo: Gastos»). La
+     arquitectura o los requisitos no funcionales se pueden citar enteros: `cubre S5`.
   4. Cada id de `prueba` existe: SC-n en el SPEC, CR-n en RIESGOS.md, CO-n en OBSERVABILIDAD.md.
   5. Todas las tareas tienen cubre y prueba.
   6. Solo si session.md dice `riesgo: "si"` u `observabilidad: "si"`: su documento existe y
@@ -106,9 +107,10 @@ def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
     if error:
         return [(False, f"{error}: corre G1/sf-validate antes de G7{pista}")], {}
 
-    g1 = validar_spec.validar(spec, contexto, validar_spec.es_modulo(ruta_proyecto))
+    spec_f = validar_spec.localizar(ruta_proyecto)[0]
+    g1 = validar_spec.validar(spec, contexto, validar_spec.es_modulo(ruta_proyecto), validar_spec.es_obra(spec_f))
     fallos_g1 = [m for ok, m in g1 if not ok]
-    nombre = validar_spec.localizar(ruta_proyecto)[0].name
+    nombre = spec_f.name
     r.append((not fallos_g1, f"G1: {nombre} válido ({len(g1)}/{len(g1)})" if not fallos_g1
               else f"G1: {nombre} con fallos → {primero(fallos_g1)}"))
 
@@ -136,7 +138,7 @@ def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
         if not destinos or not pruebas:
             sin_traza.append(t["id"])
             continue
-        mal_cubre += [f"{t['id']}→S{n}.{x}" for n, x in destinos if not tareas_mod.fragmento(spec, n, x)]
+        mal_cubre += [f"{t['id']}→S{n}{f'.{x}' if x else ' (di qué apartado)'}" for n, x in destinos if not tareas_mod.fragmento(spec, n, x)]
         mal_prueba += [f"{t['id']}→{x}" for x in pruebas if x not in validos]
     r.append((not sin_traza, f"tareas con cubre+prueba: {len(ts) - len(sin_traza)}/{len(ts)}"
               + (f" (sin traza: {', '.join(sin_traza[:4])})" if sin_traza else "")))
@@ -177,7 +179,9 @@ Prioridad: P1
 **Error:** sin datos → 404 con mensaje.
 
 ## 4. Modelo de datos
+Un reporte tiene un rango de fechas.
 ## 5. Requisitos no funcionales
+Hasta 20 usuarios a la vez.
 ## 6. Riesgos y decisiones abiertas
 **SC-1:** exporta en < 2 s. **SC-2:** el CSV abre en Excel.
 """
@@ -207,6 +211,20 @@ Prioridad: P1
                                     encoding="utf-8")
         r, _ = comprobar(p)
         assert all(ok for ok, _ in r), r
+        # A una obra no se le piden prioridades: que lo es lo dice el session.md de su borrador.
+        (p / ".specfounder" / "SPEC.draft.md").write_text(spec.replace("Prioridad: P1\n", "La descarga.\n"), encoding="utf-8")
+        for dominio, pasa in (("software", False), ("novela", True)):
+            (p / ".specfounder" / "session.md").write_text(f"---\ndomain: {dominio}\n---\n", encoding="utf-8")
+            assert all(ok for ok, _ in comprobar(p)[0]) == pasa, (dominio, comprobar(p))
+        (p / ".specfounder" / "session.md").unlink()
+        (p / ".specfounder" / "SPEC.draft.md").write_text(spec, encoding="utf-8")
+        # La arquitectura se puede citar entera; de los módulos y los flujos hay que decir cuál.
+        base = (p / "TASKS.md").read_text(encoding="utf-8")
+        for cubre, esperado in (("S5", ""), ("S5, S3.Exportador", ""), ("S3", "TG-1→S3 (di qué apartado)"), ("S5.Nada", "TG-1→S5.Nada"), ("la exportación", "sin traza: TG-1")):
+            (p / "TASKS.md").write_text(base.replace("S3.Módulo-Exportador", cubre), encoding="utf-8")
+            malos = " | ".join(m for ok, m in comprobar(p)[0] if not ok)
+            assert esperado in malos and bool(malos) == bool(esperado), (cubre, malos)
+        (p / "TASKS.md").write_text(base, encoding="utf-8")
         # Bloques opcionales: sin decidir o con "no" no exigen nada; con "si", documento y tarea por control.
         base = (p / "TASKS.md").read_text(encoding="utf-8")
         sesion, matriz = p / ".specfounder" / "session.md", p / ".specfounder" / "RIESGOS.md"
