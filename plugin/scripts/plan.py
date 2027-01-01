@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tareas import CASILLA, FASE, citar, fases_sin_leer, visibles  # noqa: E402
+from tareas import CASILLA, FASE, buscar_tasks, citar, fases_sin_leer, visibles  # noqa: E402
 
 PASO = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+(.+)$")
 
@@ -141,6 +141,11 @@ Añade exportación de reportes.
             cod, dicho = correr("siguiente", contenido)
             assert cod == codigo and dice in dicho and (codigo == 0 or "completo" not in dicho), (contenido, cod, dicho)
         assert correr("validar", "## Fase 1 — a\n- [x] uno\n- [] dos\n")[0] == 1 and correr("estado", texto)[0] == 0
+        # El plan de un spec no lleva pasos: los lleva TASKS.md, y se dice con qué se comprueba
+        sin_tareas = correr("validar", "# Plan\n\n- Fase 1: base\n")
+        (r / "TASKS.md").write_text("- [ ] TG-1 · x\n", encoding="utf-8")
+        con_tareas = correr("validar", "# Plan\n\n- Fase 1: base\n")
+        assert sin_tareas[0] == con_tareas[0] == 1 and "TASKS.md" not in sin_tareas[1] and "validar_preparacion.py" in con_tareas[1], (sin_tareas, con_tareas)
     print("✓ self-test OK")
     return 0
 
@@ -157,6 +162,8 @@ def main(argv: list[str]) -> int:
     f = buscar_plan(ruta)
     if not f:
         print("✗ no encontré un plan con pasos (busqué ./docs/planes/*/plan.md, ./plan.md, ./PLAN.md)", file=sys.stderr)
+        if buscar_tasks(ruta):
+            print("  Esto es para planes cortos. Este proyecto tiene TASKS.md: compruébalo con validar_preparacion.py y avanza con tareas.py", file=sys.stderr)
         return 1
     texto = f.read_text(encoding="utf-8")
     fs = fases(texto)

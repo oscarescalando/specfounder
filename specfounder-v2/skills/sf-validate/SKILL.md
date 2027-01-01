@@ -15,7 +15,7 @@ Corre primero el script (en modo programa, con la carpeta del módulo como argum
 python3 .claude/specfounder/scripts/validar_spec.py
 ```
 
-Cubre de forma binaria: placeholders `{{…}}`, cabos sueltos, las 6 secciones numeradas, Visión ≤ 2 párrafos, ≥ 2 criterios SC-n, fuera de alcance, ≥ 1 módulo P1, error path por flujo y topes de tamaño. Si el script falla, **corrige antes de seguir**: este checklist ya no se copia en prosa — el script es su única definición. Si el script no está disponible en tu entorno, ejecuta el checklist de abajo a mano.
+Cubre de forma binaria: placeholders `{{…}}`, frases de la plantilla o de un borrador a medias, cabos sueltos, las 6 secciones numeradas, secciones, módulos o flujos sin escribir, Visión ≤ 2 párrafos, ≥ 2 criterios SC-n, fuera de alcance, ≥ 1 módulo P1, error path por flujo (en una obra, ni prioridades ni flujos), glosario con términos y topes de tamaño. Si el script falla, **corrige el borrador antes de seguir**, sin pedir permiso y sin cambiar lo decidido; lo que tengas que suponer (p. ej. qué ve el usuario cuando falla un flujo) se lo preguntas en una ronda `CIERRE.R{n}`: este checklist ya no se copia en prosa — el script es su única definición. Si el script no está disponible en tu entorno, ejecuta el checklist de abajo a mano.
 
 ## Nivel 1 — Checklist del spec neutral (lo que el script no cubre)
 
@@ -41,7 +41,7 @@ Verifica sobre `.specfounder/` y reporta ✅/❌ por ítem:
 - Sin marcadores `[NEEDS CLARIFICATION]` residuales (SpecFounder no avanza con ramas abiertas; si quedó alguno, es un bug del cierre).
 
 **generic-sdd:**
-- SPEC.md/CONTEXT.md/docs/adr/ completos y consistentes con los drafts (misma información, sin pérdidas).
+- SPEC.md, CONTEXT.md y docs/adr/, iguales a los borradores aprobados (`diff`).
 
 **creative-bible:**
 - BIBLE.md con las 6 secciones del perfil; CANON.md cubre todo personaje/lugar/término citado en la biblia; reglas de continuidad presentes.

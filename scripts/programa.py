@@ -407,12 +407,17 @@ def plantilla_cruda(nombre: str, ruta: Path) -> str:
     return tareas_mod.ruta_plantilla(nombre, ruta).read_text(encoding="utf-8")
 
 
+def terminos(glosario: str) -> int:
+    """Términos definidos en un glosario: sueltos, en viñetas o en tabla, siempre en **negrita**."""
+    return len(re.findall(r"^(?:[ \t]*[-*][ \t]+|\|[ \t]*)?\*\*[^\[*\n][^*\n]*\*\*", sin_comentarios(glosario), flags=re.MULTILINE))
+
+
 def cuentas(memoria: Path) -> dict:
-    """Términos del glosario (sueltos, en viñetas o en tabla) y ADR que hay en disco; si el archivo o la carpeta no están, esa cuenta no sale."""
+    """Términos del glosario y ADR que hay en disco; si el archivo o la carpeta no están, esa cuenta no sale."""
     glosario, adr = memoria / "CONTEXT.draft.md", memoria / "adr"
     r = {}
     if glosario.is_file():
-        r["glossary_terms"] = len(re.findall(r"^(?:[ \t]*[-*][ \t]+|\|[ \t]*)?\*\*[^\[*\n][^*\n]*\*\*", sin_comentarios(glosario.read_text(encoding="utf-8")), flags=re.MULTILINE))
+        r["glossary_terms"] = terminos(glosario.read_text(encoding="utf-8"))
     if adr.is_dir():
         r["adr_count"] = len(list(adr.glob("*.md")))
     return r

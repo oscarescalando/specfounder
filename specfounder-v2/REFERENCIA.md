@@ -298,7 +298,8 @@ gate G1 de SpecFounder: valida la forma y completitud del spec neutral (sin mode
 validar_spec.py [RUTA]              proyecto (<ruta>/.specfounder/SPEC.draft.md + CONTEXT.draft.md si existe)
                                     o carpeta de módulo (<ruta>/SPEC.draft.md, modo programa). Sin borrador,
                                     el spec ya emitido: <ruta>/SPEC.md + CONTEXT.md
-validar_spec.py --spec ARCHIVO      valida un archivo de spec concreto (p. ej. un SPEC.md ya emitido)
+validar_spec.py --spec ARCHIVO      valida un archivo de spec concreto (p. ej. un SPEC.md ya emitido); `--spec` sobra
+                                    si termina en .md
 validar_spec.py --self-test
 ```
 
