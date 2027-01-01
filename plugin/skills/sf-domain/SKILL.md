@@ -26,4 +26,4 @@ Luego el subtipo. Perfiles disponibles:
 - creativo (`novela`/`serie-imagenes`/`guion-video`/`custom` no-software) → fija `methodology: creative-bible` en `session.md` (la salida será **Biblia**, `${CLAUDE_PLUGIN_ROOT}/specfounder/methodologies/creative-bible.md`); **no** se ofrecen OpenSpec/Spec-Kit ni se pregunta metodología.
 
 ## Paso 4 — Persistir
-Registra `domain` y `methodology` en `session.md` (y el remapeo si es `custom`, como línea `NOTA` en el journal) vía sf-checkpoint. Después continúa con la selección de modo y la fase que toque (Visión si es nuevo; sf-map si es existente).
+Guarda cada elección con sf-checkpoint: una línea `SEL` y su campo (`domain`, `methodology`); el remapeo de `custom`, como línea `NOTA`. El primer guardado crea `.specfounder/`. Después continúa con la selección de modo y la fase que toque (Visión si es nuevo; sf-map si es existente).

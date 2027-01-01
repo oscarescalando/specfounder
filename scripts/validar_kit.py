@@ -124,11 +124,12 @@ def versiones(raiz: Path) -> tuple[str | None, list[tuple[bool, str]]]:
         (bool(coord) and coord.group(1) == version,
          f"coordinator.md declara la versión {version or '?'} (dice {coord.group(1) if coord else 'nada'})"),
     ]
-    mercado = raiz / ".claude-plugin" / "marketplace.json"
-    if mercado.is_file():
-        m = re.search(r'"version":\s*"([^"]+)"', mercado.read_text(encoding="utf-8"))
-        r.append((bool(m) and m.group(1) == version,
-                  f"marketplace.json declara la versión {version or '?'} (dice {m.group(1) if m else 'nada'})"))
+    for rel, patron in ((".claude-plugin/marketplace.json", r'"version":\s*"([^"]+)"'),
+                        ("specfounder-v2/persistence/templates/session.template.md", r'spec_founder_version:\s*"([^"]+)"')):
+        if (raiz / rel).is_file():
+            m = re.search(patron, leer(rel))
+            r.append((bool(m) and m.group(1) == version,
+                      f"{Path(rel).name} declara la versión {version or '?'} (dice {m.group(1) if m else 'nada'})"))
     return version, r
 
 
@@ -289,7 +290,7 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
             "medir_sesiones.py", "superficies.py", "instalar.py", "capacidad.py",
             "construir_plugin.py", "generar_referencia.py", "validar_kit.py", "validar_spec.py",
             "validar_preparacion.py", "tareas.py", "plan.py", "clasificar_riesgo.py", "tablero.py",
-            "programa.py", "spec_html.py", "riesgos.py", "observabilidad.py", "probar_instalacion.py")]
+            "programa.py", "sesion.py", "spec_html.py", "riesgos.py", "observabilidad.py", "probar_instalacion.py")]
         scripts = [s for s in (*scripts, "specfounder-v2/gates/validar_commits.py") if (raiz / s).is_file()]
         with ThreadPoolExecutor() as hilos:  # cada self-test usa su propia carpeta temporal
             pruebas = hilos.map(lambda s: subprocess.run([sys.executable, str(raiz / s), "--self-test"],
@@ -329,6 +330,8 @@ def self_test() -> int:
         (raiz / "README.md").write_text("<!-- VERSION:START -->\n**Versión actual:** `v2.1.0` (hoy)\n<!-- VERSION:END -->\n", encoding="utf-8")
         (raiz / "CHANGELOG.md").write_text("# CHANGELOG\n\n## v2.1.0 (hoy)\n\n## v2.0.0\n", encoding="utf-8")
         (raiz / "RELEASE-NOTES.md").write_text("# Notas de versión — v2.1.0 (hoy)\n", encoding="utf-8")
+        (kit / "persistence" / "templates").mkdir(parents=True)
+        (kit / "persistence" / "templates" / "session.template.md").write_text('---\nspec_founder_version: "2.1.0"\n---\n', encoding="utf-8")
         (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n=== FIN ===\n", encoding="utf-8")
         (raiz / "scripts").mkdir()
         (raiz / "scripts" / "install-claude-code.sh").write_text(
@@ -361,7 +364,7 @@ def self_test() -> int:
         (raiz / "EMPEZAR-AQUI.md").write_text("=== INICIO ===\nviejo\n=== FIN ===\n", encoding="utf-8")
         (kit / "comandos" / "ayuda.cursor.md").unlink()
         fallos = " | ".join(m for good, m in validar(raiz, False) if not good)
-        for esperado in ("CHANGELOG abre con la versión 1.0.0 (abre con 2.1.0)",
+        for esperado in ("CHANGELOG abre con la versión 1.0.0 (abre con 2.1.0)", "session.template.md declara la versión 1.0.0 (dice 2.1.0)",
                          "skill sf-dos: `name` coincide", "skill sf-dos: descripción de 400",
                          "rotos: references/no.md", "EMPEZAR-AQUI.md está al día",
                          "comando ayuda.cursor: existe"):

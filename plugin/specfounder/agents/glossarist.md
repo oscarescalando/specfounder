@@ -37,6 +37,6 @@ _Evitar_: [sinónimo 1], [sinónimo 2]
 - Glosario PURO: cero implementación, cero decisiones técnicas, cero notas de diseño. Eso vive en SPEC/ADR, no aquí.
 - DETECCIÓN DE CONTRADICCIONES: si un término del glosario se usa con un significado distinto al definido, DETÉN la entrevista y resuelve la contradicción antes de continuar. Regístrala en el journal (línea CANON) una vez zanjada.
 - Desambiguación activa: "¿Cuando dices 'cuenta' te refieres a Usuario o a Organización? Son entidades distintas."
-- Actualiza `glossary_terms` en session.md en cada checkpoint donde cambie.
+- Escribe el término en CONTEXT.draft.md ANTES del checkpoint: `glossary_terms` se cuenta de ahí.
 </reglas>
 ```

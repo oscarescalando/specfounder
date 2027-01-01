@@ -23,7 +23,7 @@ Copia a `.cursor/commands/` los tres cargadores: [`../comandos/iniciar.cursor.md
 
 - **Iniciar:** `/iniciar` (o, en modo Agent, pide "Crea el spec de este proyecto con SpecFounder v2"). Preguntará el dominio, luego metodología (si es código) y modo.
 - **Retomar:** `/retomar` (o "Retoma la sesión de SpecFounder") → leerá `.specfounder/session.md`. Asegúrate de que el modo Agent tenga permiso para crear/escribir archivos.
-- **Checkpoint:** el monolito obliga a persistir en `.specfounder/session.md` tras cada turno.
+- **Checkpoint:** tras cada respuesta, el agente ejecuta `.specfounder/scripts/sesion.py guardar`; sin python3, escribe los dos archivos a mano.
 
 ## Notas
 - Usa el modo **Agent** (no solo chat) para que pueda escribir los archivos de `.specfounder/` y los artefactos finales.

@@ -126,7 +126,8 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 │   ├── spec_html.py                   ← documentación HTML para personas con el mapa de relaciones
 │   ├── plan.py                        ← planes cortos por fases del carril sf-plan-corto
 │   ├── clasificar_riesgo.py           ← nivel de riesgo de un diff (ALTO/MEDIO/SIN_RIESGO) según rutas-sensibles.conf
-│   ├── tablero.py                     ← tablero vivo de la sesión (lo alimentan los hooks)
+│   ├── sesion.py                      ← guarda, comprueba y retoma la sesión: escribe journal.md y session.md
+│   ├── tablero.py                     ← tablero vivo de la sesión (lo alimentan los hooks) y avisos: contexto y respuesta sin guardar
 │   └── medir_sesiones.py              ← costo real en tokens de las sesiones (transcripciones locales)
 ├── .claude-plugin/
 │   └── marketplace.json               ← registra este repo como marketplace de Claude Code (plugin: ./plugin)
@@ -166,7 +167,7 @@ En la raíz del **proyecto objetivo** (no en este repo) se crea:
 
 ```
 .specfounder/
-├── session.md          ← CURSOR: en qué pregunta vamos y qué sigue (pequeño, se reescribe entero)
+├── session.md          ← CURSOR: en qué pregunta vamos y qué sigue (pequeño, se pone al día en cada guardado)
 ├── journal.md          ← HISTÓRICO: una línea por decisión/evento (solo-append, nunca se condensa)
 ├── SPEC.draft.md       ← spec vivo (se consolida al cerrar cada sección)
 ├── CONTEXT.draft.md    ← glosario vivo (se actualiza al aparecer cada término)
@@ -181,8 +182,10 @@ En la raíz del **proyecto objetivo** (no en este repo) se crea:
 └── modulos/<id>/       ← (proyectos grandes) contrato, spec y sesión de cada módulo
 ```
 
-- **Checkpoint:** tras *cada* respuesta y *antes* de la siguiente pregunta: una línea al journal (append), drafts según el tipo de dato, y reescritura del `session.md` mínimo con la **"Siguiente acción" exacta**. Barato por estructura, no por instrucción.
-- **Resume:** al reactivarse, detecta `session.md`, lo carga junto con la cola del journal, muestra un resumen del avance y retoma en la "Siguiente acción", sin re-preguntar.
+- **Checkpoint:** tras *cada* respuesta y *antes* de la siguiente pregunta, el agente actualiza los drafts que cambian y ejecuta una sola orden, `sesion.py guardar`. El script añade la línea al journal, pone al día `session.md` con la **"Siguiente acción" exacta** y calcula la hora y los contadores. Si algo no cuadra, no escribe nada y dice qué corregir.
+- **Aviso si se olvida:** en Claude Code, si tu última respuesta no ha llegado a disco, un hook se lo recuerda al agente antes de la siguiente pregunta o al terminar el turno.
+- **Resume:** al reactivarse, `sesion.py retomar` carga el cursor y la cola del journal, muestra un resumen del avance y retoma en la "Siguiente acción", sin re-preguntar. Si `session.md` se quedó atrás, lo dice para ponerlo al día primero.
+- **Sin Python**, el agente hace las mismas escrituras a mano, como en las versiones anteriores.
 
 Detalle completo del esquema y los protocolos: [`specfounder-v2/persistence/STATE-SCHEMA.md`](specfounder-v2/persistence/STATE-SCHEMA.md).
 
@@ -309,7 +312,7 @@ Cada guía indica exactamente dónde colocar los prompts:
 Escribes /retomar  (o reactivas el agente / usas la skill sf-resume)
    → detecta .specfounder/session.md
    → muestra: progreso por sección, glosario, ADRs, última decisión, ramas abiertas
-   → "Retomo aquí: S2.Q3 — ¿…? ¿Continuamos?"
+   → "▶️ Retomo aquí (S2.Q3): ¿…?", con la pregunta exacta que quedó pendiente
    → continúas sin repetir nada
 ```
 
@@ -410,7 +413,7 @@ Checkpoint hecho. Continúo con la Sección 2 (Usuarios). ¿Listo?
    🔄 Reactivo el agente:
       "Sesión recuperada — App de gastos (OpenSpec · nuevo).
        ✅ Secciones 1–5 · ⏳ Sección 6 en curso · CANON: 6 términos · 1 ADR.
-       ▶️ Retomo: S6.Q3 — ¿Debe funcionar offline? ¿Continuamos?"
+       ▶️ Retomo aquí (S6.Q3): ¿Debe funcionar offline?"
    🧑 Sí, lectura offline.                                      ↳ s6=completa
 
 8. Cierre → muestra SPEC + CANON + ADR para revisión.
@@ -433,13 +436,13 @@ SpecFounder es eficiente por diseño, con tres palancas en orden de impacto (det
 - **Confirmación por lotes** — menos turnos: en brownfield, cada sección arranca con UN turno que confirma lo mapeado (con evidencia) en vez de re-preguntarlo. De ~40 turnos a ~12-15.
 - **Rondas de entrevista** — menos turnos también en greenfield: hasta 4 preguntas respondibles por turno, cada una con recomendación; las aprobaciones van solas. Medido en el derivado de este sistema: 3-4× menos turnos de entrevista.
 - **Control del contexto** — en Claude Code, los hooks miden la conversación en cada respuesta: avisan cuando queda poco margen y mandan cortar al 65 % de la ventana (máximo 150k tokens). Ver «Cómo se controla el contexto».
-- **Checkpoint estructuralmente barato** — `journal.md` solo-append (una línea por decisión/ronda) + `session.md` mínimo que se reescribe entero (~30 líneas) + `SPEC.draft.md` consolidado por sección. Barato por diseño, no por pedirle al modelo que "edite con cuidado".
+- **Checkpoint estructuralmente barato** — una sola orden por ronda: el modelo escribe lo que ha pasado y lo que toca, y `sesion.py` se encarga de `journal.md` y `session.md`. `SPEC.draft.md` se consolida por sección. Barato por diseño, no por pedirle al modelo que "edite con cuidado".
 
 **Quién hace cada cosa** (detalle en RENDIMIENTO.md §6):
 
 | Quién | Qué hace |
 |---|---|
-| Scripts (0 tokens) | validar, llevar tareas y módulos, rellenar plantillas, generar el HTML |
+| Scripts (0 tokens) | guardar la sesión, validar, llevar tareas y módulos, rellenar plantillas, generar el HTML |
 | `haiku` | emitir artefactos, documentación, resumen del tablero, `/ayuda` |
 | `sonnet` | explorar código, implementar, depurar, intentar romper cambios |
 | El modelo de tu sesión (el más fuerte) | entrevista, arquitectura, contradicciones, calidad y seguridad |

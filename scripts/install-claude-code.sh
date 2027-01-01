@@ -44,10 +44,10 @@ mkdir -p "$REF"
 cp -R "$SRC/core" "$SRC/agents" "$SRC/monolith" "$SRC/domains" \
       "$SRC/methodologies" "$SRC/persistence" "$REF/"
 cp "$SRC/RENDIMIENTO.md" "$REF/"
-# Gates deterministas (0 tokens): G1, tablero vivo, medición de sesiones y ciclo destino
+# Scripts deterministas (0 tokens): guardar y retomar la sesión, G1, tablero vivo, medición de sesiones y ciclo destino
 # (tareas/plan/riesgo/G7), con self-test verificable.
 mkdir -p "$REF/scripts"
-for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py riesgos.py observabilidad.py capacidad.py programa.py spec_html.py; do
+for s in validar_spec.py medir_sesiones.py tablero.py tareas.py plan.py clasificar_riesgo.py validar_preparacion.py riesgos.py observabilidad.py capacidad.py programa.py sesion.py spec_html.py; do
   cp "$REPO_DIR/scripts/$s" "$REF/scripts/$s"
 done
 # Las reglas de riesgo del kit se renuevan enteras: las que el proyecto añadió a su copia pasan antes a .specfounder/.
@@ -153,7 +153,8 @@ fi
 echo "  ✓ Skills sf-* → .claude/skills/"
 
 # 4b. Hooks del tablero vivo + (opcional) barrera de commits -------------------
-# El tablero se alimenta solo desde los hooks (0 tokens del hilo). Si ya hay settings.json,
+# El tablero se alimenta solo desde los hooks (0 tokens del hilo), que además avisan al hilo si la última
+# respuesta del usuario no se ha guardado. Si ya hay settings.json,
 # no lo tocamos: instruye qué bloque añadir (mezclar settings del usuario sin leerlo es arriesgado).
 SETTINGS="$TARGET/.claude/settings.json"
 SETTINGS_PREEXISTENTE=0
@@ -205,7 +206,7 @@ else
   }
 }
 EOF
-  echo "  ✓ Hooks del tablero vivo y del control de contexto → .claude/settings.json"
+  echo "  ✓ Hooks del tablero vivo, del control de contexto y del aviso de guardado → .claude/settings.json"
 fi
 
 # 4c. Doble barrera de commits (opcional --con-barrera) ------------------------

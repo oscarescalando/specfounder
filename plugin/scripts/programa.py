@@ -407,6 +407,17 @@ def plantilla_cruda(nombre: str, ruta: Path) -> str:
     return tareas_mod.ruta_plantilla(nombre, ruta).read_text(encoding="utf-8")
 
 
+def cuentas(memoria: Path) -> dict:
+    """Términos del glosario (sueltos, en viñetas o en tabla) y ADR que hay en disco; si el archivo o la carpeta no están, esa cuenta no sale."""
+    glosario, adr = memoria / "CONTEXT.draft.md", memoria / "adr"
+    r = {}
+    if glosario.is_file():
+        r["glossary_terms"] = len(re.findall(r"^(?:[ \t]*[-*][ \t]+|\|[ \t]*)?\*\*[^\[*\n][^*\n]*\*\*", sin_comentarios(glosario.read_text(encoding="utf-8")), flags=re.MULTILINE))
+    if adr.is_dir():
+        r["adr_count"] = len(list(adr.glob("*.md")))
+    return r
+
+
 def abrir(p: dict, ident: str) -> None:
     """Crea el cursor y el journal del módulo si faltan; hereda metodología y dominio de la sesión del programa."""
     m, ruta = p["modulos"][ident], p["memoria"].parent
@@ -423,10 +434,7 @@ def abrir(p: dict, ident: str) -> None:
         texto = plantilla_cruda("session.template.md", ruta)
         for clave, valor in valores.items():
             texto = re.sub(rf'^{clave}: "[^"]*"', lambda _, c=clave, v=valor: f'{c}: "{v}"', texto, count=1, flags=re.MULTILINE)
-        glosario = p["memoria"] / "CONTEXT.draft.md"
-        cuentas = {"glossary_terms": len(re.findall(r"^\*\*[^\[*].*?\*\*", sin_comentarios(glosario.read_text(encoding="utf-8")), flags=re.MULTILINE)) if glosario.is_file() else 0,
-                   "adr_count": len(list((p["memoria"] / "adr").glob("*.md")))}
-        for clave, n in cuentas.items():
+        for clave, n in cuentas(p["memoria"]).items():
             texto = re.sub(rf"^{clave}: 0", f"{clave}: {n}", texto, count=1, flags=re.MULTILINE)
         texto = re.sub(r"^current_section: 0", "current_section: 1", texto, count=1, flags=re.MULTILINE)
         texto = re.sub(r'^current_question_id: ""', 'current_question_id: "S1.LOTE"', texto, count=1, flags=re.MULTILINE)
@@ -470,6 +478,15 @@ def self_test() -> int:
         assert siguiente(p)[0] == "clientes" and alcanza(p["modulos"], "clientes") == ["facturas", "informes"]
         assert correr("validar", d)[0] == 0, correr("validar", d)
         assert "| facturas | Facturas | P1 | pendiente | todas | clientes |" in f.read_text(encoding="utf-8")
+
+        assert cuentas(f.parent) == {}
+        (f.parent / "adr").mkdir()
+        for glosario, n in (("**Caja**:\nx\n_Evitar_: **Till**\n\n**[Término]**:\n", 1), ("- **Caja**: x\n  * **Turno**: y\n- sin negrita\n", 2),
+                            ("| Término | Qué es |\n|---|---|\n| **Caja** | un **x** |\n|**Turno**| y |\n", 2), ("<!--\n**Caja**: x\n-->\n", 0)):
+            (f.parent / "CONTEXT.draft.md").write_text(glosario, encoding="utf-8")
+            assert cuentas(f.parent) == {"glossary_terms": n, "adr_count": 0}, (glosario, cuentas(f.parent))
+        (f.parent / "CONTEXT.draft.md").unlink()
+        (f.parent / "adr").rmdir()
 
         cod, salida = correr("abrir", "facturas", d)
         assert cod == 0 and "clientes/MODULO.md" in salida and "informes" not in salida, salida

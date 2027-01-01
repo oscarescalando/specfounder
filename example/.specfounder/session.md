@@ -2,7 +2,7 @@
 spec_founder_version: "2.6.0"
 session_id: "2026-12-30-facturador"
 created_at: "2026-12-30T15:02:38Z"
-updated_at: "2026-12-30T18:08:48Z"
+updated_at: "2026-12-31T23:19:41Z"
 domain: "software"
 methodology: "generic-sdd"
 project_mode: "nuevo"
@@ -27,7 +27,7 @@ adr_count: 1
 # Sesión: Facturador
 
 ## Siguiente acción
-> `empresas`, `clientes`, `usuarios` y `notificaciones` están cerrados y emitidos en docs/spec/.
+> `empresas`, `clientes`, `usuarios` y `notificaciones` están cerrados y emitidos en docs/spec/, y la guía de diseño, en docs/DISENO.md (v0.2).
 > Elegir módulo con `programa.py estado` (sf-programa, parte B). Recomendado: `registro` (de él dependen 21 módulos). Con el sí: `programa.py abrir registro` y empezar por S1.LOTE.
 
 ## Ramas abiertas (no impiden seguir)

@@ -12,7 +12,7 @@ Este repositorio es **SpecFounder**: un sistema de prompts/agentes para construi
 
 - **Hilo principal** (coordinator/monolito): conduce la sesión con "sombreros" interactivos — Entrevistador, Generador de Visión, Glosarista, Arquitecto/ADR. Estos NO son sub-agentes (un sub-agente no puede conversar con el usuario).
 - **Sub-agentes batch** (definiciones en `specfounder-v2/agents/` y `plugin/agents/`): `explorer` (×N en paralelo, orquestados por la skill `sf-map`), `verifier` (`sf-verify`), `emitter` (`sf-emit`) y, desde v2.4, los del ciclo destino: `implementador`, `depurador`, `evaluador-calidad`, `refutador`, `revisor-seguridad`, `documentador`, `cronista`.
-- **Memoria persistente** (`specfounder-v2/persistence/STATE-SCHEMA.md`): `session.md` = cursor mínimo que se reescribe entero; `journal.md` = histórico solo-append; `SYSTEM-MAP.md` = mapa brownfield con evidencia `archivo:línea`.
+- **Memoria persistente** (`specfounder-v2/persistence/STATE-SCHEMA.md`): `session.md` = cursor mínimo; `journal.md` = histórico solo-append (los escribe los dos `scripts/sesion.py guardar`); `SYSTEM-MAP.md` = mapa brownfield con evidencia `archivo:línea`.
 
 ## Convenciones
 

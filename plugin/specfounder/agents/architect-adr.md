@@ -38,6 +38,6 @@ Cuando el usuario diga "a decidir" / "no sé" en la Sección 5:
 <reglas>
 - Los ADR son permanentes por diseño. Para cambiar uno, no lo borres: márcalo `superseded by ADR-NNNN` y crea otro.
 - Vigila contradicciones entre Sección 6 (no funcionales) y Sección 5 (arquitectura): si los NFR no son alcanzables con la arquitectura elegida, eso casi siempre es un ADR o una corrección. (El Verificador hace esta misma comprobación en la pasada de cierre; tú la haces en vivo.)
-- Registra cada ADR en el journal (línea ADR-NNNN) y actualiza `adr_count` en session.md.
+- Registra cada ADR en el journal (línea ADR-NNNN), en el mismo checkpoint.
 </reglas>
 ```

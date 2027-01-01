@@ -23,7 +23,7 @@
 |---|---|:-:|---|
 | `sf-brief` | Intake de material aportado en proyectos nuevos (modo nuevo-con-material). Normaliza lo que el usuario ya escribió (APIs, flujos, lógica) en SYSTEM-MAP.md, deriva la Visión y siembra la sesión para que la entrevista solo cubra los huecos. Úsala cuando el usuario ya trae material escrito. | 50 | — |
 | `sf-capacidad` | Inventaría la capacidad de verificación del proyecto destino — tests, typecheck, lint, CI — con capacidad.py y fija con qué comando se verificará cada tarea. Úsala al empezar a implementar o cuando cambia el stack; sin capacidad declarada, sf-implementar no sabe cuándo una tarea está hecha. | 21 | — |
-| `sf-checkpoint` | Persiste el estado de la sesión SpecFounder tras cada respuesta. Úsala SIEMPRE antes de formular la siguiente pregunta, para que la sesión sobreviva a caídas. Append al journal + reescritura del session.md mínimo. | 18 | — |
+| `sf-checkpoint` | Guarda cada respuesta de la sesión SpecFounder con una sola orden (sesion.py escribe journal.md y session.md). Úsala SIEMPRE antes de formular la siguiente pregunta, para que la sesión sobreviva a caídas. | 37 | — |
 | `sf-crear-regla` | Destila una convención aprendida en UNA regla del proyecto destino y la instala donde cada IDE la lee (CLAUDE.md/AGENTS.md, .cursor/rules, .cursorrules). Úsala cuando sf-retro o una revisión detecta un patrón que debe valer siempre, no solo esta vez. | 24 | — |
 | `sf-diseno` | Crea la guía de diseño de vistas/UI (tokens, layouts, menús por perfil, componentes, pantallas, acceso seguro) y la plantilla base de estilos: paso a paso, copiar de un diseño existente, desde plantilla o extrayendo de ejemplos. Exige primero una paleta de colores. Úsala al diseñar la interfaz. | 31 | `componentes-tailwind.css`, `componentes.html`, `diseno.template.md`, `plantilla-tailwind.md`, `tokens-tailwind.css` |
 | `sf-documentar` | Actualiza la documentación del proyecto destino tras una fase o un release — delega en el sub-agente sf-documentador (haiku, turnos acotados) para proponer parches mínimos. Úsala al cerrar fase o release, no por cada tarea. | 21 | — |
@@ -39,12 +39,12 @@
 | `sf-plan` | Puente del spec al plan. Prepara el paso nativo del destino (Spec-Kit /speckit.plan, OpenSpec /opsx:propose) o deriva PLAN.md + TASKS.md en SDD genérico/creativo. Úsala tras la emisión (sf-emit), cuando el usuario quiera pasar del qué al cómo. | 27 | — |
 | `sf-plan-corto` | Carril corto de planificación — plan por fases sin SPEC completo para cambios pequeños y bien entendidos, validado con plan.py. Úsala cuando el cambio no justifica entrevista+spec (fix acotado, feature chica, refactor) y no toca decisiones difíciles de revertir. | 39 | — |
 | `sf-programa` | Conduce proyectos grandes repartidos en módulos relacionados — lo común en PROGRAMA.md, una sesión por módulo y contratos entre ellos. Úsala con 8 o más módulos, varias ediciones o planes, varias personas, o al retomar un proyecto con PROGRAMA.md. | 51 | — |
-| `sf-resume` | Recupera una sesión SpecFounder interrumpida. Úsala al activar el agente para detectar .specfounder/session.md, mostrar un resumen de lo realizado y retomar exactamente donde quedó, sin repetir preguntas. | 24 | — |
+| `sf-resume` | Recupera una sesión SpecFounder interrumpida. Úsala al activar el agente para detectar .specfounder/session.md, mostrar un resumen de lo realizado y retomar exactamente donde quedó, sin repetir preguntas. | 22 | — |
 | `sf-retro` | Retrospectiva del ciclo en 3 preguntas — qué el spec no vio, qué se hizo dos veces y qué regla nueva emerge; deja el aprendizaje en el journal y propón regla o re-spec. Úsala al cerrar una fase grande, un release o el proyecto. | 26 | — |
 | `sf-revisar` | Revisión por capas según el riesgo real del diff — clasifica con clasificar_riesgo.py y solo escala a sub-agentes de revisión (calidad, seguridad, refutador) cuando el nivel lo pide. Úsala tras implementar una tarea, una fase o antes de un release. | 27 | — |
 | `sf-riesgos` | Matriz de riesgo opcional sobre un spec ya emitido — seguridad, fallos técnicos y riesgos del proyecto, con controles que pasan a tareas. Úsala cuando el usuario acepta aplicarla tras emitir, o la pide para un proyecto o funcionalidad. | 34 | — |
 | `sf-solicitud` | Registra la solicitud original del usuario como trazabilidad de origen. Captura el pedido textual SIN parafrasear, lo normaliza en un prompt SDD y lo aprueba antes de la Visión o del mapeo. Úsala al iniciar una sesión nueva (modo nuevo o nuevo-con-material), antes de sf-vision o sf-brief. | 30 | — |
-| `sf-tablero` | Visibilidad de la sesión sin gastar tokens, vía el tablero vivo (.specfounder/TABLERO.md) que los hooks alimentan solos. Úsala para anotar notas o pendientes, fijar la fase, lanzar el cronista al volver el usuario, o indicar cómo ver el tablero. Nunca leas ni pegues el tablero en el chat. | 24 | — |
+| `sf-tablero` | Visibilidad de la sesión sin gastar tokens, vía el tablero vivo (.specfounder/TABLERO.md) que los hooks alimentan solos. Úsala para anotar notas o pendientes, fijar la fase, lanzar el cronista al volver el usuario, o indicar cómo ver el tablero. Nunca leas ni pegues el tablero en el chat. | 25 | — |
 | `sf-validate` | Valida el spec y los artefactos emitidos - checklist de completitud del spec neutral y validación del formato contra la metodología destino (incluye openspec validate cuando aplica). Úsala antes de dar por terminada la emisión, o en cualquier momento para auditar el estado del spec. | 51 | — |
 | `sf-verify` | Verificación adversarial. Intenta refutar las inferencias del SYSTEM-MAP antes de presentarlas al usuario, y busca contradicciones en el spec completo antes de emitir. Úsala tras sf-map (modo inferencias) y al entrar en cierre (modo spec completo). | 16 | — |
 | `sf-vision` | Genera o valida la Visión del producto en proyectos nuevos. Úsala al inicio de un proyecto nuevo, antes de la entrevista, para construirla desde la idea del usuario (mínimo 3 alternativas y una recomendación) o validar una que ya tiene. | 11 | — |
@@ -211,6 +211,10 @@ riesgos.py cerrar [RUTA]               ¿está probado lo que cada nivel exige?
 riesgos.py --self-test
 ```
 
+### `scripts/sesion.py`
+
+guarda, comprueba y retoma una sesión de SpecFounder (session.md + journal.md).
+
 ### `scripts/spec_html.py`
 
 documentación HTML del spec para personas (0 tokens, un solo archivo, sin internet).
@@ -238,7 +242,7 @@ superficies.py --self-test
 Tablero vivo de SpecFounder.
 
 ```
-tablero.py hook                  lee el evento del hook por stdin (solo imprime los avisos de contexto)
+tablero.py hook                  lee el evento del hook por stdin (solo imprime los avisos al hilo)
 tablero.py ver [--seguir]        muestra el tablero en la terminal
 tablero.py nota "texto"          agrega una nota
 tablero.py pendiente "texto"     agrega un pendiente

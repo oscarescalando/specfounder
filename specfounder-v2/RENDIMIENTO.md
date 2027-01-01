@@ -12,7 +12,7 @@ El tamaño de los prompts **no** es el cuello de botella: el monolito y el coord
 |---|---|---|---|
 | 1 | **Código crudo en el hilo de la entrevista** (modo existente) | Cada archivo leído en la conversación se re-procesa en TODOS los turnos siguientes (~40). Miles de líneas × 40 turnos es el mayor gasto posible. | 🔴 Exploración en contexto aislado (§2) |
 | 2 | **Número de turnos** | Cada turno re-procesa el historial completo. 40 turnos cuestan mucho más del doble que 20. | 🔴 Lotes + rondas + corte por fase (§3) |
-| 3 | **Checkpoint de cada turno** | La escritura más repetida del sistema (output cuesta ~5× el input). | 🟠 Journal append-only + cursor mínimo (§4) |
+| 3 | **Checkpoint de cada turno** | La escritura más repetida del sistema (output cuesta ~5× el input). | 🟠 Una orden que escribe solo lo que cambia (§4) |
 | 4 | **Carga de dominios/metodologías no usados** | Solo se usa un perfil y un adaptador por sesión. | 🟡 Carga perezosa (§5) |
 | 5 | **Modelo sobredimensionado en tareas mecánicas** | Emitir plantillas o explorar no requiere el modelo de máximo razonamiento. | 🟡 Modelo por rol, donde aplica de verdad (§6) |
 
@@ -36,10 +36,10 @@ Ninguna de las tres rompe el propósito original del grill-me: proteger el **des
 
 ## 4. Palanca nº3 — Checkpoint estructuralmente barato
 
-El diseño v2.0 pedía "edición incremental" de un `session.md` largo — instrucción frágil: los modelos tienden a reescribir archivos enteros. v2.1 lo resuelve por **estructura**, no por instrucción (ver `persistence/STATE-SCHEMA.md`):
+Son dos archivos, pero una sola orden: `sesion.py guardar` recibe lo que ha pasado y lo que toca, y escribe los dos (ver `persistence/STATE-SCHEMA.md`). El modelo no vuelve a escribir la parte fija de `session.md` (~600 caracteres por guardado) ni gasta una segunda llamada, que es la que se olvidaba.
 
-- **`journal.md` solo-append:** una línea por decisión. Append es la operación de escritura más barata y fiable que existe; el historial nunca se condensa (condensar cuesta tokens y pierde datos).
-- **`session.md` mínimo (~25-35 líneas):** solo cursor (frontmatter + "Siguiente acción" + ramas abiertas). Reescribirlo entero cuesta menos que intentar editarlo.
+- **`journal.md` solo-append:** una línea por decisión. El historial nunca se condensa (condensar cuesta tokens y pierde datos).
+- **`session.md` mínimo (~25-35 líneas):** solo cursor (frontmatter + "Siguiente acción" + ramas abiertas).
 - **`SPEC.draft.md` consolidado por sección:** un volcado al cerrar cada sección, no 40 escrituras. Turno a turno la respuesta ya está en el journal (resiliencia intacta).
 - **Excepción:** `CONTEXT.draft.md` y los ADR se escriben al momento — la igualdad semántica y las decisiones irreversibles no esperan.
 
@@ -57,7 +57,7 @@ Regla mental: **el script calcula, el modelo barato transcribe, el intermedio le
 
 | Escalón | Qué hace | Piezas |
 |---|---|---|
-| **0 · Script** (0 tokens) | validar, contar, mover estado, rellenar plantillas, trazar relaciones, generar el HTML | `validar_spec`, `programa`, `tareas`, `spec_html`, `tablero`, `capacidad`… |
+| **0 · Script** (0 tokens) | guardar la sesión, validar, contar, mover estado, rellenar plantillas, trazar relaciones, generar el HTML | `sesion`, `validar_spec`, `programa`, `tareas`, `spec_html`, `tablero`, `capacidad`… |
 | **1 · `haiku`** | transcribir a un formato ya decidido | `sf-emitter`, `sf-documentador`, `sf-cronista`, `/ayuda` |
 | **2 · `sonnet`** | leer mucho y devolver poco; ejecutar una tarea acotada y verificable | `sf-explorer`, `sf-implementador`, `sf-depurador`, `sf-refutador` |
 | **3 · Modelo de la sesión** (`inherit`) | entrevistar, decidir arquitectura, encontrar contradicciones, juzgar calidad y seguridad | hilo principal, `sf-verifier`, `sf-analista-riesgos`, `sf-evaluador-calidad`, `sf-revisor-seguridad` |
@@ -89,7 +89,7 @@ El corte es el 65 % de la ventana, con tope en 150k tokens aunque la ventana sea
 La eficiencia jamás puede romper estas reglas inviolables:
 
 - **Rondas de descubrimiento limpias:** hasta 4 preguntas respondibles por ronda, cada una con recomendación; ninguna pregunta que dependa de otra en la misma ronda. Las aprobaciones van SIEMPRE solas; los lotes solo confirman hechos ya mapeados con evidencia.
-- **Checkpoint antes de cada ronda.** Barato sí; omitido no.
+- **Checkpoint antes de cada ronda.** Barato sí; omitido no. En Claude Code, el hook de `tablero.py` avisa si se omite.
 - **Igualdad semántica** y glosario puro (CONTEXT/ADR se escriben al momento, aunque cueste).
 - **Evidencia en el mapa:** ninguna afirmación `[confirmado]` sin `archivo:línea`; lo `[inferido]` se verifica o se pregunta.
 - La **normativa de Visión** (≤ 2 párrafos) y los **3 criterios de ADR**.

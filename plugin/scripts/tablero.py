@@ -4,12 +4,13 @@
 Mantiene .specfounder/TABLERO.md: plan, trabajo delegado, consultas,
 pendientes y notas de la sesión en curso. Lo alimentan los hooks de
 Claude Code (subcomando `hook`) sin gastar tokens. Al hilo solo le habla para
-controlar el contexto: aviso al acercarse al corte, orden de cortar al pasarlo
-y releer el disco tras una compactación. Solo biblioteca estándar. Instalado por
+controlar el contexto (aviso al acercarse al corte, orden de cortar al pasarlo
+y releer el disco tras una compactación) y si la última respuesta del usuario
+no ha llegado a disco. Solo biblioteca estándar. Instalado por
 scripts/install-claude-code.sh junto con el cableado de hooks.
 
 Uso:
-  tablero.py hook                  lee el evento del hook por stdin (solo imprime los avisos de contexto)
+  tablero.py hook                  lee el evento del hook por stdin (solo imprime los avisos al hilo)
   tablero.py ver [--seguir]        muestra el tablero en la terminal
   tablero.py nota "texto"          agrega una nota
   tablero.py pendiente "texto"     agrega un pendiente
@@ -24,6 +25,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -33,6 +35,7 @@ MAX_EVENTOS = 12
 MAX_ARCHIVOS = 8
 MAX_AGENTES = 12
 MAX_NOTAS = 30
+MAX_VIGILADAS = 5  # sesiones de Claude de las que se recuerda si han guardado
 MAX_TURNOS_AGENTE, MAX_TOKENS_AGENTE = 60, 10_000_000
 # Corte del contexto (<corte_por_fase> del coordinator): 65 % de la ventana del modelo, con tope en 150k
 # aunque quepa más. Deja margen para guardar y cerrar antes del 70 %. El aviso llega a tres cuartos del corte.
@@ -88,6 +91,7 @@ def estado_vacio():
         "contexto": 0,
         "ventana": 0,
         "avisado": "",
+        "guardado": {},
         "seq": 0,
     }
 
@@ -124,16 +128,20 @@ def corte(estado):
     return min(int((estado.get("ventana") or VENTANA_POR_DEFECTO) * PARTE_VENTANA), TOPE_CORTE)
 
 
-def contexto_actual(ruta):
-    """Tokens de contexto del último turno, leídos de la cola de la transcripción. 0 si acaba de compactarse."""
+def cola(ruta):
+    """Las últimas líneas de la transcripción; [] si no se puede leer."""
     try:
         with open(ruta, "rb") as f:
             f.seek(0, os.SEEK_END)
             f.seek(max(0, f.tell() - 600_000))
-            cola = f.read().decode("utf-8", errors="replace").splitlines()
+            return f.read().decode("utf-8", errors="replace").split("\n")
     except (OSError, TypeError):
-        return 0
-    for linea in reversed(cola):
+        return []
+
+
+def contexto_actual(ruta):
+    """Tokens de contexto del último turno, leídos de la cola de la transcripción. 0 si acaba de compactarse."""
+    for linea in reversed(cola(ruta)):
         if '"compact_boundary"' in linea:
             try:
                 if json.loads(linea).get("subtype") == "compact_boundary":
@@ -348,11 +356,20 @@ def aviso_contexto(e, ev):
     return ""
 
 
+def orden_sesion(payload):
+    """`sesion.py`, escrito igual que en las skills: así vale el permiso que el usuario ya haya dado."""
+    ruta = Path(os.path.abspath(__file__)).parent / "sesion.py"
+    try:
+        return f"python3 {ruta.relative_to(os.path.abspath(raiz(payload))).as_posix()}"
+    except ValueError:
+        return f'python3 "{ruta}"'
+
+
 TRAS_COMPACTAR = (
     "[SpecFounder] El contexto se ha compactado y el resumen puede tener huecos o errores. " + SI_CONDUCES +
-    "antes de seguir, relee de disco el `session.md` en curso (el del módulo, si hay PROGRAMA.md) y las últimas 15 líneas de "
-    "su `journal.md`. Manda el disco: lo que solo esté en el resumen no está decidido; confírmalo con el usuario. "
-    "Guarda lo pendiente y corta en la próxima ronda.")
+    "antes de seguir, relee de disco el `session.md` en curso y el final de su `journal.md`; los trae `{} retomar` (con "
+    "`--modulo ID` si es de un módulo). Manda el disco: lo que solo esté en el resumen no está decidido; confírmalo con el "
+    "usuario. Guarda lo pendiente y corta en la próxima ronda.")
 AL_COMPACTAR = (
     "Si la sesión conduce SpecFounder, las decisiones ya están en `.specfounder/`: no las reconstruyas en el resumen. Incluye la "
     "ruta del `session.md` en curso, copia literal la última respuesta del usuario que aún no esté guardada y di qué paso estaba a medias.")
@@ -362,6 +379,119 @@ def hay_sesion(payload=None):
     """El proyecto tiene una sesión de SpecFounder guardada, no solo un tablero."""
     memoria = rutas(payload)[0]
     return any((memoria / f).is_file() for f in ("session.md", "PROGRAMA.md"))
+
+
+# ---------- aviso de guardado ----------
+
+SKILLS_DE_SESION = ("sf-resume", "sf-checkpoint", "sf-domain", "sf-solicitud", "sf-brief", "sf-vision", "sf-map")
+CONDUCIR = re.compile(r"/(?:specfounder:)?(?:iniciar|retomar)(?:\s|$)")
+ORDEN = re.compile(r"/[\w:-]+(?:\s|$)")  # una orden del usuario, no una respuesta
+
+
+def carpetas(memoria):
+    """Donde puede haber una sesión: la raíz y cada módulo."""
+    return [memoria, *(memoria / "modulos").glob("*/")]
+
+
+def entrevista_abierta(memoria):
+    """Queda alguna session.md sin emitir."""
+    for c in carpetas(memoria):
+        try:
+            texto = (c / "session.md").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if not re.search(r"^phase:\s*[\"']?emitido", texto, flags=re.MULTILINE):
+            return True
+    return False
+
+
+def firmas(memoria):
+    """Fecha y tamaño de cada session.md y journal.md: si cambian, se ha guardado algo."""
+    r = {}
+    for c in carpetas(memoria):
+        for nombre in ("session.md", "journal.md"):
+            try:
+                st = (c / nombre).stat()
+            except OSError:
+                continue
+            r[f"{c.name}/{nombre}"] = [st.st_mtime_ns, st.st_size]
+    return r
+
+
+def lleva_la_sesion(ruta, han_cambiado):
+    """La transcripción muestra que este hilo usa sesion.py o, si los archivos han cambiado, que los escribe él."""
+    busca = re.compile(r"sesion\.py\W+(?:guardar|retomar)\b" + (r"|\b(?:session|journal)\.md\b" if han_cambiado else ""))
+    for linea in cola(ruta):
+        if '"tool_use"' not in linea or not busca.search(linea):
+            continue
+        try:
+            contenido = (json.loads(linea).get("message") or {}).get("content") or []
+        except (ValueError, AttributeError):
+            continue
+        for b in contenido:
+            if isinstance(b, dict) and b.get("name") in ("Bash", "Write", "Edit"):
+                hecho = b.get("input") or {}
+                if busca.search(str(hecho.get("command") or hecho.get("file_path") or "")):
+                    return True
+    return False
+
+
+def aviso_guardado(e, payload):
+    """Lo que debe saber el hilo si la última respuesta del usuario no ha llegado a disco, o "".
+
+    Solo habla a la sesión de Claude que lleva la entrevista. Frena una vez por descuido: antes de abrir otra consulta o,
+    si es seguro que falta algo, al terminar el turno. Lo demás es una nota junto a la siguiente respuesta del usuario.
+    """
+    ev, consulta = payload.get("hook_event_name", ""), payload.get("tool_name") == "AskUserQuestion"
+    memoria, vigiladas, sid = rutas(payload)[0], e["guardado"], payload.get("session_id", "")
+    g = vigiladas.pop(sid, None) or {"conduce": False, "firmas": {}, "falta": "", "racha": 0, "frenado": False, "dicho": False}
+    if not entrevista_abierta(memoria):
+        return ""
+    vigiladas[sid] = g
+    for antigua in list(vigiladas)[:-MAX_VIGILADAS]:
+        del vigiladas[antigua]
+    prompt = str(payload.get("prompt") or "").lstrip()
+    skill = str((payload.get("tool_input") or {}).get("skill") or "").split(":")[-1]
+    if not g["conduce"] and (ev == "UserPromptSubmit" and CONDUCIR.match(prompt) or ev == "PostToolUse" and skill in SKILLS_DE_SESION):
+        g.update(conduce=True, falta="", racha=0)  # empieza ahora: lo que ha pedido el usuario no era una respuesta
+    responde = ev == "UserPromptSubmit" or consulta and ev == "PostToolUse"
+    if not (responde or ev == "Stop" or consulta and ev == "PreToolUse"):
+        return ""
+
+    hay, texto = firmas(memoria), ""
+    han_cambiado = {k.split("/")[1] for k in hay if hay[k] != g["firmas"].get(k)} if g["falta"] else set()
+    if not g["conduce"] and lleva_la_sesion(payload.get("transcript_path"), han_cambiado):
+        g.update({"conduce": True} if han_cambiado else {"conduce": True, "falta": "", "racha": 0})
+    if "session.md" in han_cambiado:
+        g.update(falta="", racha=0, frenado=False)
+    if g["falta"] and g["conduce"] and not g["dicho"]:
+        atras = "journal.md" in han_cambiado
+        seguro = atras or g["falta"] == "consulta" or g["racha"] > 1 and "?" in str(payload.get("last_assistant_message") or "")
+        if responde or not g["frenado"] and not payload.get("stop_hook_active") and (seguro or ev == "PreToolUse"):
+            g.update(dicho=True, frenado=g["frenado"] or not responde)
+            orden = orden_sesion(payload) + " guardar"
+            if atras:
+                texto = (f"journal.md ha crecido desde la {'respuesta anterior' if responde else 'última respuesta'} del usuario y "
+                         f"session.md no: al retomar se volvería a preguntar lo ya respondido. Se pone al día con `{orden}`, sin "
+                         "`evento:` si su línea ya está en el journal. ")
+                texto += ("Hazlo al guardar esta respuesta, antes de preguntar lo siguiente." if responde else
+                          "Hazlo y repite la pregunta." if ev == "PreToolUse" else
+                          "Lo que has escrito sigue a la vista del usuario: hazlo y termina sin repetirlo.")
+            else:
+                texto = (f"La {'respuesta anterior' if responde else 'última respuesta'} del usuario no está en disco: ni session.md "
+                         f"ni journal.md han cambiado desde entonces. Se guarda con `{orden}` (formato en sf-checkpoint). ")
+                texto += ("Guárdala junto con esta, antes de preguntar lo siguiente. Si no decidía nada, sigue." if responde else
+                          "Guárdala y repite la pregunta; si no decidía nada, repítela sin guardar." if ev == "PreToolUse" else
+                          "Lo que has escrito sigue a la vista del usuario: guárdala y termina sin repetirlo. Si no decidía nada, termina.")
+            texto = "[SpecFounder] " + texto
+    if responde:
+        orden_suya = ev == "UserPromptSubmit" and bool(ORDEN.match(prompt))
+        g.update(firmas=hay, falta="" if orden_suya else "consulta" if consulta else "texto",
+                 racha=g["racha"] + (not orden_suya), dicho=False)
+    return texto
+
+
+# ---------- entrada de los hooks ----------
 
 
 def procesar_hook(payload):
@@ -387,6 +517,9 @@ def procesar_hook(payload):
         ventana = (payload.get("context_window") or {}).get("context_window_size")
         if del_hilo and isinstance(ventana, int) and ventana > 0:
             e["ventana"] = ventana
+        sin_guardar = aviso_guardado(e, payload) if del_hilo and hay_sesion(payload) else ""
+        if sin_guardar and ev == "PreToolUse":
+            return sin_guardar  # la consulta no llega a abrirse
         if ev == "SessionStart":
             if payload.get("source") in ("startup", "clear") or not e["sesion"]:
                 e["sesion"] = payload.get("session_id", "")
@@ -400,7 +533,7 @@ def procesar_hook(payload):
             if payload.get("source") == "compact":
                 e["contexto"], e["avisado"] = 0, ""
                 evento(e, "contexto compactado")
-                return TRAS_COMPACTAR if hay_sesion(payload) else ""
+                return TRAS_COMPACTAR.format(orden_sesion(payload)) if hay_sesion(payload) else ""
             evento(e, "sesión iniciada" if payload.get("source") != "resume" else "sesión retomada")
         elif ev == "UserPromptSubmit":
             e["estado"] = "trabajando"
@@ -408,6 +541,8 @@ def procesar_hook(payload):
             evento(e, "nueva solicitud del usuario")
         elif ev == "Stop":
             e["contexto"] = contexto_actual(payload.get("transcript_path"))
+            if sin_guardar:
+                return sin_guardar  # el turno sigue
             if e["estado"] != "esperando tu respuesta":
                 e["estado"] = "turno terminado"
         elif ev == "SubagentStop":
@@ -464,17 +599,19 @@ def procesar_hook(payload):
                 aplicar_plan(e, nombre, entrada, respuesta)
         if del_hilo and ev in ("UserPromptSubmit", "PostToolUse"):
             e["contexto"] = contexto_actual(payload.get("transcript_path"))
-            return aviso_contexto(e, ev) if hay_sesion(payload) else ""
+            return "\n".join(filter(None, (sin_guardar, aviso_contexto(e, ev)))) if hay_sesion(payload) else ""
         return ""
 
     return mutar(fn, payload) or ""
 
 
 def salida_hook(ev, texto):
-    """PreCompact toma el texto plano como instrucciones del resumen; los demás, como contexto añadido."""
+    """PreCompact toma el texto plano como instrucciones del resumen; PreToolUse frena la herramienta con él; los demás lo
+    añaden al contexto (y Stop, además, no termina el turno)."""
     if not texto or ev == "PreCompact":
         return texto
-    return json.dumps({"hookSpecificOutput": {"hookEventName": ev, "additionalContext": texto}}, ensure_ascii=False)
+    como = {"permissionDecision": "deny", "permissionDecisionReason": texto} if ev == "PreToolUse" else {"additionalContext": texto}
+    return json.dumps({"hookSpecificOutput": {"hookEventName": ev, **como}}, ensure_ascii=False)
 
 
 # ---------- CLI ----------
@@ -500,11 +637,109 @@ def cmd_datos():
     except (OSError, ValueError):
         print("{}")
         return
-    e.pop("resumen", None)
-    e.pop("seq", None)
-    e.pop("_hook", None)
-    e.pop("sesion", None)
+    for interno in ("resumen", "seq", "_hook", "sesion", "guardado"):
+        e.pop(interno, None)
     print(json.dumps(e, ensure_ascii=False, separators=(",", ":")))
+
+
+def probar_aviso_guardado(proyecto) -> None:
+    memoria, hilos = proyecto / ".specfounder", {}
+    modulo = memoria / "modulos" / "caja"
+    modulo.mkdir(parents=True)
+    os.environ["CLAUDE_PROJECT_DIR"] = str(proyecto)
+    n = 0
+
+    def pasa(sid, ev, tool="", **mas):
+        nonlocal n
+        n += 1
+        hilo = hilos.setdefault(sid, proyecto / f"{sid}.jsonl")
+        return procesar_hook({"hook_event_name": ev, "tool_name": tool, "session_id": sid, "transcript_path": str(hilo), "n": n, **mas})
+
+    def guarda(*archivos, en=memoria, fase="entrevista"):
+        for a in archivos:
+            (en / a).write_text(f'---\nphase: "{fase}"\n---\n{"x" * n}\n', encoding="utf-8")
+
+    def ordena(sid, herramienta, **entrada):
+        with hilos[sid].open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": herramienta, "input": entrada}]}}) + "\n")
+
+    def dice(sid, texto):
+        return pasa(sid, "UserPromptSubmit", prompt=texto)
+
+    def pregunta(sid):
+        return pasa(sid, "PreToolUse", "AskUserQuestion", tool_input={"questions": [{"question": "¿a o b?"}]})
+
+    def elige(sid):
+        return pasa(sid, "PostToolUse", "AskUserQuestion", tool_response={"answers": {"x": "a"}})
+
+    def termina(sid, texto="¿Y ahora?", **mas):
+        return pasa(sid, "Stop", last_assistant_message=texto, **mas)
+
+    guarda("session.md", "journal.md")
+    # Lo que se elige en una consulta y no se guarda: se frena una vez, antes de la consulta siguiente o al terminar
+    assert dice("a", "/specfounder:retomar") == "" and pregunta("a") == "" and elige("a") == ""
+    freno = pregunta("a")
+    assert "ni session.md ni journal.md" in freno and "repite la pregunta" in freno and pregunta("a") == "", freno
+    e = json.loads((memoria / ".tablero.json").read_text(encoding="utf-8"))
+    assert len(e["consultas"]) == 2, "la consulta frenada no cuenta como hecha"
+    assert elige("a") == "" and pregunta("a") == "", "hasta que se guarde algo no se vuelve a frenar"
+    n += 1
+    guarda("session.md", "journal.md")
+    assert elige("a") == "" and termina("a", stop_hook_active=True) == "" and "termina sin repetirlo" in termina("a") and termina("a") == ""
+    # Lo que se escribe puede no ser una respuesta: primero, solo una nota con el mensaje siguiente
+    n += 1
+    guarda("session.md", "journal.md")
+    assert dice("a", "1a, 2b") == "" and termina("a") == ""
+    assert "La respuesta anterior del usuario no está en disco" in dice("a", "3c") and termina("a", "Hecho.") == "" and "última respuesta" in termina("a")
+    # Escribir solo el journal es el descuido típico
+    n += 1
+    guarda("session.md", "journal.md")
+    assert dice("a", "4d") == ""
+    guarda("journal.md")
+    assert "journal.md ha crecido" in termina("a", "Anotado.") and termina("a", stop_hook_active=True) == ""
+    guarda("session.md")
+    assert dice("a", "5e") == "", "ya está al día"
+    guarda("session.md", "journal.md")
+    assert pregunta("a") == "" and pasa("a", "PreToolUse", "AskUserQuestion", agent_id="s") == ""
+
+    # Otra conversación en el mismo proyecto no tiene nada que guardar, aunque esta escriba
+    assert dice("b", "arregla el CSS") == ""
+    guarda("journal.md")
+    assert termina("b") == "" and pregunta("b") == "" and elige("b") == "" and termina("b") == ""
+    # Una que empieza sin comando se reconoce por lo que hace: escribir el journal, o retomar con sesion.py
+    assert dice("c", "la caja es por turno") == ""
+    ordena("c", "Bash", command="cat >> .specfounder/journal.md <<'X'")
+    assert termina("c") == "", "si nada ha cambiado, no es prueba de nada"
+    assert dice("c", "y por cajero") == ""
+    guarda("journal.md")
+    assert "journal.md ha crecido" in termina("c")
+    assert dice("d", "hola") == "" and dice("d", "retoma el spec") == ""
+    ordena("d", "Bash", command='python3 "/k/scripts/sesion.py" retomar')
+    assert pregunta("d") == "" and elige("d") == "" and "última respuesta" in termina("d"), "pedir que retome no es una respuesta"
+    ordena("d", "Read", file_path="session.md")
+    assert dice("f", "arregla el CSS") == "" and dice("f", "/retomar") == "", "lo dicho antes de empezar tampoco"
+    assert dice("g", "sigue con el spec") == "" and pasa("g", "PostToolUse", "Skill", tool_input={"skill": "specfounder:sf-resume"}) == ""
+    assert pregunta("g") == "" and elige("g") == "" and "no está en disco" in pregunta("g"), "cargar la skill también es empezar"
+    for i in range(MAX_VIGILADAS + 2):
+        dice(f"otra{i}", "hola")
+    assert list(json.loads((memoria / ".tablero.json").read_text(encoding="utf-8"))["guardado"]) == [f"otra{i + 2}" for i in range(MAX_VIGILADAS)]
+
+    # Con lo común emitido, manda la sesión del módulo; emitida también, ya no hay nada que vigilar
+    guarda("session.md", fase="emitido")
+    assert dice("e", "/retomar caja") == "" and dice("e", "sí") == "" and dice("e", "no") == ""
+    guarda("session.md", "journal.md", en=modulo)
+    assert dice("e", "/retomar caja") == "" and dice("e", "sí") == ""
+    guarda("journal.md", en=modulo)
+    assert "journal.md ha crecido" in pregunta("e")
+    guarda("session.md", en=modulo, fase="emitido")
+    assert dice("e", "vale") == "" and elige("e") == "" and termina("e") == ""
+
+    assert json.loads(salida_hook("PreToolUse", freno))["hookSpecificOutput"] == {
+        "hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": freno}
+    assert json.loads(salida_hook("Stop", "x"))["hookSpecificOutput"] == {"hookEventName": "Stop", "additionalContext": "x"}
+    assert (Path(__file__).parent / "sesion.py").is_file() and "sesion.py" in orden_sesion({}) and orden_sesion({}) in freno
+    os.environ["CLAUDE_PROJECT_DIR"] = str(Path(__file__).resolve().parent.parent)
+    assert orden_sesion({}) == "python3 scripts/sesion.py", "dentro del proyecto, la ruta es relativa, como en las skills"
 
 
 def self_test() -> int:
@@ -571,6 +806,8 @@ def self_test() -> int:
             assert "No cortes todavía" in turno(120_000), "tras compactar se vuelve a avisar"
             assert salida_hook("PreCompact", procesar_hook({"hook_event_name": "PreCompact", "cwd": d})).startswith("Si la sesión")
             assert json.loads(salida_hook("UserPromptSubmit", "x"))["hookSpecificOutput"]["additionalContext"] == "x"
+            probar_aviso_guardado(Path(d) / "guardado")
+            os.environ["CLAUDE_PROJECT_DIR"] = d
             os.environ["SPECFOUNDER_UMBRAL_CONTEXTO"] = "90000"
             assert corte({"ventana": 1_000_000}) == 90_000
             os.environ.pop("SPECFOUNDER_UMBRAL_CONTEXTO")

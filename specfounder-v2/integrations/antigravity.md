@@ -18,7 +18,7 @@ Antigravity (IDE agéntico de Google) se guía por archivos de **reglas/instrucc
 
 - **Iniciar:** pide al agente "Crea el spec de este proyecto con SpecFounder v2". Preguntará metodología y modo.
 - **Retomar:** "Retoma la sesión de SpecFounder" → leerá `.specfounder/session.md`.
-- **Checkpoint:** el monolito persiste el estado tras cada turno.
+- **Checkpoint:** tras cada respuesta, el agente ejecuta `.specfounder/scripts/sesion.py guardar`; sin python3, escribe los dos archivos a mano.
 
 ## Notas
 - Confirma el mecanismo exacto de reglas/instrucciones contra tu versión de Antigravity; el ecosistema es nuevo y los nombres pueden cambiar. Lo esencial es que el contenido del monolito quede como instrucción persistente del agente.

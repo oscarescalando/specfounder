@@ -47,7 +47,7 @@ Pasa las afirmaciones `[inferido]` por `sf-verify` (modo inferencias): sub-agent
 
 ## Fase 4 — Handoff a la entrevista
 
-1. Registra en el journal la línea `MAP` (nº exploradores, nº afirmaciones por etiqueta) y haz checkpoint (sf-checkpoint).
+1. Guarda la línea `MAP` (nº exploradores, nº afirmaciones por etiqueta) con sf-checkpoint.
 2. Reporta al usuario un resumen del mapa: qué secciones quedaron precargadas, cuántas afirmaciones por confianza, contradicciones encontradas.
 3. La entrevista arranca cada sección con **confirmación por lotes** (`S{n}.LOTE`): lo confirmado/verificado con su evidencia y, en el mismo turno, la primera ronda. El grill-me sigue solo sobre lo `[ausente]`, lo refutado y lo corregido.
 

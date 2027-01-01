@@ -8,7 +8,7 @@ description: Matriz de riesgo opcional sobre un spec ya emitido — seguridad, f
 Convierte el spec en riesgos calificados, controles comprobables y tareas. Es opcional y va siempre después de la definición. Tú decides con el usuario; el borrador lo escribe un sub-agente y las cuentas, `python3 .claude/specfounder/scripts/riesgos.py` (en un módulo, añade su carpeta como RUTA).
 
 ## Pasos (en orden)
-1. **Alcance.** Sin spec emitido, para. Proyecto nuevo: todo el spec. Existente: spec y código. Funcionalidad nueva: solo lo que cambia; lo demás no se toca. Pon `riesgo: "si"` en `session.md`. El archivo es `RIESGOS.md`, junto al `session.md` de ese alcance.
+1. **Alcance.** Sin spec emitido, para. Proyecto nuevo: todo el spec. Existente: spec y código. Funcionalidad nueva: solo lo que cambia; lo demás no se toca. Guarda `riesgo: si` (sf-checkpoint). El archivo es `RIESGOS.md`, junto al `session.md` de ese alcance.
 2. **Perfiles.** Elige por lo que dice el spec: acceso, permisos, entradas, dinero, datos-personales, terceros. Técnico y Proyecto van siempre.
 3. **Borrador.** Lanza UN sub-agente `sf-analista-riesgos` con alcance, rutas y perfiles (proceso en `../../agents/analista-riesgos.md`; sin sub-agentes, síguelo en el hilo). No leas tú el spec ni la matriz entera.
 4. **Dudas.** Resuélvelas con el usuario en rondas de hasta 4. Si una cambia el spec, corrígelo y reemite antes de seguir: la matriz nunca contradice al spec.

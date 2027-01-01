@@ -140,7 +140,7 @@ def construir(destino: Path) -> list[str]:
     escritos.append(str(f.relative_to(destino)))
     (destino / "scripts").mkdir(parents=True, exist_ok=True)
     for s in ("validar_spec.py", "validar_preparacion.py", "riesgos.py", "observabilidad.py", "tareas.py", "plan.py",
-              "clasificar_riesgo.py", "capacidad.py", "programa.py", "spec_html.py",
+              "clasificar_riesgo.py", "capacidad.py", "programa.py", "sesion.py", "spec_html.py",
               "tablero.py", "medir_sesiones.py", "rutas-sensibles.conf"):
         shutil.copy(RAIZ / "scripts" / s, destino / "scripts" / s)
         escritos.append(f"scripts/{s}")
@@ -150,7 +150,7 @@ def construir(destino: Path) -> list[str]:
 def arbol(p: Path) -> dict[str, bytes]:
     out: dict[str, bytes] = {}
     for f in sorted(p.rglob("*")):
-        if f.is_file():
+        if f.is_file() and f.parent.name != "__pycache__":  # la deja Python al usar el plugin desde esta carpeta
             out[str(f.relative_to(p))] = f.read_bytes()
     return out
 
@@ -209,6 +209,10 @@ def self_test() -> int:
         with tempfile.TemporaryDirectory() as d2:
             otro = Path(d2) / "plugin"
             construir(otro)
+            assert arbol(destino) == arbol(otro)
+            # y usar el plugin sin instalarlo no lo hace parecer distinto
+            (otro / "scripts" / "__pycache__").mkdir()
+            (otro / "scripts" / "__pycache__" / "tareas.pyc").write_bytes(b"x")
             assert arbol(destino) == arbol(otro)
     print("✓ self-test OK")
     return 0
