@@ -165,7 +165,7 @@ evento: S2.Q3 ✅ · acciones solo-admin: gestionar usuarios y tarifas
 current_question_id: S2.Q4
 
 ## Siguiente acción
-<la pregunta o ronda exacta que toca, literal>
+<la ronda que vas a preguntar, literal: con sus opciones y tu recomendación>
 
 ## Ramas abiertas
 - [ ] <lo que queda por cerrar>
@@ -173,9 +173,9 @@ SESION
 ```
 
    - Con otro instalador, el script está en `.specfounder/scripts/`. En la sesión de un módulo, `guardar --modulo <id>`.
-   - Cada `evento:` es una línea del journal, sin fecha. De `session.md` se nombran solo los campos que cambian (`phase: cierre`, `s2_actores: completa`); los demás se conservan. Las ramas, solo si cambian.
+   - Cada `evento:` es una línea del journal, sin fecha. De `session.md` se nombran solo los campos que cambian (`phase: cierre`, `s2_actores: completa`); los demás se conservan. La sección de la pregunta pendiente sigue `en_curso` hasta que se responda. Las ramas, solo si cambian.
    - Escribe primero el journal y después `session.md`: si algo se corta en medio, se nota al retomar. Repetir la orden no duplica la línea.
-   - Con `✗` no se ha escrito nada: dice qué falta (la siguiente acción, un id ya respondido, un valor que no existe) y se repite corregida.
+   - Con `✗` no se ha escrito nada: dice qué falta (la siguiente acción, un id ya respondido, un valor que no existe) y se repite corregida. Un `aviso` ya está guardado; el de que falta la ronda literal se arregla repitiendo la orden con ella entera.
    - **Sin el script** (no hay python3, o la terminal no admite `<<`): las dos escrituras a mano, en ese mismo orden.
 3. **Recién entonces** formular la siguiente ronda o pregunta al usuario.
 

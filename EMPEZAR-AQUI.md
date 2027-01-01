@@ -61,7 +61,7 @@ evento: S2.R1 ✅ · <resumen>
 current_question_id: S2.R2
 
 ## Siguiente acción
-<la ronda que toca, literal>
+<la ronda que vas a preguntar, literal: con sus opciones y tu recomendación>
 
 ## Ramas abiertas
 - [ ] <lo que queda por cerrar>

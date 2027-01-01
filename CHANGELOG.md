@@ -15,7 +15,7 @@ El avance de la entrevista deja de depender de que el modelo se acuerde de escri
 - **Las sesiones empezadas con versiones anteriores siguen valiendo.** Se guardan y se retoman sin convertirlas.
 
 ### 🚀 Funcionalidades
-- **`sesion.py guardar`:** añade a `journal.md` lo que ha pasado y pone al día `session.md` con lo que toca, sin tocar lo demás. La hora, la sección en curso y las cuentas del glosario y de los ADR las pone él. Si falta la siguiente acción, si la pregunta ya está respondida o si un valor no existe, no escribe nada y dice qué corregir. Vale para un proyecto suelto y para cada módulo de uno grande (`--modulo`).
+- **`sesion.py guardar`:** añade a `journal.md` lo que ha pasado y pone al día `session.md` con lo que toca, sin tocar lo demás. La hora, la sección en curso y las cuentas del glosario y de los ADR las pone él. Si falta la siguiente acción, si la pregunta ya está respondida o si un valor no existe, no escribe nada y dice qué corregir. Si la ronda se guarda resumida, sin sus preguntas, avisa para repetirla entera. Vale para un proyecto suelto y para cada módulo de uno grande (`--modulo`).
 - **`sesion.py retomar`:** el resumen para el usuario, la pregunta pendiente tal cual y el final del journal. Si `session.md` se quedó atrás, lo marca con `⚠` para ponerlo al día antes de preguntar.
 - **`sesion.py comprobar`:** `PASS` o `FAIL`, según la sesión se pueda retomar o no tal como está en disco.
 - **Aviso de respuesta sin guardar (Claude Code):** si la última respuesta no ha llegado a disco, el hook de `tablero.py` se lo dice al agente antes de la siguiente pregunta o al terminar el turno. Actúa solo en la conversación que lleva la entrevista.

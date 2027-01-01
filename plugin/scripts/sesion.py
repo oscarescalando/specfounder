@@ -12,7 +12,7 @@ Uso (RUTA = proyecto; por defecto, la carpeta actual):
       current_question_id: S3.R3
 
       ## Siguiente acción
-      <la ronda que toca, literal>
+      <la ronda que vas a preguntar, literal: con sus opciones y tu recomendación>
 
       ## Ramas abiertas
       - [ ] <lo que queda por cerrar>
@@ -80,6 +80,7 @@ SIN_RAMAS = "- [ ] (ninguna aún)"
 PREFIJO = r"(?:SEL|SOL|MAP|CANON|EMIT|CORTE|NOTA|ADR-\d+|(?:S\d|CIERRE)\.\w+)"
 ES_EVENTO = re.compile(rf"(?:[-*]\s+)?(?:\d{{4}}-\d\d-\d\d\S*\s*·\s*)?{PREFIJO}(?:\s*[✅❌])?(?:\s*·\s*|:\s+)\S")
 NO_MUEVE = re.compile(r"(?:NOTA|CANON|ADR)\b")  # tras estos eventos, la pregunta pendiente es la misma
+NO_DECIDE = re.compile(r"(?:NOTA|MAP|EMIT|CORTE)\b|SOL\b(?!\s*✅)")  # el resto decide algo, aunque el prefijo no sea del esquema (VIS.2)
 PREGUNTA = re.compile(r"(?:S\d|CIERRE)\.")
 COMENTARIO = r"^<!--(?:(?!-->).)*-->[ \t]*\n?"  # solo al empezar línea: dentro de un texto es contenido
 MAX_LINEAS = 60  # de session.md, sin contar la ronda pendiente
@@ -275,7 +276,7 @@ def leer_pedido(texto: str, propias: set[str]) -> tuple[dict, list[str]]:
         elif donde:
             p[donde].append(ln)
         elif limpia and limpia != "---" and not titulo:
-            m = re.match(r"(?:[-*]\s+)?([A-Za-z_][\w-]*)\s*:(?!//)\s*(.*)$", limpia)
+            m = re.match(r"(?:[-*]\s+)?(?:sections\.)?([A-Za-z_][\w-]*)\s*:(?!//)\s*(.*)$", limpia)
             clave = canon(m.group(1).lower()) if m else ""
             if clave == "evento" or ES_EVENTO.match(limpia):
                 p["eventos"].append(m.group(2) if clave == "evento" else limpia)
@@ -384,6 +385,14 @@ def progreso(v: dict) -> list[str]:
     return [{"completa": "✅", "en_curso": "⏳"}.get(v.get(s, ""), "⬜") for s in SECCIONES]
 
 
+def abrir_la_actual(v: dict) -> None:
+    """La sección actual está en curso al llegar a ella y mientras la pregunta pendiente sea suya, aunque se haya dado por completa."""
+    n = v["current_section"]
+    if v["phase"] in ("vision", "entrevista") and re.fullmatch("[1-6]", n):
+        if v[SECCIONES[int(n) - 1]] == "pendiente" or v["current_question_id"].upper().startswith(f"S{n}."):
+            v[SECCIONES[int(n) - 1]] = "en_curso"
+
+
 def aplicar(v: dict, campos: dict, ids: list[str]) -> list[str]:
     """Pasa a `v` los campos pedidos y lo que se deduce de ellos. Devuelve los errores."""
     antes = dict(v)
@@ -399,7 +408,7 @@ def aplicar(v: dict, campos: dict, ids: list[str]) -> list[str]:
     seccion = re.match(r"S([1-6])\.", toca) if pedida else None
     if seccion and "current_section" not in campos:
         v["current_section"] = seccion.group(1)
-    if "phase" not in campos and seccion and (v["phase"] in ("seleccion", "exploracion") or v["phase"] == "vision" and toca[1] > "1"):
+    if seccion and ("phase" not in campos and v["phase"] in ("seleccion", "exploracion") or v["phase"] == "vision" and toca[1] > "1"):
         v["phase"] = "vision" if toca[1] == "1" and v["project_mode"] in ("", "nuevo") else "entrevista"
     elif "phase" not in campos and pedida and toca.startswith("CIERRE.") and v["phase"] in ("vision", "entrevista"):
         v["phase"] = "cierre"
@@ -409,9 +418,8 @@ def aplicar(v: dict, campos: dict, ids: list[str]) -> list[str]:
         v.update({s: "completa" for s in SECCIONES if s not in campos})
     if v["phase"] in ("cierre", "emitido") and not pedida and (v["phase"] != antes["phase"] or toca in ids):
         v["current_question_id"] = ""
+    abrir_la_actual(v)
     if v["phase"] in ("vision", "entrevista"):
-        if v["current_section"] > "0" and v[SECCIONES[int(v["current_section"]) - 1]] == "pendiente":
-            v[SECCIONES[int(v["current_section"]) - 1]] = "en_curso"
         contestadas = [i for i in ids if PREGUNTA.match(i)]
         if contestadas and not pedida:
             errores.append(f"has guardado {contestadas[-1]}: falta current_question_id con el id de lo que toca ahora")
@@ -457,7 +465,9 @@ def guardar(carpeta: Path, memoria: Path, entrada: str, ahora: datetime | None =
     toca, previa = v["current_question_id"].upper(), antes["current_question_id"].upper()
     cerradas = respondidas([e["texto"] for e in entradas(journal)] + eventos)
     if toca in cerradas and v["phase"] != "emitido" and (toca != previa or toca in ids):
-        errores.append(f"{toca} ya está respondida: pon en current_question_id lo que toca ahora (si le quedan preguntas, el id siguiente)")
+        anunciada = any(id_de(e) == toca and not re.search("[✅❌]", e) for e in eventos)
+        errores.append(f"{toca} va como evento y como lo que toca: si aún no la han respondido, quita ese evento (preguntar no se anota); si ya, pon en current_question_id la siguiente"
+                       if anunciada else f"{toca} ya está respondida: pon en current_question_id lo que toca ahora (si le quedan preguntas, el id siguiente)")
     abiertos = en_curso(memoria) if carpeta == memoria else []
     if abiertos and v["phase"] == "emitido" and any(map(PREGUNTA.match, ids)):
         errores.append(f"lo común del programa ya está cerrado: si es de un módulo, añade `--modulo ID` (en curso: {', '.join(abiertos)})")
@@ -492,10 +502,13 @@ def guardar(carpeta: Path, memoria: Path, entrada: str, ahora: datetime | None =
     repetido = anotar(f_journal, journal, eventos, ahora, nombre, memoria.parent)
     escribir(f_sesion, texto)
 
-    if previa and previa != toca and previa not in cerradas and not {"SEL", "EMIT"} & set(ids):
+    if previa and previa != toca and previa not in cerradas and not {"SEL", "EMIT", previa.split(".")[0]} & {i.split(".")[0] for i in ids}:
         avisos.append(f"{previa} no consta como respondida en el journal; si lo está, guarda `evento: {previa} · …`")
     hechas = 6 if v["phase"] in ("cierre", "emitido") and not cerrada else int(v["current_section"]) - 1 if v["current_section"] > antes["current_section"] else 0
     avisos += [f"{k} se queda en «{v[k]}»; si ya está cerrada, guarda `{k}: completa`" for k in SECCIONES[:hechas] if v[k] != "completa"]
+    if p["accion"] is not None and toca and v["phase"] != "emitido" and "?" not in accion:
+        avisos.append("la siguiente acción no lleva ninguna pregunta. Si es un resumen de la ronda, repite la orden con la ronda entera "
+                      "(preguntas, opciones y recomendación): al retomar se enseña tal cual")
     if largo(s) > MAX_LINEAS:
         avisos.append(f"session.md lleva {largo(s)} líneas sin contar la ronda: el histórico va en journal.md")
     hecho = "ya estaba en el journal" if repetido else f"{len(eventos)} evento{'' if len(eventos) == 1 else 's'}" if eventos else "solo session.md"
@@ -545,11 +558,16 @@ def comprobar(carpeta: Path, memoria: Path) -> tuple[list[str], list[str]]:
     return fallos, avisos
 
 
+def ultima_decision(lista: list[dict]) -> str:
+    textos = [e["texto"] for e in lista]
+    return next((x for x in reversed(textos) if not NO_DECIDE.match(x)), textos[-1] if textos else "")
+
+
 def retomar(carpeta: Path, memoria: Path) -> str:
     """Lo que hace falta para seguir: el resumen que ve el usuario y, aparte, lo que solo necesita el hilo."""
     s, journal = leer_sesion(leer(carpeta / "session.md")), leer(carpeta / "journal.md")
     v, lista = {**DE_PARTIDA, **s["valores"]}, entradas(journal)
-    decidido = [e["texto"] for e in lista if re.match(r"(?:SEL|CANON|ADR)\b", e["texto"]) or PREGUNTA.match(e["texto"])] or [e["texto"] for e in lista]
+    abrir_la_actual(v)
     ramas = [ln for ln in apartado(s, "ramas").split("\n") if ln.strip() and not re.match(r"\s*[-*]\s*\[[xX]\]", ln)]
     ramas = [] if leer_ramas(ramas) == [SIN_RAMAS] else ramas
     emitido = v["phase"] == "emitido"
@@ -561,7 +579,7 @@ def retomar(carpeta: Path, memoria: Path) -> str:
         nombres = ETIQUETAS.get(v["domain"], SIN_PERFIL)
         salida += ["Progreso:", *(f"  {icono} Sección {i} · {n}" for i, (icono, n) in enumerate(zip(progreso(v), nombres), 1))]
     salida += [f"Glosario: {cuentas['glossary_terms'] or 0} términos · ADRs: {cuentas['adr_count'] or 0}",
-               f"Última decisión: {corto(decidido[-1], 300) if decidido else 'ninguna en el journal'}",
+               f"Última decisión: {corto(ultima_decision(lista), 300) or 'ninguna en el journal'}",
                f"Ramas abiertas:{'' if ramas else ' ninguna'}", *ramas, "",
                f"▶️ Retomo aquí{' (' + v['current_question_id'] + ')' if v['current_question_id'] and not emitido else ''}:",
                apartado(s, "accion") or "(session.md no lo dice)", "", "--- Para ti, no para el usuario ---"]
@@ -726,6 +744,19 @@ def self_test() -> int:
         s = {"valores": {"updated_at": guardado}}
         assert bool(posteriores(s, entradas(f"- {entrada} · S1.R1 ✅ · x"))) == atras, (guardado, entrada)
     assert respondidas(["S1.R1 ✅ · x", "EMIT · y", "S1.R2 · z"]) == {"S1.R2"}, "tras emitir empieza otro ciclo"
+    for textos, esperado in (
+            (["SEL · a", "VIS.3 ✅ · visión", "NOTA ✅ · c"], 1), (["S1.R1 ✅ · a", "SOL · pedido", "MAP · x", "EMIT ✅ · y", "CORTE · z"], 0),
+            (["SEL · a", "SOL ✅ · aprobada"], 1), (["CANON · a", "DECISIÓN · b", "NOTA · c"], 1), (["NOTA · a", "NOTA · b"], 1)):
+        assert ultima_decision([{"texto": x} for x in textos]) == textos[esperado], textos
+    for fase, n, toca, antes, queda in (
+            ("vision", "1", "VIS.1", "pendiente", "en_curso"), ("entrevista", "2", "S2.R1", "completa", "en_curso"),
+            ("entrevista", "3", "S2.Qa1", "completa", "completa"), ("cierre", "3", "S3.Q1", "completa", "completa")):
+        v = {**DE_PARTIDA, "phase": fase, "current_section": n, "current_question_id": toca, SECCIONES[int(n) - 1]: antes}
+        abrir_la_actual(v)
+        assert v[SECCIONES[int(n) - 1]] == queda, (fase, n, toca)
+    for pide, toca, queda in (({}, "S1.LOTE", "entrevista"), ({"phase": "exploracion"}, "S1.LOTE", "exploracion"), ({"phase": "vision"}, "S2.R1", "entrevista")):
+        v = {**DE_PARTIDA, "domain": "software", "methodology": "generic-sdd", "project_mode": "existente", "phase": "exploracion"}
+        assert not aplicar(v, {**pide, "current_question_id": toca}, []) and v["phase"] == queda, (pide, toca, v["phase"])
 
     assert correr()[0] == 2 and correr("nada")[0] == 2 and correr("--help")[0] == 0
     assert correr("guardar", "--modulo")[0] == 2 and correr("retomar", "--modulo", "../x")[0] == 2 and correr("guardar", "a", "b")[0] == 2 and correr("comprobar", "--json")[0] == 2
@@ -761,7 +792,7 @@ def self_test() -> int:
 
         journal.write_text(re.sub(r"^- \S+", "- 2026-07-09T10:00:00Z", leer(journal), flags=re.MULTILINE), encoding="utf-8")  # a partir de aquí, el reloj es fijo
 
-        errores, lineas = paso(f"evento: S1.Q1 ✅ · acepta la visión A\ns1: completa\ncurrent_question_id: S2.R1\n\n### Siguiente accion (ronda)\n{literal}\n\n## Ramas abiertas\nS2: ¿Operador es Supervisor?\n[ ] S3: tope\n[x] S1: ya resuelta\n", 1)
+        errores, lineas = paso(f"evento: S1.Q1 ✅ · acepta la visión A\nphase: vision\ns1: completa\ncurrent_question_id: S2.R1\n\n### Siguiente accion (ronda)\n{literal}\n\n## Ramas abiertas\nS2: ¿Operador es Supervisor?\n[ ] S3: tope\n[x] S1: ya resuelta\n", 1)
         v = valores(sesion)
         assert not errores and len(lineas) == 1 and "entrevista ✅⏳⬜⬜⬜⬜ · toca S2.R1" in lineas[0], (errores, lineas)
         assert v["updated_at"] == "2026-07-09T10:01:00Z" and "- [ ] S2: ¿Operador es Supervisor?\n- [ ] S3: tope\n" in leer(sesion)
@@ -788,13 +819,15 @@ def self_test() -> int:
                 ("evento: S2.R1 ✅ · x\ncurrent_question_id: S2.R2\n## Siguiente acción\n<la ronda que toca, literal>", "sin rellenar"),
                 ("evento: S2.R1 ✅ · x" + accion, "has guardado S2.R1: falta current_question_id"),
                 ("evento: S2.R1 ✅ · x\ncurrent_question_id: S2.R1" + accion, "S2.R1 ya está respondida"),
+                ("evento: S2.R1 · abro la ronda\ncurrent_question_id: S2.R1" + accion, "quita ese evento (preguntar no se anota)"),
                 ("evento: S2.R1 ✅ · x\ncurrent_question_id: S1.Q1" + accion, "S1.Q1 ya está respondida"),
                 ("evento: S2.R1 ✅ · x\ncurrent_question_id: la dos" + accion, "«la dos» no vale"),
                 ('evento: NOTA · x\ncurrent_question_id: ""' + accion, "falta current_question_id"),
                 ("evento: acepta todo", "falta el prefijo"), ("evento: S2.R1", "falta el prefijo"),
                 ("evento: NOTA · x\nfase: cierre" + accion, "¿es «phase»?"), ("evento: NOTA · x\nphase: cerrada" + accion, "phase: «cerrada» no vale; usa seleccion"),
                 ("evento: NOTA · x\ncurrent_section: 9" + accion, "va de 0"), ("evento: NOTA · x\nmotivo: porque sí", "Si es parte del evento"),
-                ("evento: NOTA · x\nsections: {s1: completa}", "cada sección en su línea"), ("acepta todo", "no entiendo la línea"),
+                ("evento: NOTA · x\nsections: {s1: completa}", "cada sección en su línea"), ("evento: NOTA · x\nsections.s9: completa", "no conozco el campo «s9»"),
+                ("acepta todo", "no entiendo la línea"),
                 ("evento: NOTA · x\n## Notas\nalgo", "apartado «Notas»"), ("evento: NOTA · x\n## Ramas abiertas\n- [ ] a\n## Decisiones\n- b", "apartado «Decisiones»"),
                 (b"evento: NOTA \xb7 x", "UTF-8")):
             cod, salida = correr("guardar", str(raiz), entrada=entrada)
@@ -807,23 +840,25 @@ def self_test() -> int:
         assert SIN_RAMAS in leer(sesion) and "S3: tope" not in leer(sesion) and "Ramas abiertas: ninguna" in retomar(memoria, memoria)
         assert not paso("evento: NOTA · vuelve mañana", 16)[0] and not paso("evento: NOTA · vuelve mañana", 40)[0] and leer(journal).count("vuelve mañana") == 2
 
-        # Avisos que no impiden guardar: la pregunta anterior no consta y quedan secciones sin cerrar
+        # Avisos que no impiden guardar: la pregunta anterior no consta, quedan secciones sin cerrar y la ronda está resumida
         errores, lineas = paso("evento: CORTE · sigue otro día\ncurrent_question_id: S3.R1\n## Siguiente acción\nRonda S3.R1", 41)
-        assert not errores and "S2.R2 no consta" in lineas[1] and "s2_actores se queda en «en_curso»" in lineas[2], (errores, lineas)
-        assert not paso("evento: S2.R2 ✅ · dos perfiles\ns2: completa\ncurrent_question_id: S2.Qa1\ncurrent_section: 3\n## Siguiente acción\nHueco de S2", 42)[0]
+        assert not errores and "S2.R2 no consta" in lineas[1] and "s2_actores se queda en «en_curso»" in lineas[2] and "ninguna pregunta" in lineas[3], (errores, lineas)
+        assert len(paso("evento: NOTA · sin tocar la ronda", 41)[1]) == 1, "el aviso es de lo que se acaba de guardar"
+        assert not paso("evento: S2.R2 ✅ · dos perfiles\nsections.s2: completa\ncurrent_question_id: S2.Qa1\ncurrent_section: 3\n## Siguiente acción\nHueco de S2", 42)[0]
+        assert leer(journal).endswith("· S2.R2 ✅ · dos perfiles\n"), "`sections.s2` es un campo, no la continuación del evento"
         assert (valores(sesion)["current_section"], valores(sesion)["s2_actores"]) == ("3", "completa"), "un hueco de una sección cerrada no la reabre"
 
         # Pegar session.md entero, con su evento, vale igual; lo que el script no conoce se conserva
         propio = leer(sesion).replace('riesgo: ""', 'riesgo: ""\nequipo:\n  - Ana\nturno: "tarde"').replace("## Ramas abiertas", "## Ramas abiertas (cerrar antes de avanzar)")
         sesion.write_text(propio.rstrip() + "\n\n## Notas de retomada\n- llamar al banco\n", encoding="utf-8")
-        entera = "evento: S2.Qa1 ✅ · un turno por caja\n" + leer(sesion).split("## Notas")[0].replace('"S2.Qa1"', '"S3.R1"').replace("Hueco de S2", "Ronda S3.R1").replace("tarde", "noche").replace("equipo:\n  - Ana\n", "")
+        entera = "evento: S2.Qa1 ✅ · un turno por caja\n" + leer(sesion).split("## Notas")[0].replace('"S2.Qa1"', '"S3.R1"').replace("Hueco de S2", "¿Ronda S3.R1?").replace("tarde", "noche").replace("equipo:\n  - Ana\n", "")
         errores, lineas = paso(entera, 43)
         texto = leer(sesion)
-        assert not errores and len(lineas) == 1 and "> Ronda S3.R1\n" in texto and 'turno: "noche"' in texto and "equipo:\n  - Ana\n" in texto, (errores, lineas, texto)
+        assert not errores and len(lineas) == 1 and "> ¿Ronda S3.R1?\n" in texto and 'turno: "noche"' in texto and "equipo:\n  - Ana\n" in texto, (errores, lineas, texto)
         assert texto.endswith("\n\n## Notas de retomada\n- llamar al banco\n") and texto.count("Este archivo es el CURSOR") == 1 and f"## Ramas abiertas (cerrar antes de avanzar)\n{SIN_RAMAS}\n" in texto, texto
         largos = leer(journal).count("\n")
         for _ in range(3):
-            assert not paso("riesgo: no", 44)[0]
+            assert not paso("riesgo: no\ns3: completa", 44)[0]  # con S3.R1 por responder, la sección 3 sigue en curso
         assert leer(sesion) == texto.replace("10:43:00", "10:44:00").replace('riesgo: ""', 'riesgo: "no"') and leer(journal).count("\n") == largos, "guardar no acumula nada"
 
         # El cursor atrás: lo que avanza es un fallo; una nota, un aviso
@@ -845,12 +880,15 @@ def self_test() -> int:
 
         # Cierre y emisión
         completas = "".join(f"{k}: completa\n" for k in SECCIONES)
-        assert not paso(f"evento: S3.R3 ✅ · z\n{completas}current_question_id: CIERRE.R1\n## Siguiente acción\n¿Contradicción A?", 53)[0] and valores(sesion)["phase"] == "cierre"
-        assert not paso("evento: CIERRE.R1 ✅ · gana la política\n## Siguiente acción\nRevisión final", 54)[0] and valores(sesion)["current_question_id"] == ""
+        errores, lineas = paso(f"evento: S3.Q9 ✅ · z\n{completas}current_question_id: CIERRE.R1\n## Siguiente acción\n¿Contradicción A?", 53)
+        assert not errores and len(lineas) == 1 and "cierre ✅✅✅✅✅✅" in lineas[0], ("responder S3.R3 por preguntas también vale", errores, lineas)
+        assert "cierre ✅✅✅✅✅✅ · toca S3.Qa7" in paso("evento: CIERRE.R1 ✅ · gana la política\ncurrent_question_id: S3.Qa7\n## Siguiente acción\n¿Y el tope?", 54)[1][0], "en el cierre no se reabre"
+        assert not paso("evento: S3.Qa7 ✅ · tope de 3\n## Siguiente acción\nRevisión final", 54)[0] and valores(sesion)["current_question_id"] == ""
         assert not paso("evento: EMIT · docs/spec/\nphase: emitido\n## Siguiente acción\nOfrecer la matriz de riesgo", 55)[0]
         assert correr("comprobar", str(raiz))[0] == 0 and "Fase: emitido" in correr("retomar", str(raiz))[1]
         (memoria / "adr" / "0001-cola.md").unlink()
-        assert not paso("evento: NOTA · plan hecho\nglossary_terms: 40", 56)[0] and (valores(sesion)["glossary_terms"], valores(sesion)["adr_count"]) == ("2", "1"), "tras emitir mandan los artefactos"
+        plan = "evento: NOTA · plan hecho\nglossary_terms: 40\ncurrent_question_id: PLANIFICADO\n## Siguiente acción\nOfrecer la matriz de riesgo"
+        assert len(paso(plan, 56)[1]) == 1 and (valores(sesion)["glossary_terms"], valores(sesion)["adr_count"]) == ("2", "1"), "tras emitir mandan los artefactos"
         assert "falta el apartado" in paso("evento: S3.R9 · cambia el tope", 57)[0][0] and not paso("evento: EMIT · otra vez, tras un repaso", 57)[0]
         assert "matriz de riesgo" in apartado(leer_sesion(leer(sesion)), "accion"), "volver a emitir no cambia lo que toca"
         diario = leer(journal)
@@ -872,9 +910,9 @@ def self_test() -> int:
     # Sesiones escritas a mano o por versiones anteriores
     vieja = '---\nspec_founder_version: "2.0.0"\ndomain: "software"   # x\nmethodology: "generic-sdd"\nproject_mode: "nuevo"\nproject_name: "Uno"\nproject_root: "/Users/x/uno"\nphase: "entrevista"\ncurrent_section: 3\ncurrent_question_id: "S3.Q1"\nupdated_at: "2026-07-01T10:00:00Z"\n%s---\n\n%s'
     for nombre, texto, pistas in (
-            ("v2.0, sin journal", vieja % ("sections:\n  s1_vision: \"completa\"\n  s2_actores: \"completa\"\n  s3_elementos: \"en_curso\"\n  s4_estructura: \"pendiente\"\n  s5_forma: \"pendiente\"\n  s6_restricciones: \"pendiente\"\n",
+            ("v2.0, sin journal", vieja % ("sections:\n  s1_vision: \"completa\"\n  s2_actores: \"completa\"\n  s3_elementos: \"completa\"\n  s4_estructura: \"pendiente\"\n  s5_forma: \"pendiente\"\n  s6_restricciones: \"pendiente\"\n",
                                           "# Sesión: Uno\n\n## Siguiente acción\n> ¿Q1?\n\n## Ramas abiertas\n- [ ] S3: x\n\n## Log de decisiones\n- S1.Q1 ✅\n"),
-             ("- S1.Q1 ✅\n", "- [ ] S3: x\n", 'project_root: "."')),
+             ("- S1.Q1 ✅\n", "- [ ] S3: x\n", 'project_root: "."', '  s3_elementos: "en_curso"\n')),
             ("claves cortas y títulos de nivel 1", vieja % ("sections:\n  s1: completa\n  s2: completa\n  s3: en curso\n  s4: null\n  s5: pendiente\n  s6: pendiente\n", "# Siguiente acción\n¿Q1?\n\n# Ramas abiertas\n- S3: x\n"),
              ('  s3_elementos: "en_curso"\n  s4_estructura: "pendiente"\n', "# Siguiente acción\n> ¿Q2?\n", "# Ramas abiertas\n- S3: x\n")),
             ("sin secciones, con BOM y CRLF", "\ufeff" + (vieja % ("", "## Siguiente acción (lo PRIMERO)\n¿Q1?\n```\nsin cerrar\n")).replace("\n", "\r\n"),
@@ -886,6 +924,7 @@ def self_test() -> int:
             memoria.mkdir()
             (memoria / "session.md").write_bytes(texto.encode("utf-8"))
             assert "▶️ Retomo aquí (S3.Q1):\n¿Q1?" in retomar(memoria, memoria), (nombre, retomar(memoria, memoria))
+            assert ("⏳ Sección 3" in retomar(memoria, memoria)) == ("sections:" in texto), (nombre, "la sección que se está preguntando, en curso")
             assert ("session.md tiene además: Log de decisiones\n" in retomar(memoria, memoria) + "\n") == ("Log de" in texto), nombre
             errores, lineas = guardar(memoria, memoria, "evento: S3.Q1 ✅ · sí\ncurrent_question_id: S3.Q2\n## Siguiente acción\n¿Q2?", minuto(0))
             nuevo = leer(memoria / "session.md")
