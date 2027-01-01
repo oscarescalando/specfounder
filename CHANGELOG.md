@@ -5,6 +5,38 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
+## Sin publicar
+
+Corrige lo que falló al llevar cuatro entrevistas completas con un modelo real, desde la idea hasta la emisión o el plan. Lo más serio: una sección podía darse por cerrada sin estar escrita en el borrador, y el usuario acababa aprobando un texto que después se rehacía para pasar la validación. Cambian dos preguntas: al empezar se elige qué hacer con `.specfounder/` en git, y al final una sola cubre los dos bloques opcionales.
+
+### ⚠️ Al actualizar
+- **Con el instalador de Claude Code:** vuelve a ejecutarlo en tus proyectos, con `--con-barrera` si usas la barrera de commits.
+- **En los demás IDE:** `python3 scripts/instalar.py <ide> <proyecto> --actualizar`. Es donde más cambia: el prompt podía leerse cortado y perder las reglas de guardado.
+- **Con el plugin:** `claude plugin update specfounder@specfounder` y abre una sesión nueva.
+- **El gate G1 (`validar_spec.py`) es más estricto.** No pasan un proyecto sin ningún término en el glosario, las secciones, los módulos y los flujos vacíos o con un simple «Pendiente», ni las frases de la plantilla o de un borrador a medias. En los 29 specs ya escritos con los que se midió no aparece ningún fallo nuevo.
+- **Las sesiones a medias siguen valiendo.** Al guardar, avisan de lo que falta por escribir en las secciones ya cerradas. Las de la v2.0 pasan solas su log a `journal.md`.
+
+### 🚀 Funcionalidades
+- **Cada sección se escribe en el borrador antes de darla por cerrada.** Si se cierra sin estar escrita, `sesion.py guardar` avisa al momento de lo que falta y dice dónde está el formato. También avisa si el glosario sigue vacío.
+- **Lo que apruebas es lo que se emite.** El cierre va siempre en el mismo orden: G1, verificación y tu revisión final, que dice qué archivos apruebas. Con tu sí se emite en ese mismo turno y, en SDD genérico, `SPEC.md` y `CONTEXT.md` son copia literal de los borradores. Lo que decidas después se corrige en el borrador y se vuelve a emitir; antes se quedaba en el journal.
+- **Las aprobaciones van solas y con recomendación:** qué conviene mirar antes de decir que sí. `guardar` avisa si una pregunta no la lleva.
+- **Lo que dejas «a decidir» no se te vuelve a preguntar hasta el plan.** Queda en el spec con la opción recomendada.
+- **Si todo es P1, te pregunta con qué lanzarías** si solo diera tiempo a la mitad. Puedes mantenerlo: es un aviso, no un fallo.
+- **Git se pregunta al empezar,** si el proyecto es un repositorio: versionar `.specfounder/` (lo recomendado si hay varios autores) o ignorarla. Las guías decían cosas distintas.
+- **Riesgo y observabilidad van en una sola pregunta,** antes de ofrecer el plan. Si la sesión se corta ahí, se pregunta al retomar.
+- **Al retomar,** el agente recibe qué guías tiene que abrir según la fase. Si la sesión se había quedado atrás, el resumen que ves es el ya corregido.
+- **`validar_spec.py` acepta la ruta de un `.md`** y `--help`.
+
+### 🐛 Correcciones
+- **En Codex, Cursor, OpenCode y Antigravity el prompt podía leerse cortado,** y el agente guardaba la sesión a mano porque no había visto cómo hacerlo. Los comandos piden ahora leerlo entero, dicen dónde acaba y con qué orden se guarda.
+- **Migrar una sesión de la v2.0 no movía su log:** el journal nacía vacío y «Última decisión» salía en blanco.
+- **El agente no abría las guías del entrevistador y del glosarista** (plugin), así que se saltaba reglas que solo están ahí, como preguntar qué ve el usuario cuando un flujo falla.
+- **G1 rechazaba las obras creativas** por no llevar prioridades ni flujos de usuario, y daba por no usado un término del glosario si en el spec iba en minúscula o en plural.
+- **Una respuesta podía no llegar al spec sin que nada lo viera:** el verificador lo contrasta ahora también con el journal, y sus advertencias quedan anotadas con su texto.
+- **`tareas.py` y el gate G7 no coincidían en `cubre S5`:** los dos aceptan ya citar entera una sección sin módulos ni flujos.
+- **La idea que escribes junto a `/iniciar` se guarda desde el primer momento.** Antes se perdía si la sesión se cortaba antes de la solicitud.
+- **Para quien mantiene el kit:** `validar_kit.py` comprueba que los comandos pidan leer el prompt entero y que este, pegado en `AGENTS.md`, siga cabiendo en los 32 KiB que lee Codex.
+
 ## v2.9.0 (2026-12-31)
 
 Guardar el avance de la entrevista ya no es que el modelo escriba dos archivos a mano: es una sola orden de un script, que comprueba lo que va a guardar. En Claude Code, además, un hook avisa al agente si se le olvida. Las preguntas y las aprobaciones de la entrevista no cambian.
