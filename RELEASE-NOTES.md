@@ -1,4 +1,26 @@
-# Notas de versión — v2.8.0 (2026-12-31)
+# Notas de versión — v2.9.0 (2026-12-31)
+
+## 📢 Novedades
+- **Guardar la entrevista es una sola orden:** tras cada respuesta, un script anota lo que has decidido y la siguiente pregunta tal cual. Si falta algo o no cuadra, no escribe nada y le dice al agente qué corregir.
+- **Aviso si falta guardar (Claude Code):** si tu última respuesta no ha llegado a disco, el agente lo sabe antes de la siguiente pregunta o al terminar el turno.
+- **Retomar avisa si la sesión se quedó atrás:** `/retomar` muestra el resumen y la pregunta pendiente. Si falta algo por poner al día, lo marca con `⚠` para no volver a preguntártelo.
+
+## 🐛 Correcciones
+- **Las sesiones nuevas llevan el número de versión correcto del kit.** Antes nacían con uno antiguo.
+- **Al abrir un módulo se cuentan todos los términos del glosario**, también los que están en viñetas o en una tabla.
+
+## ⚠️ Cambios a tener en cuenta
+- Claude Code te pedirá permiso la primera vez que guarde. Elige la opción de no volver a preguntar.
+- El aviso solo existe en Claude Code. En los demás IDE el agente usa el mismo script, pero nada le avisa si se olvida.
+- Las sesiones que ya tenías siguen valiendo, sin convertir nada.
+
+## 🆙 Cómo actualizar
+- **Plugin:** `claude plugin update specfounder@specfounder` y abre una sesión nueva.
+- **Instalador de Claude Code:** vuelve a ejecutar `./scripts/install-claude-code.sh <proyecto>`, con `--con-barrera` si usas la barrera.
+- **Los demás IDE:** `python3 scripts/instalar.py <ide> <proyecto> --actualizar`.
+- Detalle en [CHANGELOG.md](CHANGELOG.md).
+
+## v2.8.0 (2026-12-31)
 
 ## 📢 Novedades
 - **Reglas de riesgo de cada proyecto:** decide qué archivos del tuyo son delicados en `.specfounder/rutas-sensibles.conf`. Se suman a las del kit en cualquier IDE, y reinstalar ya no las borra.
