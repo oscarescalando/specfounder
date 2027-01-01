@@ -22,4 +22,4 @@ Antigravity (IDE agéntico de Google) se guía por archivos de **reglas/instrucc
 
 ## Notas
 - Confirma el mecanismo exacto de reglas/instrucciones contra tu versión de Antigravity; el ecosistema es nuevo y los nombres pueden cambiar. Lo esencial es que el contenido del monolito quede como instrucción persistente del agente.
-- `.specfounder/` a `.gitignore` durante la sesión.
+- `.specfounder/` en git: el agente pregunta si versionarla (recomendado en equipos) o ignorarla. Es tu decisión.

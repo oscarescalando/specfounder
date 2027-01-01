@@ -15,6 +15,7 @@ Comprueba:
     por el coordinator
   - presupuesto de lo que se carga siempre (descripciones de skills + agentes) ≤ 9,5 KB
   - comandos: iniciar/retomar/ayuda en sus 4 variantes, con el frontmatter primero
+  - cargadores: los que mandan leer el monolito piden leerlo entero, dicen dónde acaba y cómo guardar
   - EMPEZAR-AQUI.md: su bloque entre marcadores es idéntico al del monolito canónico
   - paridad coordinator ↔ monolito: los marcadores de reglas inviolables están en ambos
   - topes: ningún .md del kit > 150 KB ni con líneas > 1.500 caracteres
@@ -33,6 +34,7 @@ from pathlib import Path
 
 MAX_DESC_SKILL, MAX_DESC_AGENTE, MAX_LINEAS_SKILL, MAX_SIEMPRE_KB = 300, 350, 120, 9.5
 MAX_KB_ARCHIVO, MAX_CHARS_LINEA = 150, 1500
+MAX_BYTES_AGENTS = 32 * 1024  # Codex deja de leer AGENTS.md ahí (`project_doc_max_bytes`, valor de fábrica)
 ENLACE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 AGENTES_BATCH = ("sf-explorer", "sf-verifier", "sf-emitter", "sf-analista-riesgos")
 AGENTE_CICLO = ("sf-implementador", "sf-evaluador-calidad", "sf-revisor-seguridad",
@@ -168,6 +170,29 @@ def bloque_monolito(monolito: str) -> str:
     return "\n".join(lineas)
 
 
+def cargadores(raiz: Path, mono: str) -> list[tuple[bool, str]]:
+    """Los textos que mandan leer el monolito: es largo, y una lectura cortada se salta las reglas de guardado."""
+    textos = {f"specfounder-v2/comandos/{cmd}.{h}.md": None for cmd in ("iniciar", "retomar") for h in HERRAMIENTAS if h != "claude-code"}
+    textos.update({"INICIAR.md": None, "scripts/instalar.py": "PUNTERO_AGENTS"})
+    final = (re.findall(r"^</[\w-]+>$", bloque_monolito(mono), flags=re.MULTILINE) or ["(sin etiqueta final)"])[-1]
+    r = []
+    for rel, trozo in textos.items():
+        texto = (raiz / rel).read_text(encoding="utf-8") if (raiz / rel).is_file() else ""
+        if trozo:  # de un script, solo el texto que copia al proyecto
+            texto = (re.search(rf'^{trozo} = """(.*?)"""', texto, flags=re.MULTILINE | re.DOTALL) or ["", ""])[1]
+        faltan = [q for q, esta in (("leerlo ENTERO", "ENTERO" in texto), (f"el final `{final}`", f"`{final}`" in texto),
+                                    ("`sesion.py guardar`", "sesion.py guardar" in texto)) if not esta]
+        r.append((not faltan, f"cargador {Path(rel).name}: pide leer el monolito entero y guardar con el script (falta: {', '.join(faltan) or 'nada'})"))
+    return r
+
+
+def pegado_en_agents(mono: str, guia: str) -> int:
+    """Bytes de un AGENTS.md con el monolito pegado como dice integrations/codex.md."""
+    m = re.search(r"^[ \t]*```markdown\n(.*?)^[ \t]*```", guia, flags=re.MULTILINE | re.DOTALL)
+    encabezado = re.sub(r"^[ \t]+", "", m.group(1), flags=re.MULTILINE).replace("<bloque del monolito>", "") if m else ""
+    return len((encabezado + bloque_monolito(mono)).encode("utf-8"))
+
+
 def bloque_empezar(texto: str) -> str | None:
     m = re.search(r"^=== INICIO ===$\n(.*?)\n^=== FIN ===$", texto, flags=re.MULTILINE | re.DOTALL)
     return m.group(1) if m else None
@@ -249,6 +274,8 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
             else:
                 r.append((bool(texto.strip()), f"comando {cmd}.{h}: existe y no está vacío"))
 
+    r += cargadores(raiz, mono)
+
     # Superficies: la tabla de IDEs (superficies.py) y los comandos por herramienta cuentan la
     # misma historia — fail-closed: un host sin comandos declarados no tiene archivos que mantener.
     import superficies as sup
@@ -280,6 +307,10 @@ def validar(raiz: Path, correr_scripts: bool = True) -> list[tuple[bool, str]]:
             lineas_largas.append(f"{f.relative_to(raiz)}:{excedidas[0]}")
     r.append((not grandes, f"ningún .md supera {MAX_KB_ARCHIVO} KB (excedidos: {', '.join(grandes[:3]) or 'ninguno'})"))
     r.append((not lineas_largas, f"ninguna línea supera {MAX_CHARS_LINEA} caracteres (excedidas: {', '.join(lineas_largas[:3]) or 'ninguna'})"))
+
+    guia = kit / "integrations" / "codex.md"
+    agents = pegado_en_agents(mono, guia.read_text(encoding="utf-8") if guia.is_file() else "")
+    r.append((agents <= MAX_BYTES_AGENTS, f"el monolito pegado en AGENTS.md ocupa {agents} bytes (Codex lee {MAX_BYTES_AGENTS})"))
 
     # Evals.
     escenarios = sorted((raiz / "evals" / "scenarios").glob("*.md")) if (raiz / "evals" / "scenarios").is_dir() else []
@@ -326,13 +357,13 @@ def self_test() -> int:
             coord += f"\nSombrero: ../agents/{s}.md\n"
         (kit / "core" / "coordinator.md").write_text(coord, encoding="utf-8")
         (kit / "monolith" / "specfounder-v2.monolith.md").write_text(
-            "# Monolito\n\n```\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n```\n", encoding="utf-8")
+            "# Monolito\n\n```\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n</fin>\n```\n", encoding="utf-8")
         (raiz / "README.md").write_text("<!-- VERSION:START -->\n**Versión actual:** `v2.1.0` (hoy)\n<!-- VERSION:END -->\n", encoding="utf-8")
         (raiz / "CHANGELOG.md").write_text("# CHANGELOG\n\n## v2.1.0 (hoy)\n\n## v2.0.0\n", encoding="utf-8")
         (raiz / "RELEASE-NOTES.md").write_text("# Notas de versión — v2.1.0 (hoy)\n", encoding="utf-8")
         (kit / "persistence" / "templates").mkdir(parents=True)
         (kit / "persistence" / "templates" / "session.template.md").write_text('---\nspec_founder_version: "2.1.0"\n---\n', encoding="utf-8")
-        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n=== FIN ===\n", encoding="utf-8")
+        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n</fin>\n=== FIN ===\n", encoding="utf-8")
         (raiz / "scripts").mkdir()
         (raiz / "scripts" / "install-claude-code.sh").write_text(
             'emit_agent "sf-explorer" "sonnet" "Read" "40" "Explora una dimensión con evidencia." "explorer.md"\n'
@@ -349,12 +380,19 @@ def self_test() -> int:
         (raiz / "evals" / "scenarios").mkdir(parents=True)
         for s in ("a", "b", "c"):
             (raiz / "evals" / "scenarios" / f"{s}.md").write_text("x", encoding="utf-8")
+        cargador = "Léelo ENTERO, hasta `</fin>`, y guarda con sesion.py guardar.\n"
         for cmd in COMANDOS:
             for h in HERRAMIENTAS:
-                (kit / "comandos" / f"{cmd}.{h}.md").write_text("---\n---\n", encoding="utf-8")
+                (kit / "comandos" / f"{cmd}.{h}.md").write_text(f"---\n---\n{cargador}", encoding="utf-8")
+        (raiz / "INICIAR.md").write_text(cargador, encoding="utf-8")
+        (raiz / "scripts" / "instalar.py").write_text(f'PUNTERO_AGENTS = """{cargador}"""\n', encoding="utf-8")
         # sin REFERENCIA.md ni scripts: correr_scripts=False en la primera pasada
         ok = [m for good, m in validar(raiz, False) if not good]
         assert not ok, ok
+
+        # El encabezado de la guía de Codex también cuenta, y los acentos ocupan dos bytes.
+        guia = "1. Pega:\n   ```markdown\n   # Título\n\n   <bloque del monolito>\n   ```\n"
+        assert pegado_en_agents("x\n```\nsí\n```\n", guia) == len("# Título\n\n\n".encode("utf-8")) + 3 == pegado_en_agents("```\nsí\n```\n", "") + 12
 
         # Rompe cosas y verifica que cada fallo aparece.
         (kit / "skills" / "sf-dos").mkdir()
@@ -363,11 +401,20 @@ def self_test() -> int:
         (raiz / "README.md").write_text("<!-- VERSION:START -->\n**Versión actual:** `v1.0.0` (hoy)\n<!-- VERSION:END -->\n", encoding="utf-8")
         (raiz / "EMPEZAR-AQUI.md").write_text("=== INICIO ===\nviejo\n=== FIN ===\n", encoding="utf-8")
         (kit / "comandos" / "ayuda.cursor.md").unlink()
+        (kit / "comandos" / "retomar.codex.md").write_text(cargador.replace("</fin>", "</antes>"), encoding="utf-8")
+        (raiz / "INICIAR.md").write_text(cargador.replace("ENTERO", "ya"), encoding="utf-8")
+        mono = kit / "monolith" / "specfounder-v2.monolith.md"
+        mono.write_text(mono.read_text(encoding="utf-8").replace("```\n", "```\n" + "relleno\n" * 4096, 1), encoding="utf-8")
+        (raiz / "scripts" / "instalar.py").write_text(f'# {cargador}PUNTERO_AGENTS = """Léelo ENTERO, hasta `</fin>`."""\n', encoding="utf-8")
         fallos = " | ".join(m for good, m in validar(raiz, False) if not good)
         for esperado in ("CHANGELOG abre con la versión 1.0.0 (abre con 2.1.0)", "session.template.md declara la versión 1.0.0 (dice 2.1.0)",
                          "skill sf-dos: `name` coincide", "skill sf-dos: descripción de 400",
                          "rotos: references/no.md", "EMPEZAR-AQUI.md está al día",
-                         "comando ayuda.cursor: existe"):
+                         "comando ayuda.cursor: existe",
+                         "cargador retomar.codex.md: pide leer el monolito entero y guardar con el script (falta: el final `</fin>`)",
+                         "el monolito pegado en AGENTS.md ocupa 33",
+                         "INICIAR.md: pide leer el monolito entero y guardar con el script (falta: leerlo ENTERO)",
+                         "instalar.py: pide leer el monolito entero y guardar con el script (falta: `sesion.py guardar`)"):
             assert esperado in fallos, (esperado, fallos)
     print("✓ self-test OK")
     return 0
