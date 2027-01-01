@@ -13,10 +13,10 @@ python3 .claude/specfounder/scripts/sesion.py retomar
 ```
 
 3. Muestra al usuario, tal cual, lo que sale hasta «Para ti, no para el usuario» y, en el mismo turno, formula exactamente la pregunta de «Retomo aquí». Nunca repitas un id que ya esté en el journal.
-4. **Si hay líneas `⚠`**, `session.md` no cuenta todo lo que pasó: ponlo al día con lo que dice el journal (sf-checkpoint, sin `evento:` si la línea ya está) y pregunta lo que toque de verdad.
+4. **Si hay líneas `⚠`**, `session.md` no cuenta todo lo que pasó: ponlo al día con lo que dice el journal (sf-checkpoint, sin `evento:` si la línea ya está), repite la orden del paso 2 y enseña ese segundo resumen, entero: el primero está atrasado.
 5. Si cayó a mitad de sección, reconstruye lo respondido desde las líneas del journal de esa sección.
-6. Lee `CONTEXT.draft.md`. SPEC y SYSTEM-MAP, solo si la fase los usa; en modo programa, solo lo que liste `programa.py cargar <id>`. `session.md` y `journal.md` ya los has leído con la orden. Nada más «por si acaso»: plantillas, STATE-SCHEMA y guías, cuando su paso las pida.
+6. Antes de preguntar, lee `CONTEXT.draft.md` y los roles de la fase, que la orden te nombra con su ruta («Abre ya»): en `vision`, `../../agents/vision-generator.md`; en `entrevista`, `../../agents/interviewer.md` y `../../agents/glossarist.md`. SPEC y SYSTEM-MAP, solo si la fase los usa; en modo programa, solo lo que liste `programa.py cargar <id>`. `session.md` y `journal.md` ya los has leído con la orden. Nada más «por si acaso»: plantillas, STATE-SCHEMA y guías, cuando su paso las pida.
 
 **Sin python3:** lee `session.md` y las últimas ~15 líneas de `journal.md`, y compón tú el resumen: proyecto, progreso por sección (✅ / ⏳ / ⬜, con la etiqueta del perfil), glosario y ADRs, última decisión, ramas abiertas y «Retomo aquí». Si el journal tiene entradas posteriores a `updated_at`, aplica el paso 4.
 
-**Casos raros.** Sin `journal.md` (sesión v2.0): créalo a mano con el log, las contradicciones y las notas del `session.md` antiguo, quítalos de este y guarda una `NOTA`. En chat puro: pide al usuario los bloques que guardó.
+**Casos raros.** Sin `journal.md` (sesión v2.0): el primer guardado lo crea con el log, las contradicciones y las notas que lleva `session.md`; hazlo a mano solo si no hay python3. En chat puro: pide al usuario los bloques que guardó.

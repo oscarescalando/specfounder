@@ -20,7 +20,7 @@ Se crea en la **raíz del proyecto objetivo** (no en este repo). Es la única fu
 .specfounder/
 ├── session.md            # CURSOR: en qué punto exacto está la sesión. Pequeño; se pone al día en cada guardado.
 ├── journal.md            # HISTÓRICO: log de decisiones, contradicciones y notas. SOLO-APPEND, nunca se edita ni condensa.
-├── SPEC.draft.md         # Spec vivo (6 secciones); se consolida al CERRAR cada sección
+├── SPEC.draft.md         # Spec vivo (6 secciones); cada una se escribe al CERRARLA, antes de darla por completa
 ├── CONTEXT.draft.md      # Glosario/canon vivo; se actualiza al aparecer cada término
 ├── SYSTEM-MAP.md         # (solo modo existente/re-spec) mapa del sistema con evidencia, generado por sf-map
 ├── solicitudes/          # registros de solicitud original + normalizada (skill sf-solicitud)
@@ -40,7 +40,7 @@ Se crea en la **raíz del proyecto objetivo** (no en este repo). Es la única fu
 - `journal.md` responde *"¿qué se decidió y en qué orden?"* — es la memoria completa; como es solo-append, nunca pierde historial y añadirle una línea cuesta casi nada.
 - Los drafts contienen el **contenido**; el `SYSTEM-MAP.md` contiene lo que el código ya respondió, con **evidencia** (`archivo:línea`).
 
-> **¿Versionar `.specfounder/` en git?** Es una decisión del usuario, no un default. Pregúntala al crear el directorio: **(a)** versionarlo — la sesión sobrevive a cambios de máquina y puede compartirse con el equipo (recomendado en equipos); **(b)** ignorarlo (`.gitignore`) — el progreso es local y solo se versionan los artefactos finales que emite el adaptador. Registra la elección en el journal.
+> **¿Versionar `.specfounder/` en git?** Es una decisión del usuario, no un default. Si el proyecto es un repositorio, es la última de la selección: **(a)** versionarlo — la sesión sobrevive a cambios de máquina y puede compartirse con el equipo (recomendado en equipos); **(b)** ignorarlo (`.gitignore`) — el progreso es local y solo se versionan los artefactos finales que emite el adaptador. La elección va en el journal: `SEL · specfounder_git=versionar` (o `ignorar`).
 
 ---
 
@@ -87,7 +87,7 @@ observabilidad: ""              # "" sin preguntar | si | no
 - [ ] S2: confirmar si "Operador" y "Supervisor" son roles distintos o el mismo con permisos.
 ```
 
-**Todo lo demás** (log de decisiones, contradicciones resueltas, notas de retomada) vive en `journal.md`, no aquí.
+**Todo lo demás** (log de decisiones, contradicciones resueltas, notas de retomada) vive en `journal.md`, no aquí. Una sesión de la v2.0 lo lleva dentro de `session.md` y no tiene `journal.md`: el primer `sesion.py guardar` lo pasa al journal tal cual.
 
 ### Campos obligatorios del frontmatter
 `domain`, `methodology`, `project_mode`, `phase`, `current_section`, `current_question_id`, `sections.*`, `updated_at`. Sin estos, el resume no es fiable: `sesion.py comprobar` lo dice, y también si `session.md` se ha quedado atrás respecto al journal. En dominios creativos, `methodology` es siempre `creative-bible` (no se pregunta; se fija al elegir el dominio).
@@ -126,7 +126,7 @@ Una línea por evento, con timestamp e id. **Nunca se edita, reordena ni condens
 - 2026-07-09T10:40:00Z · NOTA · el usuario quiere revisar la Sección 4 con su socio antes de cerrar
 ```
 
-Prefijos de evento: `SEL` (selección) · `SOL` (solicitud registrada/aprobada, skill sf-solicitud) · `MAP` (exploración/mapeo) · `S{n}.R{m}` (ronda grill-me: hasta 4 preguntas con sus respuestas resumidas) · `S{n}.Q{m} ✅/❌` (decisión individual: recomendación aceptada/rechazada) · `S{n}.LOTE` (confirmación por lotes) · `CIERRE.R{m}` (ronda de la verificación final) · `CANON` (término/contradicción) · `ADR-NNNN` · `EMIT` (artefactos emitidos y rutas) · `CORTE` (cierre de sesión por fase, con la siguiente acción) · `NOTA` (libre).
+Prefijos de evento: `SEL` (selección; el dominio, la metodología y el modo van además en su campo de `session.md`) · `SOL` (solicitud registrada/aprobada, skill sf-solicitud) · `MAP` (exploración/mapeo) · `S{n}.R{m}` (ronda grill-me: hasta 4 preguntas con sus respuestas resumidas) · `S{n}.Q{m} ✅/❌` (decisión individual: recomendación aceptada/rechazada) · `S{n}.LOTE` (confirmación por lotes) · `CIERRE.R{m}` (ronda de la verificación final) · `CANON` (término/contradicción) · `ADR-NNNN` · `EMIT` (artefactos emitidos y rutas) · `CORTE` (cierre de sesión por fase, con la siguiente acción) · `NOTA` (libre).
 
 ---
 
@@ -154,9 +154,9 @@ Lo conduce la skill `sf-programa` y lo calcula `programa.py`.
 Tras **cada** respuesta del usuario, y **antes** de formular la siguiente ronda (o pregunta/gate solitaria), en este orden:
 
 1. **Drafts según el tipo de dato**:
-   - `CONTEXT.draft.md`: **inmediato** si apareció o cambió un término (la igualdad semántica no espera).
-   - `adr/NNNN-*.md`: **inmediato** si se confirmó una decisión que cumple los 3 criterios.
-   - `SPEC.draft.md`: se **consolida al cerrar cada sección** (un solo volcado por sección). Turno a turno, la respuesta ya quedó en el journal — si la sesión cae a mitad de sección, el resume reconstruye la sección en curso desde el journal.
+   - `CONTEXT.draft.md` (`templates/context.template.md`): **inmediato** si apareció o cambió un término (la igualdad semántica no espera). Como mínimo, uno por cada módulo, rol y objeto que el usuario nombre.
+   - `adr/NNNN-*.md` (`templates/adr.template.md`): **inmediato** si se confirmó una decisión que cumple los 3 criterios.
+   - `SPEC.draft.md` (`templates/spec.template.md`; sus títulos son los que busca `validar_spec.py`): se **consolida al cerrar cada sección**, antes de darla por `completa` (un solo volcado por sección). Turno a turno, la respuesta ya quedó en el journal — si la sesión cae a mitad de sección, el resume reconstruye la sección en curso desde el journal.
 2. **`sesion.py guardar`**, con lo que ha pasado y lo que toca:
 
 ```bash
@@ -175,7 +175,7 @@ SESION
    - Con otro instalador, el script está en `.specfounder/scripts/`. En la sesión de un módulo, `guardar --modulo <id>`.
    - Cada `evento:` es una línea del journal, sin fecha. De `session.md` se nombran solo los campos que cambian (`phase: cierre`, `s2_actores: completa`); los demás se conservan. La sección de la pregunta pendiente sigue `en_curso` hasta que se responda. Las ramas, solo si cambian.
    - Escribe primero el journal y después `session.md`: si algo se corta en medio, se nota al retomar. Repetir la orden no duplica la línea.
-   - Con `✗` no se ha escrito nada: dice qué falta (la siguiente acción, un id ya respondido, un valor que no existe) y se repite corregida. Un `aviso` ya está guardado; el de que falta la ronda literal se arregla repitiendo la orden con ella entera.
+   - Con `✗` no se ha escrito nada: dice qué falta (la siguiente acción, un id ya respondido, un valor que no existe) y se repite corregida. Con `aviso` sí se ha guardado, pero algo quedó a medias y se resuelve antes de preguntar: la ronda no va literal (repite la orden con ella entera), una pregunta o una aprobación no lleva tu recomendación, una elección no está en su campo, el glosario sigue vacío, el borrador no tiene lo que se da por cerrado, o lo decidido cambia un spec ya emitido.
    - **Sin el script** (no hay python3, o la terminal no admite `<<`): las dos escrituras a mano, en ese mismo orden.
 3. **Recién entonces** formular la siguiente ronda o pregunta al usuario.
 
@@ -208,7 +208,7 @@ No hay archivos que escribir: reimprime el **cursor** (equivalente a `session.md
    - **No existe** → sesión nueva. Ir a la fase de selección del `coordinator`.
    - **Sí existe** → continuar abajo.
    - **Existe `PROGRAMA.md`** → `programa.py estado`, elegir módulo (si solo hay uno en curso, ese), y aplicar lo que sigue a su carpeta.
-2. **Cargar estado**: `sesion.py retomar` (`--modulo <id>` para un módulo) trae el resumen, la siguiente acción literal y las **últimas 15 entradas** del journal (no todo: puede ser largo). Después, `CONTEXT.draft.md`; `SPEC.draft.md` y `SYSTEM-MAP.md`, solo si la fase lo requiere. Sin el script, se leen los archivos y se compone el resumen a mano.
+2. **Cargar estado**: `sesion.py retomar` (`--modulo <id>` para un módulo) trae el resumen, la siguiente acción literal y las **últimas 15 entradas** del journal (no todo: puede ser largo). Después, `CONTEXT.draft.md` y el rol de la fase (Generador de Visión, o Entrevistador y Glosarista); `SPEC.draft.md` y `SYSTEM-MAP.md`, solo si la fase lo requiere. Sin el script, se leen los archivos y se compone el resumen a mano.
 3. **Si marca `⚠`**, `session.md` no cuenta todo lo que pasó: se pone al día con lo que dice el journal antes de preguntar nada.
 4. **Mostrar el resumen de retomada** al usuario, sin re-preguntar nada.
 5. **Retomar**: en el mismo turno, formular la pregunta exacta de "Siguiente acción". No se repite ninguna pregunta cuyo id ya aparezca en el journal.
@@ -239,12 +239,12 @@ Mi recomendación: sí, al menos lectura pública del catálogo."
 
 | Fase | Significado |
 |------|-------------|
-| `seleccion` | Eligiendo dominio, metodología y modo de proyecto (aún no empieza la entrevista). |
+| `seleccion` | Eligiendo dominio, metodología, modo de proyecto y si `.specfounder/` se versiona (aún no empieza la entrevista). |
 | `exploracion` | (Modos existente/re-spec/nuevo-con-material) `sf-map` mapea el código, o `sf-brief` organiza el material aportado → `SYSTEM-MAP.md`. |
 | `vision` | (Solo proyecto nuevo, o re-spec con Visión rota) el Generador de Visión construye o valida la Visión (Sección 1). `vision_mode` registra si fue `generada` o `aportada`. |
 | `entrevista` | Recorriendo las 6 secciones con grill-me (y confirmación por lotes en modo existente). |
-| `cierre` | Todas las secciones completas; verificación (`sf-verify`/`sf-validate`) y revisión de SPEC/CONTEXT/ADRs. |
-| `emitido` | El adaptador de metodología ya generó los artefactos finales y el handoff (y `sf-plan` si se pidió). |
+| `cierre` | Todas las secciones completas: gate G1 (`validar_spec.py`), verificación (`sf-verify`) y revisión final del usuario, en ese orden. |
+| `emitido` | El adaptador de metodología ya generó los artefactos finales y el handoff (y `sf-plan` si se pidió). Lo que se decida después y cambie el spec se corrige en su borrador y se vuelve a emitir. |
 
 ---
 
