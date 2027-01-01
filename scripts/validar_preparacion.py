@@ -211,6 +211,13 @@ Hasta 20 usuarios a la vez.
                                     encoding="utf-8")
         r, _ = comprobar(p)
         assert all(ok for ok, _ in r), r
+        # A una obra no se le piden prioridades: que lo es lo dice el session.md de su borrador.
+        (p / ".specfounder" / "SPEC.draft.md").write_text(spec.replace("Prioridad: P1\n", "La descarga.\n"), encoding="utf-8")
+        for dominio, pasa in (("software", False), ("novela", True)):
+            (p / ".specfounder" / "session.md").write_text(f"---\ndomain: {dominio}\n---\n", encoding="utf-8")
+            assert all(ok for ok, _ in comprobar(p)[0]) == pasa, (dominio, comprobar(p))
+        (p / ".specfounder" / "session.md").unlink()
+        (p / ".specfounder" / "SPEC.draft.md").write_text(spec, encoding="utf-8")
         # La arquitectura se puede citar entera; de los módulos y los flujos hay que decir cuál.
         base = (p / "TASKS.md").read_text(encoding="utf-8")
         for cubre, esperado in (("S5", ""), ("S5, S3.Exportador", ""), ("S3", "TG-1→S3 (di qué apartado)"), ("S5.Nada", "TG-1→S5.Nada"), ("la exportación", "sin traza: TG-1")):

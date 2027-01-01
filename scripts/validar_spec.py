@@ -323,6 +323,8 @@ Saldar cuentas a mano genera discusiones; esto las elimina.
     assert "cada flujo tiene sus pasos (sin escribir: Saldar)" in falta_en(a_medias, 4)
     assert falta_en(con("- **Plataforma:** web", "pendiente"), 5) == ["está sin escribir"] == falta_en(con("- **Concurrencia:** 50 usuarios", "- **Concurrencia:**"), 6)
     assert falta_en(con("- **Plataforma:** web", "- **Plataforma:** web\n- **Backend:** (propio / BaaS / serverless)"), 5) == ["queda de la plantilla «(propio / BaaS / serverless)»"]
+    assert any("por rellenar (encontradas: (propio / BaaS / serverless))" in m for ok, m in
+               validar(con("- **Plataforma:** web", "- **Plataforma:** web\n- **Backend:** (propio / BaaS / serverless)")) if not ok)
     assert any("sin escribir: [5]" in m for ok, m in validar(con("- **Plataforma:** web", "pendiente")) if not ok)
     plantilla = Path(__file__).resolve().parent.parent / "specfounder-v2" / "persistence" / "templates" / "spec.template.md"
     if plantilla.is_file():  # en un proyecto no está en ese sitio; aquí avisa si la plantilla cambia y DE_PLANTILLA no

@@ -953,6 +953,10 @@ def self_test() -> int:
         assert "el glosario sigue vacío" in lineas[2] and "context.template.md" in lineas[2] and "evento: CANON" in lineas[2], lineas
         assert [ln[len("· aviso: "):] for ln in lineas[1:]] == comprobar(memoria, memoria)[1] and "· aviso: el glosario sigue vacío" in retomar(memoria, memoria)
         assert "Escríbelo ya, con el formato" in lineas[1] and "Escríbelo ya, partiendo del spec emitido y con el formato" in sin_escribir(memoria, memoria, {**v, "project_mode": "re-spec-parcial"})[0]
+        (raiz / "CONTEXT.md").write_text("**Grupo**:\nQuienes comparten gastos.\n", encoding="utf-8")
+        assert len(sin_escribir(memoria, memoria, v)) == 1, "al rehacer parte de un spec vale el glosario ya emitido"
+        (raiz / "CONTEXT.md").unlink()
+        assert len(sin_escribir(memoria, memoria, v)) == 2 and sin_escribir(memoria, memoria, {**v, "project_mode": "glosario-urgente"}) == []
         (memoria / "SPEC.draft.md").write_text(spec.split("## 2.")[0].replace("- **SC-2:** b\n", ""), encoding="utf-8")
         assert "(§1: criterios de éxito SC-n: 1 (mínimo 2))" in comprobar(memoria, memoria)[1][0], comprobar(memoria, memoria)
         (memoria / "SPEC.draft.md").write_text(spec, encoding="utf-8")
