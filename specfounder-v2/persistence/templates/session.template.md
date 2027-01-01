@@ -1,5 +1,5 @@
 ---
-spec_founder_version: "2.8.0"
+spec_founder_version: "2.9.0"
 session_id: "AAAA-MM-DD-slug-proyecto"
 created_at: "AAAA-MM-DDTHH:MM:SSZ"
 updated_at: "AAAA-MM-DDTHH:MM:SSZ"

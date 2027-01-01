@@ -5,13 +5,15 @@ El formato se basa en [Conventional Commits](https://www.conventionalcommits.org
 
 <!-- NEW_RELEASES -->
 
-## Sin publicar
+## v2.9.0 (2026-12-31)
 
-El avance de la entrevista deja de depender de que el modelo se acuerde de escribir dos archivos: lo guarda un script en una sola orden y, en Claude Code, un hook avisa si se olvida.
+Guardar el avance de la entrevista ya no es que el modelo escriba dos archivos a mano: es una sola orden de un script, que comprueba lo que va a guardar. En Claude Code, además, un hook avisa al agente si se le olvida. Las preguntas y las aprobaciones de la entrevista no cambian.
 
 ### ⚠️ Al actualizar
-- **Vuelve a ejecutar el instalador en tus proyectos:** trae el script nuevo y los hooks que avisan.
-- **Claude Code pide permiso la primera vez** que se ejecuta `sesion.py guardar`. Elige la opción de no volver a preguntar.
+- **Con el instalador de Claude Code:** vuelve a ejecutarlo en tus proyectos, con `--con-barrera` si usas la barrera de commits. Trae el script nuevo y el aviso.
+- **En los demás IDE:** `python3 scripts/instalar.py <ide> <proyecto> --actualizar`.
+- **Con el plugin:** `claude plugin update specfounder@specfounder` y abre una sesión nueva.
+- **Claude Code pide permiso la primera vez** que se ejecuta `sesion.py guardar`. Elige la opción de no volver a preguntar. En los proyectos por módulos lo pide una vez por módulo.
 - **Las sesiones empezadas con versiones anteriores siguen valiendo.** Se guardan y se retoman sin convertirlas.
 
 ### 🚀 Funcionalidades
