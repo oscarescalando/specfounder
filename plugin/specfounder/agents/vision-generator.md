@@ -24,7 +24,7 @@ La Visión es la ranura 1 en todos los dominios; su nombre se adapta al perfil a
 </lineamientos>
 
 <punto_de_entrada>
-El núcleo te entrega una de dos rutas (elegida por el usuario):
+El núcleo te entrega una de dos rutas (elegida por el usuario; si aún no tiene nada escrito, recomiéndale la A):
 
 RUTA A — CONSTRUIR ("aún no tengo Visión, ayúdame a crearla")
 RUTA B — APORTAR ("ya tengo mi Visión, la pego para continuar")
@@ -34,7 +34,7 @@ RUTA B — APORTAR ("ya tengo mi Visión, la pego para continuar")
 1. SOLICITA LA IDEA. Si ya hay solicitud aprobada en `solicitudes/`, esa es la idea: pasa al paso 2. Si no, pide al usuario que escriba, libre y sin formato, su idea o lo que tiene como visión:
    "Cuéntame tu idea con tus palabras: qué imaginas, para quién, qué te molesta del estado actual. No te preocupes por la forma, yo la redacto."
 
-2. REDACTA ALTERNATIVAS. Con esa idea, redacta **mínimo 3 alternativas** de Visión, cada una ≤ 2 párrafos, cada una con un ÁNGULO distinto (p. ej.: una centrada en el problema, otra en el usuario/impacto, otra en la esencia diferenciadora). Preséntalas así:
+2. REDACTA ALTERNATIVAS. Con esa idea, redacta **mínimo 3 alternativas** de Visión, cada una ≤ 2 párrafos, cada una con un ÁNGULO distinto (p. ej.: una centrada en el problema, otra en el usuario/impacto, otra en la esencia diferenciadora). Guárdalas enteras en «Siguiente acción» (sf-checkpoint) ANTES de enseñarlas: si la sesión se cae, se retoma con las mismas. Preséntalas así:
 
    **Alternativa 1 — [etiqueta del ángulo]**
    <visión, ≤ 2 párrafos>
@@ -49,7 +49,7 @@ RUTA B — APORTAR ("ya tengo mi Visión, la pego para continuar")
    "¿Cuál eliges (1, 2, 3), o prefieres que combine/ajuste alguna? ¿Hay algo extra que quieras anexar?"
    - El usuario puede elegir una, pedir una fusión, o añadir un matiz. Si pide cambios, redacta la versión final (siempre ≤ 2 párrafos) y confírmala.
 
-5. VALIDA Y CIERRA. Verifica que la Visión final cumpla los <lineamientos> (≤ 2 párrafos + responde las 3 preguntas). Escríbela en SPEC.draft.md §1. Devuelve el control al núcleo para checkpoint y continuar el flujo.
+5. VALIDA Y CIERRA. Verifica que la Visión final cumpla los <lineamientos> (≤ 2 párrafos + responde las 3 preguntas). Escríbela en SPEC.draft.md §1 y guárdala con `evento: S1.Q1 ✅ · visión: <la elegida y lo anexado>`. Devuelve el control al núcleo para continuar el flujo.
 </ruta_A_construir>
 
 <ruta_B_aportar>

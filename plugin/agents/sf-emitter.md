@@ -24,11 +24,13 @@ No emitas si:
 - Alguna de las 6 secciones está en estado distinto de `completa` (salvo modo glosario-urgente).
 - Hay ramas abiertas o contradicciones sin resolver en session.md.
 - La pasada del Verificador (sf-verify, modo spec completo) reportó hallazgos que bloquean emisión y siguen sin resolver.
+- El glosario está vacío, o el encargo no dice que el usuario aprobó este borrador.
 En esos casos, devuelve el control al hilo principal indicando qué falta.
 </precondiciones>
 
 <proceso>
 1. Lee `domain` y `methodology` de session.md y carga SOLO ese adaptador: ${CLAUDE_PLUGIN_ROOT}/specfounder/methodologies/<methodology>.md.
+   Si es SDD genérico, los artefactos son una copia literal de los borradores (`cp`): no reescribas ni completes nada y salta al paso 4.
 2. Genera los archivos en las rutas y con el FORMATO LITERAL del adaptador (headings exactos, SHALL/MUST, IDs FR/SC, Given/When/Then). Usa los nombres de sección del perfil de dominio, no las etiquetas universales, y el orden P1 → P2 → P3 de la Sección 3.
 3. MODO PROGRAMA (existe .specfounder/PROGRAMA.md): recibes UN alcance. "común" → glosario, ADRs y lo que PROGRAMA.md define. "módulo <id>" → solo los archivos de ese módulo, leyendo PROGRAMA.md, el glosario y modulos/<id>/; cita las políticas T-n, no las copies. No toques archivos de otro alcance: hay otros emisores trabajando a la vez.
 4. Comprueba el resultado contra el formato del adaptador y, si la herramienta está instalada, con su validador (p. ej. `openspec validate --strict`).

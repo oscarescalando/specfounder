@@ -189,7 +189,7 @@ En la raíz del **proyecto objetivo** (no en este repo) se crea:
 
 Detalle completo del esquema y los protocolos: [`specfounder-v2/persistence/STATE-SCHEMA.md`](specfounder-v2/persistence/STATE-SCHEMA.md).
 
-> **¿Versionar `.specfounder/` en git?** Es una decisión que el agente te pregunta al crear el directorio: versionarlo hace que la sesión sobreviva a cambios de máquina y sea compartible en equipo (recomendado en equipos); ignorarlo deja el progreso local. Los artefactos finales (los que emite el Adaptador) sí se versionan siempre.
+> **¿Versionar `.specfounder/` en git?** Es una decisión que el agente te pregunta al empezar: versionarlo hace que la sesión sobreviva a cambios de máquina y sea compartible en equipo (recomendado en equipos); ignorarlo deja el progreso local. Los artefactos finales (los que emite el Adaptador) sí se versionan siempre.
 
 ---
 
@@ -297,12 +297,13 @@ Cada guía indica exactamente dónde colocar los prompts:
    - **Dominio:** código o creativo, y el subtipo (software · novela · serie-imagenes · guion-video · custom).
    - **Metodología** (solo si es código): OpenSpec · Spec-Kit · SDD genérico.
    - **Modo:** proyecto nuevo · **nuevo con material** (ya tienes escrito qué construir — p. ej. un microservicio con sus APIs documentadas; `sf-brief` lo organiza y solo pregunta lo que falte) · existente · re-spec parcial · glosario urgente.
-   - Tras crear `.specfounder/`, el agente ofrece registrar tu **solicitud original** (`sf-solicitud`): tu texto queda intocable, el prompt normalizado se aprueba contigo antes de seguir — trazabilidad entre lo que pediste y lo que el spec dice. La entrevista corre en **rondas** (hasta 4 preguntas respondibles con recomendación; las aprobaciones van solas) y cada fase cierra sesión con la siguiente acción exacta (**corte por fase**).
+   - **Git** (solo si el proyecto es un repositorio): versionar `.specfounder/` o ignorarla.
+   - Después, el agente ofrece registrar tu **solicitud original** (`sf-solicitud`): tu texto queda intocable, el prompt normalizado se aprueba contigo antes de seguir — trazabilidad entre lo que pediste y lo que el spec dice. La entrevista corre en **rondas** (hasta 4 preguntas respondibles con recomendación; las aprobaciones van solas) y cada fase cierra sesión con la siguiente acción exacta (**corte por fase**).
 4. *(Proyecto existente)* el agente **mapea el material** con `sf-map`: inventario + exploradores en paralelo → `SYSTEM-MAP.md` con evidencia; las inferencias pasan por `sf-verify`. En la entrevista, cada sección arranca **confirmando por lotes** lo ya respondido.
 5. *(Proyecto nuevo)* el agente lanza el **Generador de Visión**: eliges entre construir la Visión (3+ alternativas + recomendación) o aportar la tuya. La Visión final (≤ 2 párrafos) fija la Sección 1.
 6. **Entrevista grill-me** por las secciones restantes (con el vocabulario del dominio). Rondas de hasta 4 preguntas, siempre con recomendación. Captura además **criterios de éxito medibles**, **fuera de alcance** y **prioridades P1/P2/P3**. El glosario/canon y las decisiones irreversibles se construyen en paralelo.
 7. **Si se corta la sesión:** vuelve a activar el agente (o usa la skill `sf-resume`). Verás el resumen y continuarás donde quedaste.
-8. **Cierre:** `sf-verify` hace la pasada anti-contradicciones y revisas SPEC/Biblia + glosario + decisiones.
+8. **Cierre:** `validar_spec.py` comprueba que no falte nada, `sf-verify` busca contradicciones y, al final, tú revisas y apruebas SPEC/Biblia + glosario + decisiones. Se emite justo lo que apruebas.
 9. **Emisión:** el Adaptador genera los artefactos con el **formato literal** del destino, `sf-validate` los comprueba (incluye `openspec validate` si aplica) y entrega el **handoff** con el siguiente paso concreto (`/speckit.plan`, `/opsx:propose`, o `sf-plan` en SDD genérico).
 10. **Construcción en el destino (opcional, v2.4):** si el destino no tiene herramienta propia, el mismo kit acompaña la construcción: `sf-implementar`/`sf-implementar-fase` ejecutan TASKS.md tarea a tarea (gate G7 de trazabilidad primero, un commit por tarea), `sf-revisar` revisa según el riesgo del diff, `sf-documentar` pone los docs al día por fase, y `sf-retro` + `sf-crear-regla` convierten lo aprendido en reglas del proyecto. Para cambios chicos sin spec completo: `sf-plan-corto`.
 
