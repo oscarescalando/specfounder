@@ -12,7 +12,7 @@ Uso (RUTA = proyecto; por defecto, la carpeta actual):
       current_question_id: S3.R3
 
       ## Siguiente acción
-      <la ronda que vas a preguntar, literal: con sus opciones y tu recomendación>
+      <la ronda entera, tal como la verá el usuario: preguntas, opciones y tu recomendación>
 
       ## Ramas abiertas
       - [ ] <lo que queda por cerrar>
@@ -23,7 +23,9 @@ Uso (RUTA = proyecto; por defecto, la carpeta actual):
         Lo que no se nombra se conserva.
       - «Ramas abiertas», solo si cambian; «ninguna» las vacía. Con solo NOTA, CANON o ADR-NNNN la
         pregunta pendiente sigue siendo la misma: basta el evento.
-      - Si algo no cuadra dice qué, y no escribe nada.
+      - Si algo no cuadra dice qué, y no escribe nada. Tampoco si toca preguntar y la siguiente acción
+        cuenta lo que harás («Preguntar el modo») en vez de llevar la pregunta.
+      - Al empezar la Visión o la entrevista dice qué guion se abre antes de preguntar.
   sesion.py comprobar [RUTA] [--modulo ID]   ¿se puede retomar?, ¿se ha quedado atrás respecto al journal?, ¿está en
                                              los borradores lo que se da por cerrado?
   sesion.py retomar [RUTA] [--modulo ID]     resumen para el usuario, siguiente acción literal y final del journal
@@ -90,6 +92,18 @@ MAX_LINEAS = 60  # de session.md, sin contar la ronda pendiente
 ULTIMAS = 15  # entradas del journal que enseña `retomar`
 BLOQUES = {"riesgo": "la matriz de riesgo", "observabilidad": "observabilidad"}  # opcionales: se ofrecen al emitir código
 ROLES = {"vision": ("vision-generator",), "entrevista": ("interviewer", "glossarist")}  # los que dialogan con el usuario, por fase
+PERFILES = {**{d: d for d in CREATIVOS}, "custom": "_custom"}  # en una obra las preguntas salen de su perfil; las de software, del Entrevistador
+ABRE, DICEN = "Abre ya, antes de preguntar:", "Ahí está qué hay que preguntar y con qué se cierra cada sección"
+# Pedirle algo también es preguntar («Pega aquí el texto»); contar lo que hará el agente («Preguntar el modo») o el usuario («si lo aprueba»), no.
+PIDE = re.compile(r"\?|(?<!\busuario )(?<!\bsi )(?<!\bque )(?<!\blo )(?<!\bla )\b(?:pega|escribe|responde|contesta|elige|escoge|confirma|corrige|indica|revisa|aprueba"
+                  r"|comparte|describe)(?:me|nos|lo|la|los|las)?\b|\b(?:di|cuenta|explica|pasa|manda)(?:me|nos)(?:l[oa]s?)?\b|\bsi no corriges\b")
+LO_QUE_HARA = re.compile(r"\b(?:preguntar|pedir|presentar|mostrar|formular|ofrecer|plantear|proponer|generar|redactar)\b")
+ANTES_TRABAJA = re.compile(r"\A\W*(?:sf-)?emit|\bsf-(?:map|brief|drift|validate|verify)\b|\.py\b|\b(?:mapear|verificar)\b")
+# «Aprobar» en pasado («el borrador aprobado», «ya lo aprobó») nombra lo hecho; «¿queda aprobado?» o «lo doy por aprobado», lo que falta
+APROBAR = re.compile(r"\b(?:aprueb[ao]s?\b|aprob(?!ad[oa]s?\b|o\b|aste\b|aron\b)\w+)|(?:\bquedan? |\bpor |¿)aprobad[oa]s?\b")
+# Lo que una rama deja por cerrar, aunque en la misma línea vaya la revisión final; «a decidir», con su propuesta en el spec, puede esperar al plan
+SIN_CERRAR = re.compile(r"(?<!\ba )(?<!\bpor )\b(?:decidir|confirmar|aclarar|elegir|resolver)\b(?! (?:con )?(?:el |la |su )?(?:aprob|revis|spec|emi|borrador|usuario))")
+VERIFICADO = re.compile(r"\bverify\d*\b|\bverificacion\b|\bverificador\b|\b\d+ refutados?\b")  # cómo queda en el journal una pasada del verificador
 REINTENTO = timedelta(minutes=15)  # el mismo guardado otra vez: no se repite en el journal
 
 
@@ -440,7 +454,7 @@ def sin_escribir(carpeta: Path, memoria: Path, v: dict) -> list[str]:
         return []  # nada que emitir, o lo común de un programa, que no lleva SPEC.draft.md
     spec, modulo = leer(carpeta / "SPEC.draft.md"), carpeta != memoria
     obra = v["domain"] in CREATIVOS or v["methodology"] == "creative-bible"
-    cerradas = {i: validar_spec.falta_en(spec, i, modulo, obra) for i, s in enumerate(SECCIONES, 1) if v[s] == "completa"}
+    cerradas = {i: validar_spec.falta_en(spec, i, modulo, obra, v["domain"] == "software") for i, s in enumerate(SECCIONES, 1) if v[s] == "completa"}
     r, faltan = [], " · ".join(f"§{i}: {'; '.join(f)}" for i, f in cerradas.items() if f)
     if faltan:
         r.append(f"SPEC.draft.md no tiene lo que se da por cerrado ({faltan}). Escríbelo ya"
@@ -455,9 +469,47 @@ def sin_escribir(carpeta: Path, memoria: Path, v: dict) -> list[str]:
 
 
 def pide_aprobar(accion: str) -> bool:
-    """¿Lo que toca ahora es aprobar algo? Anunciar que se aprobará después, o recordar que ya se aprobó, no cuenta."""
-    return any(re.search(r"\b(?:aprueb[ao]s?\b|aprob\w+)", f) and not re.search(r"\b(?:despues|luego|siguiente|ya (?:l[oa]s? )?(?:ha |esta )?aprob\w+)\b", f)
-               for f in re.split(r"[.\n]", plano(accion)))
+    """¿Lo que toca ahora es aprobar algo? Anunciar que se aprobará después, o nombrar lo que ya se aprobó, no cuenta."""
+    return any(APROBAR.search(f) and not re.search(r"\b(?:despues|luego|siguiente)\b", f) for f in re.split(r"[.\n]", plano(accion)))
+
+
+def sin_verificar(journal: list[str]) -> str:
+    """Lo que falta por verificar antes de pedir la aprobación final: el spec, o lo que han cambiado las rondas del cierre si solo se ha hecho una pasada y fue antes."""
+    desde = next((i for i, e in enumerate(journal) if e.startswith("S6.")), -1)  # la de las inferencias va antes de la entrevista y no es esta
+    pasadas = [i for i, e in enumerate(journal) if i > desde and VERIFICADO.search(plano(e))]
+    if not pasadas:
+        return "no consta que el spec se haya verificado: hazlo antes de pedir la aprobación final (sf-verify, o el sombrero Verificador) y anota el resultado con `evento: NOTA · sf-verify: …`"
+    rondas = dict.fromkeys(".".join(id_de(e).split(".")[:2]) for e in journal[pasadas[-1] + 1:] if e.startswith("CIERRE."))
+    if len(pasadas) > 1 or not rondas or re.search(r"\bsegunda\b|\b2\W?[ªa] ", plano(journal[pasadas[-1]])):
+        return ""
+    return (f"después de verificar el spec se contestó {' · '.join(rondas)}: si cambió alguna regla, antes de pedir la aprobación final repite la verificación, "
+            "una vez y solo sobre esos cambios, y anota el resultado con `evento: NOTA · sf-verify, 2.ª pasada: …`")
+
+
+def es_literal(accion: str) -> bool:
+    """¿Se le puede enseñar tal cual al usuario? Lleva una pregunta o le pide algo o, al menos, da opciones y recomienda una."""
+    t = plano(accion)
+    opciones = re.findall(r"(?:^|[\s(])(?:\d|[a-f])\)|^[ \t]*[-*][ \t]", t, flags=re.MULTILINE)
+    return bool(PIDE.search(t)) or len(opciones) > 1 and "recom" in t and not LO_QUE_HARA.search(t)
+
+
+def toca_preguntar(v: dict, accion: str) -> bool:
+    """En la selección, la Visión y la entrevista lo siguiente es una pregunta, salvo que antes toque mapear o verificar; en el cierre, al menos la aprobación, hasta que toca emitir."""
+    return {"seleccion": v["project_mode"] in ("", "nuevo"), "vision": True, "entrevista": bool(v["current_question_id"]),
+            "cierre": pide_aprobar(accion)}.get(v["phase"], False) and not ANTES_TRABAJA.search(plano(accion))
+
+
+def falta_git(memoria: Path, accion: str, journal: list[str]) -> bool:
+    """¿Es un repositorio y nadie ha decidido si `.specfounder/` va en él? Vale que ya conste, que esté en .gitignore o que se pregunte ahora."""
+    raiz, hasta = memoria.parent, []
+    for p in (raiz, *raiz.parents):
+        if p == Path.home():
+            return False
+        hasta.append(p)
+        if (p / ".git").exists():
+            return not (any("specfounder_git" in e for e in journal) or any(".specfounder" in leer(q / ".gitignore") for q in hasta)
+                        or re.search(r"\.specfounder|\bgit|\bversion[ae]|\bignorar", plano(accion)))
+    return False
 
 
 def abiertas(s: dict) -> list[str]:
@@ -558,6 +610,10 @@ def guardar(carpeta: Path, memoria: Path, entrada: str, ahora: datetime | None =
         errores.append("falta el apartado `## Siguiente acción` con la ronda que toca ahora, literal")
     elif hueca(accion):
         errores.append("`## Siguiente acción` está sin rellenar: escribe la ronda que toca ahora, literal")
+    abre = guion(v["phase"], memoria.parent, dominio=v["domain"]) if nueva or v["phase"] != antes["phase"] else []
+    if p["accion"] is not None and not hueca(accion) and toca_preguntar(v, accion) and not es_literal(accion):
+        errores.append("`## Siguiente acción` no pregunta nada: pon la ronda entera, tal como la verá el usuario (preguntas, opciones y tu recomendación), no lo que vas a "
+                       "hacer tú. Si la sesión se corta, es lo único que queda para repetirla" + (f". Antes abre {' · '.join(abre)}: ahí está lo que toca preguntar" if abre else ""))
     toca, previa = v["current_question_id"].upper(), antes["current_question_id"].upper()
     antiguo = "" if entradas(journal) else log_antiguo(s)
     cerradas = respondidas([e["texto"] for e in entradas(historial(s, journal))] + eventos)
@@ -575,8 +631,8 @@ def guardar(carpeta: Path, memoria: Path, entrada: str, ahora: datetime | None =
     nombre, nombre_antes = (x["project_name"] or memoria.parent.name for x in (v, antes))
     if v["project_root"] != ".":
         avisos.append("project_root llevaba una ruta de este equipo: ahora es «.»")
-    if not antes["phase"] == v["phase"] == "emitido":  # después de emitir mandan los artefactos, no los borradores
-        v.update({k: str(n) for k, n in programa_mod.cuentas(memoria).items()})
+    ya_emitido = antes["phase"] == v["phase"] == "emitido"  # entonces los borradores pueden estar ya archivados: la cuenta solo sube
+    v.update({k: str(n) for k, n in programa_mod.cuentas(memoria).items() if not ya_emitido or n > int(v[k] or 0)})
     v.update(project_root=".", updated_at=sello)
     if nueva:
         v.update(created_at=sello, session_id=f"{sello[:10]}-{re.sub(r'[^a-z0-9]+', '-', plano(nombre)).strip('-')}")
@@ -603,31 +659,40 @@ def guardar(carpeta: Path, memoria: Path, entrada: str, ahora: datetime | None =
     if antiguo:
         avisos.append(f"session.md llevaba dentro su log, como en la v2.0: sus {len(entradas(antiguo))} entradas están ahora en journal.md")
 
-    if previa and previa != toca and previa not in cerradas and not {"SEL", "EMIT", previa.split(".")[0]} & {i.split(".")[0] for i in ids}:
+    if previa and previa != toca and previa not in cerradas and not {"SEL", previa.split(".")[0]} & {i.split(".")[0] for i in ids}:
         avisos.append(f"{previa} no consta como respondida en el journal; si lo está, guarda `evento: {previa} · …`")
     hechas = 6 if v["phase"] in ("cierre", "emitido") and not cerrada else int(v["current_section"]) - 1 if v["current_section"] > antes["current_section"] else 0
     avisos += [f"{k} se queda en «{v[k]}»; si ya está cerrada, guarda `{k}: completa`" for k in SECCIONES[:hechas] if v[k] != "completa"]
     if p["accion"] is not None and ("?" in accion or pide_aprobar(accion)) and not re.search(r"recom(?:iend|end)", plano(accion)):
         avisos.append("la siguiente acción pregunta sin tu recomendación: repite la orden, ya sin `evento:`, con «Mi recomendación: …» en cada pregunta, y "
                       "hazla así. En una aprobación, di qué conviene mirar antes de aceptar. Si es un dato que solo tiene el usuario, sigue")
-    elif p["accion"] is not None and (toca and v["phase"] != "emitido" or v["phase"] in ("seleccion", "vision")) and "?" not in accion:
+    elif p["accion"] is not None and toca and v["phase"] != "emitido" and not PIDE.search(plano(accion)):
         avisos.append("la siguiente acción no lleva ninguna pregunta. Si es un resumen de la ronda, repite la orden, ya sin `evento:`, con la ronda "
                       "entera (preguntas, opciones y recomendación): al retomar se enseña tal cual")
     if v["phase"] == "seleccion" and not v["project_name"] and pide_aprobar(accion):
         avisos.append("la aprobación de la solicitud va sola y aún no hay project_name: en este turno pregunta el nombre, con uno propuesto por ti, y lo "
                       "que el pedido deje ambiguo (`current_question_id: S0.Qa1`), sin pedir aprobar nada; la aprobación, en el siguiente")
-    sueltas = [ln for ln in abiertas(s) if not re.search(r"\b(?:aprob|aprueb|revision|emi(?:tir|sion))", plano(ln))]
+    elegido = all(v[k] for k in ("domain", "methodology", "project_mode"))
+    if carpeta == memoria and elegido and antes["phase"] == "seleccion" and v["phase"] in ("seleccion", "exploracion", "vision", "entrevista") \
+            and falta_git(memoria, accion, [e["texto"] for e in entradas(leer(f_journal))]):
+        avisos.append("el proyecto es un repositorio y no consta qué se hace con `.specfounder/`: pregúntalo ahora, en su propio turno y con tu recomendación "
+                      "(versionarla si en git hay varios autores; si no, ignorarla: añade tú la línea a .gitignore). La respuesta va en el evento: `evento: SEL · specfounder_git=versionar`, o `=ignorar`")
+    sueltas = [ln for ln in abiertas(s) if SIN_CERRAR.search(plano(ln)) or not re.search(r"\b(?:aprob|aprueb|revision|emi(?:tir|sion))", plano(ln))]
     if v["phase"] == "cierre" and sueltas and pide_aprobar(accion):
         rama = corto(re.sub(r"^\s*[-*]\s*(?:\[ ?\]\s*)?", "", sueltas[0]))
         avisos.append(f"la aprobación final va sola y sin ramas abiertas, y queda «{rama}»: pregúntalo antes, en su ronda de CIERRE; "
                       "si espera al plan, escríbelo en el spec con tu propuesta y cierra la rama")
+    elif v["phase"] == "cierre" and p["accion"] is not None and pide_aprobar(accion):
+        avisos += filter(None, [sin_verificar([e["texto"] for e in entradas(leer(f_journal))])])
     avisos += sin_escribir(carpeta, memoria, {**v, "phase": antes["phase"]} if v["phase"] == "emitido" else v)
     elecciones = ("domain", "methodology", "project_mode")
     if "SEL" in ids and not {*elecciones, "scope"} & set(campos) and not all(v[k] for k in elecciones):
         avisos.append(f"la elección está en el journal, pero no en session.md: si fija {', '.join(elecciones[:2])} o {elecciones[2]}, repite la orden con ese campo y sin `evento:`")
     decide = "EMIT" not in ids and not {"riesgo", "observabilidad"} & set(campos) and not all(map(NO_DECIDE.match, eventos))
     if decide and antes["phase"] == v["phase"] == "emitido" and v["scope"] != "programa":
-        avisos.append("el spec ya está emitido: si esto cambia lo que dice, corrígelo en su borrador (SPEC, CONTEXT o adr/) y vuelve a emitirlo; quien construye no lee el journal")
+        quedan = validar_spec.por_decidir(leer(carpeta / "SPEC.draft.md"))
+        avisos.append("el spec ya está emitido: si esto cambia lo que dice, corrígelo en su borrador (SPEC, CONTEXT o .specfounder/adr/) y vuelve a emitirlo; quien construye no lee el journal"
+                      + (f". Lo que su borrador aún deja sin decidir: {' · '.join(map(validar_spec.cita, quedan[:3]))}" if quedan else ""))
     faltan = [k for k in sin_contestar(v) if v["phase"] == "emitido" and k not in plano(accion)]
     preguntados = [k for k in faltan if k in plano(pendiente)]
     if antes["phase"] != "emitido" and faltan:
@@ -643,6 +708,7 @@ def guardar(carpeta: Path, memoria: Path, entrada: str, ahora: datetime | None =
     hecho = "ya estaba en el journal" if repetido else f"{len(eventos)} evento{'' if len(eventos) == 1 else 's'}" if eventos else "solo session.md"
     return [], [f"Guardado{f' en {carpeta}' if nueva else ''} · {hecho} · {v['phase']} {''.join(progreso(v))}"
                 f"{' · toca ' + v['current_question_id'] if toca and v['phase'] != 'emitido' else ''} · glosario {v['glossary_terms']} · ADR {v['adr_count']}",
+                *([f"{ABRE} {' · '.join(abre)}. {DICEN}. Si con eso cambia la ronda que acabas de guardar, repite la orden con la nueva, ya sin `evento:`"] if abre else []),
                 *(f"· aviso: {a}" for a in avisos)]
 
 
@@ -693,12 +759,15 @@ def ultima_decision(lista: list[dict]) -> str:
     return next((x for x in reversed(textos) if not NO_DECIDE.match(x)), textos[-1] if textos else "")
 
 
-def guion(fase: str, raiz: Path, scripts: Path = Path(__file__).resolve().parent) -> list[str]:
-    """Los roles que se abren al retomar esa fase, donde los dejó la instalación. En el prompt portable van dentro de él."""
-    for carpeta in (scripts.parent / "agents", scripts.parent / "specfounder" / "agents", scripts.parent / "specfounder-v2" / "agents"):
-        roles = [carpeta / f"{r}.md" for r in ROLES.get(fase, ())]
-        if roles and all(f.is_file() for f in roles):
-            return [f.relative_to(raiz).as_posix() if raiz in f.parents else str(f) for f in roles]
+def guion(fase: str, raiz: Path, scripts: Path = Path(__file__).resolve().parent, dominio: str = "") -> list[str]:
+    """Los roles que se abren en esa fase, y el perfil si es una obra, donde los dejó la instalación. En el prompt portable van dentro de él."""
+    piezas = [f"agents/{r}.md" for r in ROLES.get(fase, ())]
+    if piezas and dominio in PERFILES:
+        piezas.append(f"domains/{PERFILES[dominio]}.md")
+    for carpeta in (scripts.parent, scripts.parent / "specfounder", scripts.parent / "specfounder-v2"):
+        hay = [carpeta / x for x in piezas]
+        if hay and all(f.is_file() for f in hay):
+            return [f.relative_to(raiz).as_posix() if raiz in f.parents else str(f) for f in hay]
     return []
 
 
@@ -731,9 +800,9 @@ def retomar(carpeta: Path, memoria: Path) -> str:
              if t and not cual(t) and not t.startswith("# ") and any(ln.strip() for ln in ls) and (propio or not del_log(t))]
     if otros:
         salida.append(f"session.md tiene además: {' · '.join(otros)}")
-    roles = guion(v["phase"], memoria.parent)
+    roles = guion(v["phase"], memoria.parent, dominio=v["domain"])
     if roles:
-        salida.append(f"Abre ya, antes de preguntar: {' · '.join(roles)}. Dicen qué falta por preguntar y con qué se cierra cada sección")
+        salida.append(f"{ABRE} {' · '.join(roles)}. {DICEN}")
     faltan = sin_contestar(v) if emitido and not hay_tareas(carpeta, memoria) else []
     if faltan:
         salida.append(f"Antes del plan falta una pregunta, aunque el usuario ya lo haya pedido: si se aplica {' y '.join(BLOQUES[k] for k in faltan)}. En un "
@@ -855,7 +924,7 @@ def self_test() -> int:
 
     minuto = lambda m: datetime(2026, 7, 9, 10, m, tzinfo=timezone.utc)  # noqa: E731
     spec = ("## 1. Visión\n- **Visión:** x\n- **SC-1:** a\n- **SC-2:** b\n### Fuera de alcance\n- c\n\n## 2. Usuarios\nx\n\n## 3. Funcionalidades\n"
-            "### Módulo: Caja — Prioridad: P1\n- abre y cierra\n### Módulo: Informes — Prioridad: P2\n- suma\n\n## 4. Flujos\n### Flujo: abrir\n1. abre\n- error: x\n\n## 5. Arquitectura\nx\n\n## 6. Requisitos\nx\n")
+            "### Módulo: Caja — Prioridad: P1\n- abre y cierra\n### Módulo: Informes — Prioridad: P2\n- suma\n\n## 4. Flujos\n### Flujo: abrir\n1. abre\n- error: x\n\n## 5. Arquitectura\nWeb, con un backend propio y los datos en SQL\n\n## 6. Requisitos\nx\n")
     literal = ('1. ¿Precio «en $»? Vale $HOME, `rm -rf`, "comillas" y C:\\ruta; sí && no\n   a) sí. Mi recomendación: a\n\n## Detalle\n```\n# no es un título\n```\n'
                "<!-- wp:x --> al empezar línea\n> una cita")
 
@@ -867,6 +936,10 @@ def self_test() -> int:
     for f in (Path(__file__).resolve().parent.parent / "specfounder-v2" / "domains").glob("*.md"):
         filas = re.findall(r"^\| [1-6] [^|]*\| \*\*(.+?)\*\*", f.read_text(encoding="utf-8"), flags=re.MULTILINE)
         assert f.stem not in ETIQUETAS or tuple(filas) == ETIQUETAS[f.stem], f"etiquetas de {f.name}: {filas}"
+    # Y los títulos que se escriben en el SPEC son esos: los da el prompt, sin depender de que se abra la plantilla
+    for ruta, forma in (("persistence/templates/spec.template.md", "## {}. {}"), ("core/coordinator.md", "{} {}")):
+        texto = leer(Path(__file__).resolve().parent.parent / "specfounder-v2" / ruta)
+        assert not texto or all(forma.format(i, n) in texto for i, n in enumerate(ETIQUETAS["software"], 1)), f"{ruta} da otros nombres a las secciones"
     esquema = leer(Path(__file__).resolve().parent.parent / "specfounder-v2" / "persistence" / "STATE-SCHEMA.md")
     if esquema:  # su ejemplo es una sesión que se puede retomar, y se presenta tal como dice
         with tempfile.TemporaryDirectory() as d:
@@ -900,6 +973,24 @@ def self_test() -> int:
             (["SEL · a", "VIS.3 ✅ · visión", "NOTA ✅ · c"], 1), (["S1.R1 ✅ · a", "SOL · pedido", "MAP · x", "EMIT ✅ · y", "CORTE · z"], 0),
             (["SEL · a", "SOL ✅ · aprobada"], 1), (["CANON · a", "DECISIÓN · b", "NOTA · c"], 1), (["NOTA · a", "NOTA · b"], 1)):
         assert ultima_decision([{"texto": x} for x in textos]) == textos[esperado], textos
+    for t, literal_ in (
+            ("¿Web o móvil?", True), ("Pega aquí tu Visión", True), ("Cuéntame tu idea con tus palabras", True), ("El lote: x\nSi no corriges nada, lo doy por confirmado", True),
+            ("Metodología:\n- OpenSpec\n- SDD genérico\nMi recomendación: la segunda", True), ("Medirlo así: 1) en 30 segundos; 2) con 3 toques. Recomiendo la 1", True),
+            ("Metodología: OpenSpec o SDD genérico. Mi recomendación: la segunda", False), ("Presentar 1) Nuevo, 2) Existente. Mi recomendación: 1", False), ("Preguntar el modo", False),
+            ("Pedir la aprobación; si el usuario aprueba, seguir", False), ("Enseñar la Visión y, si la confirma, pasar a la entrevista", False), ("Ronda S3.R1", False), ("- S1.Q2 usuario\n- S1.Q4 criterios", False)):
+        assert es_literal(t) == literal_, t
+    for fase, campos, accion, toca in (
+            ("seleccion", {}, "Preguntar el modo", True), ("seleccion", {"project_mode": "nuevo"}, "Registrar la solicitud", True), ("seleccion", {"project_mode": "existente"}, "Leer el código", False),
+            ("vision", {}, "Redactar tres alternativas", True), ("exploracion", {}, "Leer el material", False), ("entrevista", {"current_question_id": "S3.R1"}, "Ronda S3.R1", True),
+            ("entrevista", {}, "Reunir los términos", False), ("entrevista", {"current_question_id": "S1.R1"}, "sf-map del módulo de pagos", False), ("cierre", {"current_question_id": "CIERRE.R1"}, "Repasar el spec", False),
+            ("cierre", {}, "Pedir la aprobación final", True), ("cierre", {}, "Verificar el spec y pedir la aprobación final", False), ("emitido", {}, "Ofrecer el plan", False),
+            ("cierre", {}, "Pedir la aprobación final y emitir", True), ("cierre", {}, "EMIT · emite el borrador aprobado y genera el handoff", False),
+            ("cierre", {}, "sf-emit, con la aprobación del usuario", False), ("cierre", {}, "Generar los artefactos del spec que el usuario aprobó", False)):
+        assert toca_preguntar({**DE_PARTIDA, "phase": fase, **campos}, accion) == toca, (fase, campos, accion)
+    for t, pide in (
+            ("¿Lo aprobamos?", True), ("Aprueba el spec o dime qué cambio", True), ("¿Aprobado?", True), ("¿Queda aprobado el spec?", True), ("Si no dices nada, lo doy por aprobado", True), ("Pedir la aprobación", True),
+            ("Emitir el borrador aprobado", False), ("El usuario ya lo aprobó", False), ("Como ya aprobaste la Visión, ¿quién la usa?", False), ("¿Cómo lo llamamos? Después pido su aprobación", False)):
+        assert pide_aprobar(t) == pide, t
     for fase, n, toca, antes, queda in (
             ("vision", "1", "VIS.1", "pendiente", "en_curso"), ("entrevista", "2", "S2.R1", "completa", "en_curso"),
             ("entrevista", "3", "S2.Qa1", "completa", "completa"), ("cierre", "3", "S3.Q1", "completa", "completa")):
@@ -930,7 +1021,7 @@ def self_test() -> int:
         cod, salida = correr("guardar", str(raiz), entrada="evento: SEL · mode=nuevo\nproject_mode: nuevo\ncurrent_question_id: S1.Q1\n## Siguiente acción\nx")
         assert cod == 1 and "falta methodology" in salida, salida
         cod, salida = correr("guardar", str(raiz), entrada="## Siguiente acción\nPreguntar la metodología")
-        assert cod == 0 and "ninguna pregunta" in salida and "ya sin `evento:`" in salida, ("en la selección no hay id, pero la pregunta también va entera", salida)
+        assert cod == 1 and "no pregunta nada" in salida and "Antes abre" not in salida and leer(sesion) == texto, ("en la selección no hay id, pero la pregunta también va entera", salida)
 
         # Desde una subcarpeta se guarda en la misma sesión, y se deducen la fase y la sección
         assert raiz_proyecto(dentro) == raiz
@@ -941,8 +1032,9 @@ def self_test() -> int:
         assert cod == 0 and "2 eventos" in salida and (v["phase"], v["current_section"], v["s1_vision"], v["methodology"]) == ("vision", "1", "en_curso", "openspec"), (salida, v)
         assert "# Sesión: Caja 'Ágil'\n" in leer(sesion) and v["project_name"] == "Caja 'Ágil'"
 
-        def paso(texto: str, m: int) -> tuple[list[str], list[str]]:
-            return guardar(memoria, memoria, texto, minuto(m))
+        def paso(texto: str, m: int) -> tuple[list[str], list[str]]:  # sin la línea de los guiones, que depende de la instalación
+            errores, lineas = guardar(memoria, memoria, texto, minuto(m))
+            return errores, [ln for ln in lineas if not ln.startswith(ABRE)]
 
         journal.write_text(re.sub(r"^- \S+", "- 2026-07-09T10:00:00Z", leer(journal), flags=re.MULTILINE), encoding="utf-8")  # a partir de aquí, el reloj es fijo
 
@@ -959,6 +1051,10 @@ def self_test() -> int:
         assert len(sin_escribir(memoria, memoria, v)) == 2 and sin_escribir(memoria, memoria, {**v, "project_mode": "glosario-urgente"}) == []
         (memoria / "SPEC.draft.md").write_text(spec.split("## 2.")[0].replace("- **SC-2:** b\n", ""), encoding="utf-8")
         assert "(§1: criterios de éxito SC-n: 1 (mínimo 2))" in comprobar(memoria, memoria)[1][0], comprobar(memoria, memoria)
+        (memoria / "SPEC.draft.md").write_text(spec.replace("Web, con un backend propio y los datos en SQL", "Web"), encoding="utf-8")
+        for dominio, falta in (("software", True), ("custom", False)):
+            dicho = "".join(sin_escribir(memoria, memoria, {**v, SECCIONES[4]: "completa", "domain": dominio}))
+            assert ("§5: la arquitectura dice" in dicho) == falta, (dominio, dicho)
         (memoria / "SPEC.draft.md").write_text(spec, encoding="utf-8")
         assert v["updated_at"] == "2026-07-09T10:01:00Z" and "- [ ] S2: ¿Operador es Supervisor?\n- [ ] S3: tope\n" in leer(sesion)
         assert apartado(leer_sesion(leer(sesion)), "accion") == literal and literal in retomar(memoria, memoria), leer(sesion)
@@ -975,13 +1071,14 @@ def self_test() -> int:
         assert apartado(leer_sesion(leer(sesion)), "accion") == literal and "ADR-0001 · cola porque reintenta\n" in leer(journal) and "S3: tope" in leer(sesion)
 
         # Lo que no cuadra se rechaza sin escribir nada
-        accion = "\n## Siguiente acción\nLa que toca"
+        accion = "\n## Siguiente acción\n¿La que toca?"
         antes = {f: f.read_bytes() for f in memoria.rglob("*") if f.is_file()}
         for entrada, pista in (
                 ("", "no ha llegado nada"),
                 ("evento: S2.R1 ✅ · x\ncurrent_question_id: S2.R2", "falta el apartado `## Siguiente acción`"),
                 ("evento: S2.R1 ✅ · x\ncurrent_question_id: S2.R2\n## Siguiente acción\n\n", "sin rellenar"),
                 ("evento: S2.R1 ✅ · x\ncurrent_question_id: S2.R2\n## Siguiente acción\n<la ronda que toca, literal>", "sin rellenar"),
+                ("evento: S2.R1 ✅ · x\ncurrent_question_id: S2.R2\n## Siguiente acción\nRonda S2.R2: permisos y altas", "no pregunta nada"),
                 ("evento: S2.R1 ✅ · x" + accion, "has guardado S2.R1: falta current_question_id"),
                 ("evento: S2.R1 ✅ · x\ncurrent_question_id: S2.R1" + accion, "S2.R1 ya está respondida"),
                 ("evento: S2.R1 · abro la ronda\ncurrent_question_id: S2.R1" + accion, "quita ese evento (preguntar no se anota)"),
@@ -1003,23 +1100,23 @@ def self_test() -> int:
             assert {f: f.read_bytes() for f in memoria.rglob("*") if f.is_file()} == antes, f"ha escrito algo con {entrada!r}"
 
         # El mismo guardado otra vez no se repite en el journal; más tarde sí es otro
-        ronda = "evento: S2.R1 ✅ · acepta todo\ncurrent_question_id: S2.R2\n## Siguiente acción\nRonda S2.R2\n## Ramas abiertas\nninguna"
+        ronda = "evento: S2.R1 ✅ · acepta todo\ncurrent_question_id: S2.R2\n## Siguiente acción\n¿Ronda S2.R2?\n## Ramas abiertas\nninguna"
         assert not paso(ronda, 5)[0] and "ya estaba en el journal" in paso(ronda + "\n      SESION\n", 15)[1][0] and leer(journal).count("S2.R1 ✅") == 1
         assert SIN_RAMAS in leer(sesion) and "S3: tope" not in leer(sesion) and "Ramas abiertas: ninguna" in retomar(memoria, memoria)
         assert not paso("evento: NOTA · vuelve mañana", 16)[0] and not paso("evento: NOTA · vuelve mañana", 40)[0] and leer(journal).count("vuelve mañana") == 2
 
-        # Avisos que no impiden guardar: la pregunta anterior no consta, quedan secciones sin cerrar y la ronda está resumida
-        errores, lineas = paso("evento: CORTE · sigue otro día\ncurrent_question_id: S3.R1\n## Siguiente acción\nRonda S3.R1", 41)
+        # Avisos que no impiden guardar: la pregunta anterior no consta, quedan secciones sin cerrar y las opciones van sin pregunta
+        errores, lineas = paso("evento: CORTE · sigue otro día\ncurrent_question_id: S3.R1\n## Siguiente acción\nPrioridades: 1) caja; 2) informes. Mi recomendación: 1", 41)
         assert not errores and "S2.R2 no consta" in lineas[1] and "s2_actores se queda en «en_curso»" in lineas[2] and "ninguna pregunta" in lineas[3], (errores, lineas)
         assert len(paso("evento: NOTA · sin tocar la ronda", 41)[1]) == 1, "el aviso es de lo que se acaba de guardar"
-        assert not paso("evento: S2.R2 ✅ · dos perfiles\nsections.s2: completa\ncurrent_question_id: S2.Qa1\ncurrent_section: 3\n## Siguiente acción\nHueco de S2", 42)[0]
+        assert not paso("evento: S2.R2 ✅ · dos perfiles\nsections.s2: completa\ncurrent_question_id: S2.Qa1\ncurrent_section: 3\n## Siguiente acción\n¿Hueco de S2?", 42)[0]
         assert leer(journal).endswith("· S2.R2 ✅ · dos perfiles\n"), "`sections.s2` es un campo, no la continuación del evento"
         assert (valores(sesion)["current_section"], valores(sesion)["s2_actores"]) == ("3", "completa"), "un hueco de una sección cerrada no la reabre"
 
         # Pegar session.md entero, con su evento, vale igual; lo que el script no conoce se conserva
         propio = leer(sesion).replace('riesgo: ""', 'riesgo: ""\nequipo:\n  - Ana\nturno: "tarde"').replace("## Ramas abiertas", "## Ramas abiertas (cerrar antes de avanzar)")
         sesion.write_text(propio.rstrip() + "\n\n## Notas de retomada\n- llamar al banco\n", encoding="utf-8")
-        entera = "evento: S2.Qa1 ✅ · un turno por caja\n" + leer(sesion).split("## Notas")[0].replace('"S2.Qa1"', '"S3.R1"').replace("Hueco de S2", "¿Ronda S3.R1? Mi recomendación: sí").replace("tarde", "noche").replace("equipo:\n  - Ana\n", "")
+        entera = "evento: S2.Qa1 ✅ · un turno por caja\n" + leer(sesion).split("## Notas")[0].replace('"S2.Qa1"', '"S3.R1"').replace("¿Hueco de S2?", "¿Ronda S3.R1? Mi recomendación: sí").replace("tarde", "noche").replace("equipo:\n  - Ana\n", "")
         errores, lineas = paso(entera, 43)
         texto = leer(sesion)
         assert not errores and len(lineas) == 1 and "> ¿Ronda S3.R1? Mi recomendación: sí\n" in texto and 'turno: "noche"' in texto and "equipo:\n  - Ana\n" in texto, (errores, lineas, texto)
@@ -1037,11 +1134,11 @@ def self_test() -> int:
             assert cod == codigo and ("quedado atrás" in salida or "S3.R1, que ya está respondida" in salida), (linea, salida)
             otra_vez = retomar(memoria, memoria)
             assert ("⚠" in otra_vez) == ("vuelve a ejecutar `sesion.py retomar`" in otra_vez) == bool(codigo), linea
-        assert not paso("evento: S3.R1 ✅ · y\ncurrent_question_id: S3.R2\n## Siguiente acción\nRonda S3.R2", 52)[0], "tras guardar vuelve a estar al día"
+        assert not paso("evento: S3.R1 ✅ · y\ncurrent_question_id: S3.R2\n## Siguiente acción\n¿Ronda S3.R2?", 52)[0], "tras guardar vuelve a estar al día"
         assert "· CORTE · x\n- 2026-07-09T10:52:00Z · S3.R1 ✅ · y\n" in leer(journal) and correr("comprobar", str(raiz))[0] == 0
 
         # Si se corta entre las dos escrituras, se nota, y repetir la orden lo arregla sin duplicar nada
-        ronda, corte = "evento: S3.R2 ✅ · se cae aquí\ncurrent_question_id: S3.R3\n## Siguiente acción\nRonda S3.R3", minuto(52) + timedelta(seconds=30)
+        ronda, corte = "evento: S3.R2 ✅ · se cae aquí\ncurrent_question_id: S3.R3\n## Siguiente acción\n¿Ronda S3.R3?", minuto(52) + timedelta(seconds=30)
         with mock.patch.dict(globals(), escribir=mock.Mock(side_effect=OSError("disco lleno"))), contextlib.suppress(OSError):
             guardar(memoria, memoria, ronda, corte)
         assert valores(sesion)["current_question_id"] == "S3.R2" and "S3.R2, que ya está respondida" in correr("comprobar", str(raiz))[1]
@@ -1066,7 +1163,10 @@ def self_test() -> int:
         assert correr("comprobar", str(raiz))[0] == 0 and "Fase: emitido" in correr("retomar", str(raiz))[1]
         (memoria / "adr" / "0001-cola.md").unlink()
         plan = "evento: NOTA · plan hecho\nglossary_terms: 40\ncurrent_question_id: PLANIFICADO\n## Siguiente acción\nOfrecer la matriz de riesgo"
-        assert len(paso(plan, 56)[1]) == 1 and (valores(sesion)["glossary_terms"], valores(sesion)["adr_count"]) == ("2", "1"), "tras emitir mandan los artefactos"
+        assert len(paso(plan, 56)[1]) == 1 and (valores(sesion)["glossary_terms"], valores(sesion)["adr_count"]) == ("2", "1"), "los borradores archivados no bajan la cuenta"
+        for n in (1, 2):
+            (memoria / "adr" / f"000{n}-cola.md").write_text("# x\n", encoding="utf-8")
+        assert not paso("evento: ADR-0002 · la cola, por turnos", 56)[0] and valores(sesion)["adr_count"] == "2", "lo decidido al hacer el plan también cuenta"
         assert "falta el apartado" in paso("evento: S3.R9 · cambia el tope", 57)[0][0] and not paso("evento: EMIT · otra vez, tras un repaso", 57)[0]
         assert "matriz de riesgo" in apartado(leer_sesion(leer(sesion)), "accion"), "volver a emitir no cambia lo que toca"
         diario = leer(journal)
@@ -1077,7 +1177,7 @@ def self_test() -> int:
         assert correr("comprobar", str(raiz))[0] == 1, "otra entrevista empezada sin mover el cursor sí lo es"
         cod, salida = correr("retomar", str(raiz))
         assert "Abre ya" not in salida, "con el spec emitido ya no hay entrevista que seguir"
-        assert cod == 0 and "Glosario: 2 términos · ADRs: 1" in salida and "Última decisión: SEL · mode=re-spec-parcial" in salida and ".specfounder/CONTEXT.draft.md 1 KB" in salida, salida
+        assert cod == 0 and "Glosario: 2 términos · ADRs: 2" in salida and "Última decisión: SEL · mode=re-spec-parcial" in salida and ".specfounder/CONTEXT.draft.md 1 KB" in salida, salida
         assert f"últimas {ULTIMAS} de {len(entradas(leer(journal)))} entradas:\n- " in salida and salida.count("\n- 2026") == ULTIMAS, salida
 
         # La búsqueda hacia arriba no sale del repositorio ni llega a la carpeta personal
@@ -1086,16 +1186,58 @@ def self_test() -> int:
         with mock.patch.dict(os.environ, HOME=str(raiz), USERPROFILE=str(raiz)):
             assert raiz_proyecto(dentro) == dentro
 
+    # Al empezar la Visión o la entrevista se dice qué guion abrir: quien pregunta sin él se inventa las secciones
+    with tempfile.TemporaryDirectory() as d, mock.patch.dict(globals(), guion=lambda fase, raiz, dominio="": [f"{r}.md" for r in ROLES.get(fase, ())]):
+        memoria = Path(d) / ".specfounder"
+        elige = "evento: SEL · todo\ndomain: software\nmethodology: generic-sdd\nproject_mode: nuevo"
+        for m, (entrada, abre) in enumerate((
+                (elige + "\n## Siguiente acción\n¿Qué quieres construir?", ""), ("evento: SOL ✅ · aprobada\nphase: vision\n## Siguiente acción\n¿La construimos o la traes?", "vision-generator.md"),
+                ("evento: NOTA · se lo piensa", ""), ("evento: S1.Q1 ✅ · la segunda\nphase: entrevista\ncurrent_question_id: S1.R1\n## Siguiente acción\n¿Quién la usa?", "interviewer.md · glossarist.md"),
+                ("evento: S1.R1 ✅ · grupos\ncurrent_question_id: S1.R2\n## Siguiente acción\n¿Qué queda fuera?", ""), ("evento: S1.R2 ✅ · x\nphase: cierre\n## Siguiente acción\n¿Apruebas?", ""))):
+            errores, lineas = guardar(memoria, memoria, entrada, minuto(m))
+            dicho = [ln for ln in lineas if ln.startswith(ABRE)]
+            assert not errores and len(dicho) == bool(abre) and (not abre or lineas[1] == dicho[0] and f" {abre}. " in dicho[0] and "ya sin `evento:`" in dicho[0]), (entrada, errores, lineas)
+        otra = Path(d) / "otra" / ".specfounder"
+        assert not guardar(otra, otra, elige + "\n## Siguiente acción\n¿Qué quieres construir?", minuto(0))[0]
+        errores, _ = guardar(otra, otra, "evento: SOL ✅ · aprobada\nphase: vision\n## Siguiente acción\nPreguntar si la construimos", minuto(1))
+        assert "no pregunta nada" in errores[0] and "Antes abre vision-generator.md" in errores[0] and valores(otra / "session.md")["phase"] == "seleccion", errores
+
+    # En un repositorio hay que decidir si .specfounder/ va en él: se recuerda durante la selección, hasta que conste
+    for repo, ignora, entrada, falta in (
+            (True, "", "¿Qué quieres construir?", True), (False, "", "¿Qué quieres construir?", False), (True, "node_modules/\n/.specfounder/\n", "¿Qué quieres construir?", False), (True, "node_modules/\n", "¿Qué quieres construir?", True),
+            (True, "", "¿Versionamos la sesión y sus borradores?", False), (True, "", "¿Qué hacemos con `.specfounder/`?", False), (True, "", "¿Qué quieres construir?\nevento: SEL · specfounder_git=ignorar", False)):
+        with tempfile.TemporaryDirectory() as d:
+            memoria = Path(d) / "app" / ".specfounder"
+            memoria.parent.mkdir()
+            if repo:
+                (Path(d) / ".git").mkdir()
+            (Path(d) / ".gitignore").write_text(ignora, encoding="utf-8")
+            pregunta, _, evento = entrada.partition("\n")
+            def dicho(entrada: str, m: int) -> bool:
+                errores, lineas = guardar(memoria, memoria, entrada, minuto(m))
+                assert not errores, errores
+                return "no consta qué se hace con `.specfounder/`" in "".join(lineas)
+            assert not dicho("evento: SEL · software\ndomain: software\n## Siguiente acción\n¿Metodología?", 0), "aún se está eligiendo"
+            assert dicho(f"evento: SEL · genérico, nuevo\n{evento}\nmethodology: generic-sdd\nproject_mode: nuevo\n## Siguiente acción\n{pregunta}", 1) == falta, (repo, ignora, entrada)
+            assert dicho("evento: SOL ✅ · aprobada\nphase: vision\n## Siguiente acción\n¿La construimos?", 2) == (falta or "¿Versionamos" in entrada or "¿Qué hacemos" in entrada), (repo, ignora, entrada)
+            assert not dicho("evento: S1.Q1 ✅ · la segunda\nphase: entrevista\ncurrent_question_id: S1.R1\n## Siguiente acción\n¿Quién la usa?", 3), "pasada la selección ya no"
+            assert falta_git(memoria, pregunta, [evento]) == falta
+            with mock.patch.object(Path, "home", return_value=Path(d)):
+                assert not falta_git(memoria, pregunta, []), "el repositorio de la carpeta personal no es el del proyecto"
+
     # Los roles que se abren al retomar, donde los deja cada instalación; con el prompt portable no hay archivos que abrir
     with tempfile.TemporaryDirectory() as d:
         base = Path(d).resolve()
         for scripts, agentes in ((".claude/specfounder/scripts", ".claude/specfounder/agents"), ("plugin/scripts", "plugin/specfounder/agents"), (".specfounder/scripts", "")):
-            for rol in ("interviewer", "glossarist", "vision-generator") if agentes else ():
-                (base / agentes).mkdir(parents=True, exist_ok=True)
-                (base / agentes / f"{rol}.md").write_text("x", encoding="utf-8")
+            perfiles = agentes.replace("agents", "domains")
+            for f in (*(f"{agentes}/{rol}.md" for rol in ("interviewer", "glossarist", "vision-generator")), f"{perfiles}/novela.md", f"{perfiles}/_custom.md") if agentes else ():
+                (base / f).parent.mkdir(parents=True, exist_ok=True)
+                (base / f).write_text("x", encoding="utf-8")
             assert guion("entrevista", base, base / scripts) == ([f"{agentes}/interviewer.md", f"{agentes}/glossarist.md"] if agentes else []), scripts
             assert guion("vision", base / "app", base / scripts) == ([str(base / agentes / "vision-generator.md")] if agentes else []), "fuera del proyecto, la ruta entera"
-            assert guion("cierre", base, base / scripts) == []
+            assert guion("cierre", base, base / scripts) == [] == guion("cierre", base, base / scripts, "novela")
+            for dominio, perfil in (("software", ""), ("novela", "novela"), ("custom", "_custom")):  # en una obra, las preguntas están en su perfil
+                assert guion("vision", base, base / scripts, dominio) == ([f"{agentes}/vision-generator.md", *([f"{perfiles}/{perfil}.md"] if perfil else [])] if agentes else []), (scripts, dominio)
 
     # Sesiones escritas a mano o por versiones anteriores
     vieja = '---\nspec_founder_version: "2.0.0"\ndomain: "software"   # x\nmethodology: "generic-sdd"\nproject_mode: "nuevo"\nproject_name: "Uno"\nproject_root: "/Users/x/uno"\nphase: "entrevista"\ncurrent_section: 3\ncurrent_question_id: "S3.Q1"\nupdated_at: "2026-07-01T10:00:00Z"\n%s---\n\n%s'
@@ -1191,6 +1333,13 @@ def self_test() -> int:
                 ("evento: RIESGO ✅ · no\nriesgo: no", []), ("evento: NOTA · plan hecho", []))):
             errores, lineas = guardar(memoria, memoria, entrada + "\n## Siguiente acción\n¿Y ahora? Mi recomendación: seguir", minuto(m))
             assert not errores and len(lineas) == len(esperados) + 1 and all(e in ln for e, ln in zip(esperados, lineas[1:])), (entrada, errores, lineas)
+        # Si el borrador aún deja algo «a decidir», se cita: es lo que suele fijar lo que se decide después
+        entero = leer(memoria / "SPEC.draft.md")
+        (memoria / "SPEC.draft.md").write_text(entero.replace("los datos en SQL", "los datos en SQL. Proveedor: a decidir en el plan; recomendación: uno de la UE"), encoding="utf-8")
+        lineas = guardar(memoria, memoria, "evento: ADR-0001 · proveedor de la UE", minuto(12))[1]
+        assert len(lineas) == 2 and sin_emitir in lineas[1] and "aún deja sin decidir: «" in lineas[1] and "Proveedor: a decidir en el plan" in lineas[1] and "Arquitectura" not in lineas[1], lineas
+        (memoria / "SPEC.draft.md").write_text(entero, encoding="utf-8")
+        assert "sin decidir" not in "".join(guardar(memoria, memoria, "evento: ADR-0002 · cola", minuto(13))[1])
         # Al emitir se pregunta por ellos, salvo que ya se pregunte, se sepa la respuesta o no haya nada que construir
         codigo = "domain: software\nmethodology: generic-sdd\nproject_mode: nuevo"
         for m, (campos, accion, falta) in enumerate(((codigo, "¿Hago el plan?", sin_bloques), (f"{codigo}\nriesgo: no", "¿Hago el plan?", "si se aplica observabilidad,"),
@@ -1214,7 +1363,7 @@ def self_test() -> int:
         assert not guardar(emitida, emitida, "riesgo: no", minuto(32))[0] and "si se aplica observabilidad. " in retomar(emitida, emitida)
         assert not guardar(emitida, emitida, "observabilidad: no", minuto(33))[0] and antes_del_plan not in retomar(emitida, emitida)
         # La aprobación de la solicitud no comparte turno con el nombre; anunciarla para después, sí
-        for m, (campos, accion, mezcla) in enumerate((("", "1. ¿Apruebas la solicitud? 2. ¿Cómo lo llamamos?", True), ("", "Pedir APROBACIÓN de la solicitud", True),
+        for m, (campos, accion, mezcla) in enumerate((("", "1. ¿Apruebas la solicitud? 2. ¿Cómo lo llamamos?", True), ("", "Aprueba la solicitud o dime qué cambio", True),
                 ("", "¿Cómo lo llamamos? Después normalizo el pedido y pido su aprobación", False), ("", "¿Versionamos la memoria? Luego lo escribo para que lo apruebes", False),
                 ("project_name: Caja", "¿Apruebas la solicitud?", False), ("project_name: Caja\nphase: vision", "¿Apruebas la Visión?", False))):
             otra = Path(d) / f"pide{m}" / ".specfounder"
@@ -1223,13 +1372,32 @@ def self_test() -> int:
         # La aprobación final tampoco lleva otra pregunta: las ramas que no sean la propia revisión se cierran antes
         for m, (ramas, accion, queda) in enumerate((("- [ ] confirmar cuántos usuarios a la vez\n- [ ] revisión final", "¿Apruebas el spec?", "«confirmar cuántos usuarios a la vez»"),
                 ("- [ ] CIERRE.R3: aprobación del spec para emitir", "¿Apruebas el spec?", ""), ("- [x] confirmar cuántos usuarios", "¿Apruebas el spec?", ""),
-                ("ninguna", "¿Apruebas el spec?", ""), ("- [ ] confirmar cuántos usuarios", "¿Cuántos usuarios a la vez?", ""))):
+                ("ninguna", "¿Apruebas el spec?", ""), ("- [ ] confirmar cuántos usuarios", "¿Cuántos usuarios a la vez?", ""),
+                ("- [ ] Revisión final y emisión (antes: decidir con qué se construye)", "¿Apruebas el spec?", "decidir con qué se construye"), ("- [ ] Emisión, con el stack «a decidir» en el plan", "¿Apruebas el spec?", ""),
+                ("- [ ] confirmar con el usuario la emisión", "¿Apruebas el spec?", ""))):
             otra = Path(d) / f"aprueba{m}" / ".specfounder"
             errores, lineas = guardar(otra, otra, f"evento: CIERRE.R1 ✅ · x\nphase: cierre\n{codigo}\n## Siguiente acción\n{accion}\n## Ramas abiertas\n{ramas}", minuto(45))
             dicho = "".join(ln for ln in lineas if "aprobación final va sola" in ln)
             assert not errores and bool(dicho) == bool(queda) and queda in dicho, (ramas, accion, errores, lineas)
+        # Antes de la aprobación final el spec se verifica, y otra vez, solo una, si lo cambiaron las respuestas del cierre
+        seis, una, dos = "S6.R2 ✅ · x", "NOTA · sf-verify: 2 refutados · 5 verificados", "NOTA · sf-verify, 2.ª pasada: sin contradicciones"
+        for hechos, falta in (([seis], "no consta que el spec"), ([seis, una], ""), ([seis, una, "CIERRE.R1 ✅ · a", "CIERRE.R2.Q1 ✅ · b", "CIERRE.R2.Q2 ✅ · c"], "se contestó CIERRE.R1 · CIERRE.R2:"),
+                ([seis, una, "CIERRE.R1 ✅ · a", dos, "CIERRE.R2 ✅ · b"], ""), ([seis, una, "CIERRE.R1 ✅ · a", una, "CIERRE.R2 ✅ · b"], ""), ([seis, "CIERRE.R1 ✅ · a", dos, "CIERRE.R2 ✅ · b"], ""), ([seis, "CIERRE.R1 ✅ · a", una], ""),
+                (["MAP · sf-verify: 3 refutados · 1 indecidible", seis], "no consta que el spec"), ([seis, "NOTA · el verificador no encontró nada"], ""), ([seis, una, "CIERRE.R1 ✅ · a", "CIERRE.verify2 · repaso de CIERRE.R1: sin bloqueos"], ""), ([una], "")):
+            assert (falta in sin_verificar(hechos)) and bool(sin_verificar(hechos)) == bool(falta), (hechos, sin_verificar(hechos))
+        for m, (fase, ramas, accion, avisa) in enumerate((("cierre", "ninguna", "¿Apruebas el spec?", True), ("cierre", "- [ ] confirmar cuántos usuarios", "¿Apruebas el spec?", False),
+                ("cierre", "ninguna", "¿Cuántos usuarios a la vez?", False), ("entrevista\ncurrent_question_id: S6.R3", "ninguna", "¿Apruebas la sección?", False))):
+            otra = Path(d) / f"repasa{m}" / ".specfounder"
+            errores, lineas = guardar(otra, otra, f"evento: {seis}\nevento: {una}\nevento: CIERRE.R1 ✅ · cambia el tope\nphase: {fase}\n{codigo}\n## Siguiente acción\n{accion}\n## Ramas abiertas\n{ramas}", minuto(45))
+            assert not errores and ("después de verificar el spec se contestó CIERRE.R1:" in "".join(lineas)) == avisa, (fase, ramas, accion, errores, lineas)
+        # Emitir no contesta la revisión final: lo que el usuario dijo al aprobar tiene que constar
+        for m, (evento, avisa) in enumerate((("EMIT · SPEC.md", True), ("CIERRE.R3 ✅ · aprobado, con importes distintos\nevento: EMIT · SPEC.md", False))):
+            otra = Path(d) / f"emite{m}" / ".specfounder"
+            assert not guardar(otra, otra, f"evento: CIERRE.R2 ✅ · x\nphase: cierre\n{codigo}\ncurrent_question_id: CIERRE.R3\n## Siguiente acción\n¿Apruebas el spec?", minuto(46))[0]
+            errores, lineas = guardar(otra, otra, f"evento: {evento}\nphase: emitido\n## Siguiente acción\n¿Hacemos el plan?", minuto(47))
+            assert not errores and ("CIERRE.R3 no consta como respondida" in "".join(lineas)) == avisa, (evento, errores, lineas)
         # Cada pregunta lleva su recomendación, también una aprobación; recordar que algo ya se aprobó no es pedirla
-        for m, (accion, falta) in enumerate((("¿Apruebas la solicitud?", True), ("Pedir la aprobación final del spec", True), ("¿Web o móvil?", True), ("¿Web o móvil? Mi recomendación: web", False),
+        for m, (accion, falta) in enumerate((("¿Apruebas la solicitud?", True), ("Aprueba el spec o dime qué cambio", True), ("¿Web o móvil?", True), ("¿Web o móvil? Mi recomendación: web", False),
                 ("¿Apruebas el spec? Te recomiendo mirar antes lo [inferido]", False), ("Derivar el plan: el usuario ya aprobó el spec", False), ("Derivar el plan", False))):
             otra = Path(d) / f"recomienda{m}" / ".specfounder"
             errores, lineas = guardar(otra, otra, f"evento: CIERRE.R1 ✅ · x\nphase: cierre\n{codigo}\n## Siguiente acción\n{accion}", minuto(47))
@@ -1254,7 +1422,7 @@ def self_test() -> int:
         assert "programa.py siguiente" in correr("retomar", d)[1] and "no tiene sesión" in correr("guardar", d, "--modulo", "clientes", entrada="evento: NOTA · x")[1]
         assert programa_mod.main(["programa.py", "abrir", "clientes", d]) == 0
         (memoria / "CONTEXT.draft.md").write_text("**Caja**: x\n", encoding="utf-8")
-        lote = "evento: S1.LOTE ✅ · confirmado\ncurrent_question_id: S1.R2\n## Siguiente acción\nRonda S1.R2"
+        lote = "evento: S1.LOTE ✅ · confirmado\ncurrent_question_id: S1.R2\n## Siguiente acción\n¿Ronda S1.R2?"
         assert "añade `--modulo ID` (en curso: clientes)" in correr("guardar", d, entrada=lote)[1]
         cod, salida = correr("guardar", d, "--modulo", "clientes", entrada=lote)
         assert cod == 0 and "toca S1.R2 · glosario 1" in salida and "S1.LOTE" not in leer(memoria / "journal.md") and "S1.LOTE ✅" in leer(memoria / "modulos/clientes/journal.md"), salida
@@ -1267,7 +1435,7 @@ def self_test() -> int:
         todo = {**DE_PARTIDA, "phase": "entrevista", "s1_vision": "completa"}
         assert "§1: no está" in sin_escribir(modulo, memoria, todo)[0] and sin_escribir(memoria, memoria, todo) == []
         cod, salida = correr("retomar", d)
-        assert cod == 0 and "un solo módulo en curso: clientes" in salida and "Ronda S1.R2" in salida and "modulos/clientes/MODULO.md" in salida, salida
+        assert cod == 0 and "un solo módulo en curso: clientes" in salida and "¿Ronda S1.R2?" in salida and "modulos/clientes/MODULO.md" in salida, salida
         assert programa_mod.main(["programa.py", "abrir", "facturas", d]) == 0 and "en curso: clientes, facturas" in correr("retomar", d)[1]
         diario = memoria / "modulos/clientes/journal.md"
         diario.write_text(leer(diario) + "- 2999-01-01T00:00:00Z · S1.R2 ✅ · x\n", encoding="utf-8")
