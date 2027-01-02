@@ -141,7 +141,7 @@ Lo conduce la skill `sf-programa` y lo calcula `programa.py`.
 | `modulos/<id>/MODULO.md` (≤ 60 líneas) | contrato público: resumen, `Expone`, `Consume`, `Entidades` | la sesión del módulo |
 | `modulos/<id>/session.md`, `journal.md`, `SPEC.draft.md`, `TASKS.md` | lo mismo que en un proyecto normal, solo de ese módulo | la sesión del módulo |
 | `modulos/<id>/REVISAR.md` | cambios comunes o de contrato que ese módulo ya empezado aún no refleja; si existe, está «por revisar» | `programa.py cambio`; lo borra `programa.py revisado` |
-| `CONTEXT.draft.md`, `adr/` en la raíz | glosario y decisiones de TODOS los módulos | cualquiera, al momento |
+| `CONTEXT.draft.md`, `adr/`, en `.specfounder/` | glosario y decisiones de TODOS los módulos | cualquiera, al momento |
 
 - El **estado** de un módulo (pendiente · en curso · especificado · en construcción · construido) no se guarda: se deduce de su `session.md` y su `TASKS.md`. Así no puede quedar desactualizado.
 - La raíz no apunta a ningún "módulo activo": varias personas pueden trabajar a la vez en módulos distintos.
@@ -165,7 +165,7 @@ evento: S2.Q3 ✅ · acciones solo-admin: gestionar usuarios y tarifas
 current_question_id: S2.Q4
 
 ## Siguiente acción
-<la ronda que vas a preguntar, literal: con sus opciones y tu recomendación>
+<la ronda entera, tal como la verá el usuario: preguntas, opciones y tu recomendación>
 
 ## Ramas abiertas
 - [ ] <lo que queda por cerrar>
@@ -174,8 +174,9 @@ SESION
 
    - Con otro instalador, el script está en `.specfounder/scripts/`. En la sesión de un módulo, `guardar --modulo <id>`.
    - Cada `evento:` es una línea del journal, sin fecha. De `session.md` se nombran solo los campos que cambian (`phase: cierre`, `s2_actores: completa`); los demás se conservan. La sección de la pregunta pendiente sigue `en_curso` hasta que se responda. Las ramas, solo si cambian.
+   - Al empezar `vision` o `entrevista`, dice «Abre ya» y las guías de esa fase: se leen antes de preguntar.
    - Escribe primero el journal y después `session.md`: si algo se corta en medio, se nota al retomar. Repetir la orden no duplica la línea.
-   - Con `✗` no se ha escrito nada: dice qué falta (la siguiente acción, un id ya respondido, un valor que no existe) y se repite corregida. Con `aviso` sí se ha guardado, pero algo quedó a medias y se resuelve antes de preguntar: la ronda no va literal (repite la orden con ella entera), una pregunta o una aprobación no lleva tu recomendación, una elección no está en su campo, el glosario sigue vacío, el borrador no tiene lo que se da por cerrado, o lo decidido cambia un spec ya emitido.
+   - Con `✗` no se ha escrito nada: dice qué falta (la siguiente acción, o que esta pregunte algo en vez de contar lo que harás; un id ya respondido; un valor que no existe) y se repite corregida. Con `aviso` sí se ha guardado, pero algo quedó a medias y se resuelve antes de preguntar: la ronda no va literal (repite la orden con ella entera), una pregunta o una aprobación no lleva tu recomendación, una elección no está en su campo, el glosario sigue vacío, el borrador no tiene lo que se da por cerrado, o lo decidido cambia un spec ya emitido.
    - **Sin el script** (no hay python3, o la terminal no admite `<<`): las dos escrituras a mano, en ese mismo orden.
 3. **Recién entonces** formular la siguiente ronda o pregunta al usuario.
 
@@ -190,7 +191,7 @@ SESION
 Al cerrar una fase (`seleccion` · `exploracion` · `vision` · `entrevista` —cada sección completa también permite corte— · `cierre` · `emitido`), o en **cualquier ronda** si el contexto llega al corte, la sesión **se cierra de verdad**:
 
 1. Checkpoint normal (journal con prefijo `CORTE`, drafts al día).
-2. `session.md` con la **"Siguiente acción" como el paso exacto de la sesión siguiente** (p. ej. "Ejecutar sf-map sobre este repo" o "Continuar entrevista en S3.R1") — el resume de la nueva sesión la lee y arranca sin re-preguntar.
+2. `session.md` con la **"Siguiente acción" como el paso exacto de la sesión siguiente** (p. ej. "Ejecutar sf-map sobre este repo" o, en la entrevista, la ronda S3.R1 entera) — el resume de la nueva sesión la lee y arranca sin re-preguntar.
 3. Resumen al usuario de lo realizado + indicación explícita de continuar en una sesión limpia (`/clear` y `/retomar`). **Nunca** se ofrece "seguimos aquí": el 80% del costo de tokens se pagó históricamente en turnos con contexto saturado.
 4. **Control del contexto** (Claude Code, `tablero.py hook`): el corte es el 65 % de la ventana del modelo, con tope en 150k tokens (130k en una ventana de 200k). Se ajusta con `SPECFOUNDER_UMBRAL_CONTEXTO`.
    - Al 75 % del corte, un aviso: seguir con la entrevista sin abrir archivos grandes. No es motivo para cortar, salvo al acabar una fase o antes del cierre.

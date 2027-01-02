@@ -58,6 +58,12 @@ PARIDAD = (
     (r"8 módulos o más", r"8 módulos o más"),
     (r"nunca el SPEC de otro módulo", r"nunca el SPEC de otro módulo"),
     (r"BLOQUES OPCIONALES \(solo código, siempre después de emitir\)", r"BLOQUES OPCIONALES \(solo código, siempre después de emitir\)"),
+    (r"4 Flujos de usuario · 5 Arquitectura · 6 Requisitos no funcionales", r"4 Flujos de usuario · 5 Arquitectura · 6 Requisitos no funcionales"),
+    (r"la ronda entera, como la verá el usuario", r"la ronda entera, tal como la verá el usuario"),
+    (r"_Evitar_ solo van palabras que alguien ya usó", r"_Evitar_: solo palabras que alguien ya usó"),
+    (r"va en la sección a la que pertenece, no al final", r"escríbelo en su sección \(no al final\)"),
+    (r"hasta el plan, que no empieza sin decidirlo", r"Lo «a decidir» que toque en la Fase 1 se pregunta antes"),
+    (r"solo la parte que no esté ya contestada", r"solo la parte que no esté ya contestada"),
 )
 
 
@@ -351,19 +357,22 @@ def self_test() -> int:
         (kit / "comandos").mkdir()
         (kit / "skills" / "sf-uno" / "SKILL.md").write_text('---\nname: sf-uno\ndescription: "corta"\n---\n\n[ref](references/g.md)\n', encoding="utf-8")
         (kit / "skills" / "sf-uno" / "references" / "g.md").write_text("# g\n", encoding="utf-8")
-        coord = "# Coordinator\n\n> **Versión:** 2.1.0\n\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. máximo 2 párrafos archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n"
+        reglas = ("CHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. Máximo 2 párrafos archivo:línea journal.md <corte_por_fase> <programa> "
+                  "8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir). ")
+        reglas += " · ".join(re.sub(r"\\(.)", r"\1", marca) for par in PARIDAD[-6:] for marca in par)
+        coord = f"# Coordinator\n\n> **Versión:** 2.1.0\n\n{reglas}\n"
         for s in AGENTES_SOMBRERO:
             (kit / "agents" / f"{s}.md").write_text(f"# {s}\n", encoding="utf-8")
             coord += f"\nSombrero: ../agents/{s}.md\n"
         (kit / "core" / "coordinator.md").write_text(coord, encoding="utf-8")
         (kit / "monolith" / "specfounder-v2.monolith.md").write_text(
-            "# Monolito\n\n```\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n</fin>\n```\n", encoding="utf-8")
+            f"# Monolito\n\n```\n{reglas}\n</fin>\n```\n", encoding="utf-8")
         (raiz / "README.md").write_text("<!-- VERSION:START -->\n**Versión actual:** `v2.1.0` (hoy)\n<!-- VERSION:END -->\n", encoding="utf-8")
         (raiz / "CHANGELOG.md").write_text("# CHANGELOG\n\n## v2.1.0 (hoy)\n\n## v2.0.0\n", encoding="utf-8")
         (raiz / "RELEASE-NOTES.md").write_text("# Notas de versión — v2.1.0 (hoy)\n", encoding="utf-8")
         (kit / "persistence" / "templates").mkdir(parents=True)
         (kit / "persistence" / "templates" / "session.template.md").write_text('---\nspec_founder_version: "2.1.0"\n---\n', encoding="utf-8")
-        (raiz / "EMPEZAR-AQUI.md").write_text("intro\n\n=== INICIO ===\nCHECKPOINT (inviolable). Las aprobaciones van siempre solas. IGUALDAD SEMÁNTICA. MÁXIMO 2 PÁRRAFOS archivo:línea journal.md <corte_por_fase> <programa> 8 módulos o más, nunca el SPEC de otro módulo, BLOQUES OPCIONALES (solo código, siempre después de emitir)\n</fin>\n=== FIN ===\n", encoding="utf-8")
+        (raiz / "EMPEZAR-AQUI.md").write_text(f"intro\n\n=== INICIO ===\n{reglas}\n</fin>\n=== FIN ===\n", encoding="utf-8")
         (raiz / "scripts").mkdir()
         (raiz / "scripts" / "install-claude-code.sh").write_text(
             'emit_agent "sf-explorer" "sonnet" "Read" "40" "Explora una dimensión con evidencia." "explorer.md"\n'
@@ -404,7 +413,7 @@ def self_test() -> int:
         (kit / "comandos" / "retomar.codex.md").write_text(cargador.replace("</fin>", "</antes>"), encoding="utf-8")
         (raiz / "INICIAR.md").write_text(cargador.replace("ENTERO", "ya"), encoding="utf-8")
         mono = kit / "monolith" / "specfounder-v2.monolith.md"
-        mono.write_text(mono.read_text(encoding="utf-8").replace("```\n", "```\n" + "relleno\n" * 4096, 1), encoding="utf-8")
+        mono.write_text(mono.read_text(encoding="utf-8").replace("```\n", "```\n" + "relleno\n" * 4096, 1).replace("5 Arquitectura", "5 Forma"), encoding="utf-8")
         (raiz / "scripts" / "instalar.py").write_text(f'# {cargador}PUNTERO_AGENTS = """Léelo ENTERO, hasta `</fin>`."""\n', encoding="utf-8")
         fallos = " | ".join(m for good, m in validar(raiz, False) if not good)
         for esperado in ("CHANGELOG abre con la versión 1.0.0 (abre con 2.1.0)", "session.template.md declara la versión 1.0.0 (dice 2.1.0)",
@@ -412,7 +421,7 @@ def self_test() -> int:
                          "rotos: references/no.md", "EMPEZAR-AQUI.md está al día",
                          "comando ayuda.cursor: existe",
                          "cargador retomar.codex.md: pide leer el monolito entero y guardar con el script (falta: el final `</fin>`)",
-                         "el monolito pegado en AGENTS.md ocupa 33",
+                         "el monolito pegado en AGENTS.md ocupa 33", "paridad: la regla `4 Flujos de usuario · 5 Arquitectura",
                          "INICIAR.md: pide leer el monolito entero y guardar con el script (falta: leerlo ENTERO)",
                          "instalar.py: pide leer el monolito entero y guardar con el script (falta: `sesion.py guardar`)"):
             assert esperado in fallos, (esperado, fallos)

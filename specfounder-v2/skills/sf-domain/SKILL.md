@@ -18,7 +18,7 @@ Luego el subtipo. Perfiles disponibles:
 - `custom` → `../../domains/_custom.md` (cualquier otro propósito; se deriva el perfil al vuelo)
 
 ## Paso 2 — Cargar el perfil
-- Renombra las 6 ranuras universales según el perfil (las claves `s1..s6` de `session.md` no cambian; solo su etiqueta).
+- Renombra las 6 ranuras universales según el perfil (las claves `s1..s6` de `session.md` no cambian; solo su etiqueta). Esos nombres son los títulos de `SPEC.draft.md`.
 - Para `custom`, propón el remapeo de secciones y confírmalo con el usuario.
 
 ## Paso 3 — Encadenar la salida correcta
