@@ -1186,7 +1186,7 @@ def self_test() -> int:
         with mock.patch.dict(os.environ, HOME=str(raiz), USERPROFILE=str(raiz)):
             assert raiz_proyecto(dentro) == dentro
 
-    # Al empezar la Visión o la entrevista se dice qué guion abrir: quien pregunta sin él se inventa las secciones
+    # Al empezar la Visión o la entrevista, y siempre al retomarlas, se dice qué guion abrir: quien pregunta sin él se inventa las secciones
     with tempfile.TemporaryDirectory() as d, mock.patch.dict(globals(), guion=lambda fase, raiz, dominio="": [f"{r}.md" for r in ROLES.get(fase, ())]):
         memoria = Path(d) / ".specfounder"
         elige = "evento: SEL · todo\ndomain: software\nmethodology: generic-sdd\nproject_mode: nuevo"
@@ -1197,6 +1197,9 @@ def self_test() -> int:
             errores, lineas = guardar(memoria, memoria, entrada, minuto(m))
             dicho = [ln for ln in lineas if ln.startswith(ABRE)]
             assert not errores and len(dicho) == bool(abre) and (not abre or lineas[1] == dicho[0] and f" {abre}. " in dicho[0] and "ya sin `evento:`" in dicho[0]), (entrada, errores, lineas)
+            toca = " · ".join(guion(valores(memoria / "session.md")["phase"], memoria))
+            dicho = [ln for ln in retomar(memoria, memoria).splitlines() if ln.startswith(ABRE)]
+            assert dicho == ([f"{ABRE} {toca}. {DICEN}"] if toca else []), ("al retomar, también a mitad de la fase", entrada, dicho)
         otra = Path(d) / "otra" / ".specfounder"
         assert not guardar(otra, otra, elige + "\n## Siguiente acción\n¿Qué quieres construir?", minuto(0))[0]
         errores, _ = guardar(otra, otra, "evento: SOL ✅ · aprobada\nphase: vision\n## Siguiente acción\nPreguntar si la construimos", minuto(1))
