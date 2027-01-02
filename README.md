@@ -118,7 +118,7 @@ Cuando la herramienta **no** soporta sub-agentes, todo se colapsa en `specfounde
 │   ├── probar_instalacion.py          ← instala el kit en proyectos temporales y prueba allí hooks y barrera
 │   ├── generar_referencia.py          ← genera el catálogo de specfounder-v2/REFERENCIA.md
 │   ├── validar_spec.py                ← gate G1: valida la forma y completitud del spec, en borrador o ya emitido (0 tokens)
-│   ├── validar_preparacion.py         ← gate G7: ¿listo para implementar? G1 + trazabilidad SPEC↔TASKS, o la forma del plan corto
+│   ├── validar_preparacion.py         ← gate G7: ¿listo para implementar? G1 + trazabilidad SPEC↔TASKS + nada sin decidir en la fase que toca, o la forma del plan corto
 │   ├── riesgos.py                     ← matriz de riesgo opcional: niveles, forma, evidencia y cierre
 │   ├── observabilidad.py              ← contrato opcional de observabilidad (OpenTelemetry): forma, evidencia y cierre
 │   ├── tareas.py                      ← cola de tareas: siguiente, lote paralelo, textos de issue/commit/PR

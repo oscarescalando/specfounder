@@ -9,7 +9,9 @@ Encadena G1 (validar_spec) + trazabilidad del TASKS.md:
      arquitectura o los requisitos no funcionales se pueden citar enteros: `cubre S5`.
   4. Cada id de `prueba` existe: SC-n en el SPEC, CR-n en RIESGOS.md, CO-n en OBSERVABILIDAD.md.
   5. Todas las tareas tienen cubre y prueba.
-  6. Solo si session.md dice `riesgo: "si"` u `observabilidad: "si"`: su documento existe y
+  6. Nada de lo que toca construir queda por decidir: ni un «a decidir» en el SPEC ni un «pendiente de decidir»
+     en PLAN.md. Lo de una fase posterior puede esperar si dice cuál («a decidir en la Fase 3»).
+  7. Solo si session.md dice `riesgo: "si"` u `observabilidad: "si"`: su documento existe y
      cada control que declara (`- **CR-1:** …`) tiene una tarea que lo prueba.
      Cada documento pasa además su validación completa (`riesgos.py` u `observabilidad.py validar`).
      Con "no" o sin decidir, no se exige nada.
@@ -41,6 +43,7 @@ import riesgos  # noqa: E402
 from programa import cabecera  # noqa: E402
 
 BLOQUES = {"riesgo": "CR", "observabilidad": "CO"}  # campo de session.md → sigla de sus controles
+FASE_N = re.compile(r"\bfase\s+(\d+)", re.IGNORECASE)
 VALIDADORES = {"riesgo": riesgos.validar, "observabilidad": observabilidad.validar}  # quien conoce la forma de cada documento
 
 
@@ -82,6 +85,16 @@ def comprobar_bloques(ruta: Path, probados: set[str]) -> list[tuple[bool, str]]:
     return r
 
 
+def sin_decidir(texto: str, fase: float, formas: str = "a") -> list[str]:
+    """Lo que el documento deja sin decidir y hace falta ya. Lo de una fase posterior espera a que le toque: la dice él o su título."""
+    abiertos = []
+    for parte in re.split(r"^(?=## )", texto, flags=re.MULTILINE):
+        for punto in validar_spec.por_decidir(parte, formas):
+            fases = FASE_N.findall(punto) or FASE_N.findall(parte.split("\n", 1)[0])
+            abiertos += [punto] if not fases or min(map(int, fases)) <= fase else []
+    return abiertos
+
+
 def primero(fallos: list[str]) -> str:
     return f"{fallos[0]}{' …' if len(fallos) > 1 else ''}"
 
@@ -108,7 +121,8 @@ def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
         return [(False, f"{error}: corre G1/sf-validate antes de G7{pista}")], {}
 
     spec_f = validar_spec.localizar(ruta_proyecto)[0]
-    g1 = validar_spec.validar(spec, contexto, validar_spec.es_modulo(ruta_proyecto), validar_spec.es_obra(spec_f))
+    obra = validar_spec.es_obra(spec_f)
+    g1 = validar_spec.validar(spec, contexto, validar_spec.es_modulo(ruta_proyecto), obra, validar_spec.es_software(spec_f))
     fallos_g1 = [m for ok, m in g1 if not ok]
     nombre = spec_f.name
     r.append((not fallos_g1, f"G1: {nombre} válido ({len(g1)}/{len(g1)})" if not fallos_g1
@@ -138,7 +152,10 @@ def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
         if not destinos or not pruebas:
             sin_traza.append(t["id"])
             continue
-        mal_cubre += [f"{t['id']}→S{n}{f'.{x}' if x else ' (di qué apartado)'}" for n, x in destinos if not tareas_mod.fragmento(spec, n, x)]
+        for n, x in destinos:
+            if not tareas_mod.fragmento(spec, n, x):
+                entera = tareas_mod.nombre_corto(x) in tareas_mod.normal(tareas_mod.seccion(spec, n).split("\n", 1)[0])  # sin apartado o con el título de la sección
+                mal_cubre.append(f"{t['id']}→S{n}{x and '.' + x}{' (di qué apartado)' if entera else ''}")
         mal_prueba += [f"{t['id']}→{x}" for x in pruebas if x not in validos]
     r.append((not sin_traza, f"tareas con cubre+prueba: {len(ts) - len(sin_traza)}/{len(ts)}"
               + (f" (sin traza: {', '.join(sin_traza[:4])})" if sin_traza else "")))
@@ -146,6 +163,16 @@ def comprobar(ruta_proyecto: Path) -> tuple[list[tuple[bool, str]], dict]:
               else f"«cubre» sin destino en el SPEC: {', '.join(mal_cubre[:4])}"))
     r.append((not mal_prueba, "cada id de «prueba» existe en su documento" if not mal_prueba
               else f"«prueba» con ids que no existen: {', '.join(mal_prueba[:4])}"))
+
+    if not obra:
+        pendiente = next((t["fase"] for t in ts if not t["hecha"]), "")
+        fase = next(map(int, FASE_N.findall(pendiente)), float("inf"))
+        plan_largo = tasks_f.with_name("PLAN.md")
+        abiertos = [(nombre, p) for p in sin_decidir(spec, fase)] + [
+            ("PLAN.md", p) for p in (sin_decidir(plan_largo.read_text(encoding="utf-8"), fase, "a|por|pendientes? de") if plan_largo.is_file() else ())]
+        r.append((not abiertos, "nada de lo que toca construir queda por decidir" if not abiertos
+                  else "falta decidir " + " · ".join(f"{doc}: {validar_spec.cita(p)}" for doc, p in abiertos[:3]) + (" …" if len(abiertos) > 3 else "")
+                  + ". Pregúntalo con su recomendación, llévalo al borrador del spec y al plan, y vuelve a emitir; si puede esperar, di hasta qué fase («a decidir en la Fase 3»)"))
 
     r += comprobar_bloques(ruta_proyecto, probados)
 
@@ -224,6 +251,33 @@ Hasta 20 usuarios a la vez.
             (p / "TASKS.md").write_text(base.replace("S3.Módulo-Exportador", cubre), encoding="utf-8")
             malos = " | ".join(m for ok, m in comprobar(p)[0] if not ok)
             assert esperado in malos and bool(malos) == bool(esperado), (cubre, malos)
+        (p / "TASKS.md").write_text(base, encoding="utf-8")
+        for cubre in ("S3.Arquitectura funcional", "S3.funcional"):
+            (p / "TASKS.md").write_text(base.replace("S3.Módulo-Exportador", cubre), encoding="utf-8")
+            assert f"TG-1→{cubre} (di qué apartado)" in " | ".join(m for ok, m in comprobar(p)[0] if not ok), "el título de la sección no dice cuál"
+        # Lo que toca construir no puede estar por decidir; lo de una fase posterior sí, si dice cuál o está en su apartado del plan.
+        dos_fases = base + "\n## Fase 2 — y (P2)\n- [ ] TG-2 · pdf · cubre S3.Exportador · prueba: SC-2\n"
+        borrador, plan_largo = p / ".specfounder" / "SPEC.draft.md", p / "PLAN.md"
+        for en_spec, en_plan, tareas_, falta in (
+                ("", "", base, ""), ("", "- Stack: decidido, PHP", base, ""), ("- Proveedor: a decidir. Recomendación: uno de la UE", "", base, "SPEC.draft.md: «- Proveedor: a decidir"),
+                ("- **Decisión pendiente:** backend propio o externo. Recomendación: propio", "", base, "SPEC.draft.md: «- **Decisión pendiente"),
+                ("- Proveedor: a decidir en la Fase 2. Recomendación: uno de la UE", "", dos_fases, ""), ("- Proveedor: a decidir en la Fase 2. Recomendación: uno de la UE", "", dos_fases.replace("[ ] TG-1", "[x] TG-1"), "SPEC.draft.md: «"),
+                ("", "> Stack: PENDIENTE de decidir antes de la Fase 1", base, "PLAN.md: «> Stack"), ("", "- **Stack:** el spec lo deja a decidir aquí", base, "PLAN.md: «"), ("", "- Región: por decidir", base, "PLAN.md: «"),
+                ("", "## Fase 2 — pdf\n- **Necesita:** librería, por decidir", dos_fases, ""), ("", "## Fase 1 — csv\n- **Necesita:** librería, por decidir", dos_fases, "PLAN.md: «"),
+                ("", "- El informe ayuda a decidir el precio", base, ""), ("- Proveedor: a decidir. Recomendación: x", "", dos_fases.replace("[ ]", "[x]"), "SPEC.draft.md: «")):
+            borrador.write_text(spec.replace("Un reporte tiene", f"{en_spec}\n\nUn reporte tiene"), encoding="utf-8")
+            plan_largo.write_text(f"# PLAN\n\n{en_plan}\n", encoding="utf-8")
+            (p / "TASKS.md").write_text(tareas_, encoding="utf-8")
+            malos = " | ".join(m for ok, m in comprobar(p)[0] if not ok)
+            assert bool(malos) == bool(falta) and (not falta or f"falta decidir {falta}" in malos and "vuelve a emitir" in malos), (en_spec, en_plan, malos)
+        (p / ".specfounder" / "session.md").write_text("---\ndomain: novela\n---\n", encoding="utf-8")
+        assert all(ok for ok, _ in comprobar(p)[0]), "una obra puede dejar cosas por descubrir"
+        # De un proyecto de software se pide además la arquitectura: que lo es lo dice su session.md.
+        (p / ".specfounder" / "session.md").write_text("---\ndomain: software\n---\n", encoding="utf-8")
+        assert "la sección 5 trata de la arquitectura" in " | ".join(m for ok, m in validar_spec.validar(spec, "", False, False, True) if not ok) and not all(ok for ok, m in comprobar(p)[0] if m.startswith("G1"))
+        (p / ".specfounder" / "session.md").unlink()
+        plan_largo.unlink()
+        borrador.write_text(spec, encoding="utf-8")
         (p / "TASKS.md").write_text(base, encoding="utf-8")
         # Bloques opcionales: sin decidir o con "no" no exigen nada; con "si", documento y tarea por control.
         base = (p / "TASKS.md").read_text(encoding="utf-8")

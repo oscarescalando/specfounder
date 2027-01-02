@@ -1,5 +1,5 @@
 <!-- Solo si se cumplen los 3 criterios: difícil de revertir, sorprendente sin contexto, trade-off real.
-     Archivo: adr/NNNN-slug.md. Permanente: para cambiarlo, márcalo «superseded by ADR-NNNN» y crea otro. -->
+     Archivo: .specfounder/adr/NNNN-slug.md. Permanente: para cambiarlo, márcalo «superseded by ADR-NNNN» y crea otro. -->
 # ADR-NNNN — <decisión en una frase>
 
 - **Estado:** aceptada

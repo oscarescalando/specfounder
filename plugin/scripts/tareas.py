@@ -255,7 +255,9 @@ def fragmento(spec: str, numero: int, nombre: str) -> str:
         hallado = next((b for t, b in titulos if casa(t)), None)
         if hallado:
             return hallado.strip()
-    if buscado in normal(s):
+    # El título de la sección («S4.Flujos de usuario») no dice qué flujo: sería citarla entera
+    donde = s.split("\n", 1)[-1] if numero in POR_BLOQUES and len(bloques) > 1 else s
+    if buscado in normal(donde):
         return s if len(s) <= MAX_FRAGMENTO else "\n".join(ln for ln in s.splitlines() if buscado in normal(ln))
     return ""
 
@@ -463,6 +465,9 @@ def self_test() -> int:
     assert fragmento(spec, 3, "Módulo-Gastos").startswith("### Módulo: Gastos") and "Saldo" not in fragmento(spec, 3, "modulo_gastos")
     assert "Abre el grupo" in fragmento(spec, 4, "Flujo-Registrar gasto") and "Miembro" in fragmento(spec, 2, "Usuarios")
     assert fragmento(spec, 3, "Módulo-Nada") == "" and fragmento(spec, 8, "Gastos") == ""
+    # El título de la sección tampoco dice qué módulo; lo que se dice dentro de un bloque, sí. Sin bloques, es la sección entera.
+    assert fragmento(spec, 3, "Funcionalidades") == "" == fragmento(spec, 4, "Flujos de Usuario") and "### Módulo: Saldo" in fragmento(spec, 3, "calcula el saldo")
+    assert "1. Abre" in fragmento(spec.replace("### Flujo: Registrar gasto\n", ""), 4, "Flujos de Usuario") and "Miembro" in fragmento(spec, 2, "Casos de uso")
     # «S5» es la arquitectura entera, con sus apartados; «S3» no dice qué módulo
     assert destinos("S5, S3.Módulo-Gastos, S6") == [(5, ""), (3, "Módulo-Gastos"), (6, "")]
     llana = spec + "\n## 5. Arquitectura\n- **Almacenamiento:** en S3 de la UE\n- **Plataforma:** web\n### Decisiones\n- ninguna\n"

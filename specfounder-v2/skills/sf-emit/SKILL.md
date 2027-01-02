@@ -19,4 +19,4 @@ description: Emite los artefactos finales del spec en la metodología elegida (O
    - Si emites una funcionalidad nueva sobre un spec ya emitido, vuelve a preguntar solo por lo nuevo.
 6. Ofrece `sf-plan` (plan y tareas) y `sf-html` (documentación para personas).
 
-**Después de emitir**, lo que el usuario decida y cambie el spec va también a su borrador (SPEC, CONTEXT o `adr/`) y se vuelve a emitir, con otra línea `EMIT`. Quien construye lee lo emitido, no el journal.
+**Después de emitir**, lo que el usuario decida y cambie el spec va también a su borrador (SPEC, CONTEXT o `adr/`) y se vuelve a emitir, con otra línea `EMIT`. Quien construye lee lo emitido, no el journal. Con un ADR no basta: si el SPEC decía «a decidir», pon ahí lo decidido.

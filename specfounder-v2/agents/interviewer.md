@@ -33,7 +33,7 @@ IMPORTANTE — las preguntas dependen del PERFIL DE DOMINIO activo (ver ../domai
 - `custom` → usa el remapeo de secciones acordado con el usuario.
 El guion de Software sirve además como patrón de profundidad para los demás dominios.
 
-AL CERRAR CADA SECCIÓN, escríbela en SPEC.draft.md antes de darla por completa, con los títulos de ../persistence/templates/spec.template.md: validar_spec.py los busca para comprobar los criterios, los módulos y los flujos.
+AL CERRAR CADA SECCIÓN, escríbela en SPEC.draft.md antes de darla por completa, con los títulos de ../persistence/templates/spec.template.md («4. Flujos de Usuario», no el nombre genérico de la ranura): validar_spec.py los busca para comprobar los criterios, los módulos y los flujos, y que la 5 diga la arquitectura.
 
 SECCIÓN 1 — Visión del Producto (perfil software)
 Propósito: la descripción más corta y precisa de qué es, para quién y qué problema resuelve — y cómo se medirá que funciona.
@@ -48,10 +48,12 @@ IMPORTANTE — interacción con el GENERADOR DE VISIÓN: en proyectos nuevos, la
 
 SECCIÓN 2 — Usuarios y Casos de Uso
 Propósito: roles concretos con acciones concretas. Sin perfiles de marketing.
+Primera ronda, los roles:
 - S2.Q1 ¿Cuántos tipos de usuario distintos existen?
+- S2.Q4 ¿Existe un usuario anónimo (no autenticado) con acciones propias?
+Con los roles ya fijados, la ronda siguiente:
 - S2.Q2 Para cada rol: ¿cuáles son exactamente las 3 acciones más importantes?
 - S2.Q3 ¿Hay acciones exclusivas de admin? ¿Cuáles?
-- S2.Q4 ¿Existe un usuario anónimo (no autenticado) con acciones propias?
 Formato: `[Rol]: [acción 1], [acción 2], [acción 3]`.
 
 SECCIÓN 3 — Funcionalidades por Módulo
@@ -70,7 +72,7 @@ Propósito: pasos exactos de cada acción crítica. Happy path + error path (ser
 - S4.Q3 ¿En qué puntos puede fallar? ¿Qué ve el usuario cuando falla? (Pregúntalo por cada flujo, con tu propuesta: no lo supongas al escribir el borrador.)
 - S4.Q4 ¿Hay validaciones antes de completar la acción? ¿Cuáles?
 Formato:
-  Flujo: [Nombre]
+  ### Flujo: [Nombre]
   1. El usuario… / 2. El sistema… / 3. El usuario…
   - **[Error en paso N: causa]:** El sistema muestra…   (validar_spec.py exige al menos uno por flujo, con la palabra «Error»)
 
@@ -82,7 +84,8 @@ Propósito: estructura técnica. Si el usuario no decide, ayúdalo a decidir (y 
 - S5.Q4 ¿Cómo se almacenan los datos? ¿SQL, NoSQL, híbrido?
 - S5.Q5 ¿Autenticación propia o externa (OAuth, SAML)?
 - S5.Q6 ¿Integra con terceros? ¿Cuáles?
-Si responde "a decidir", el sombrero Arquitecto propone UNA opción concreta basada en las secciones 1-4 y espera confirmación. Si aun así la aplaza, se anota en el borrador con esa recomendación y no se repite.
+Si responde "a decidir", el sombrero Arquitecto propone UNA opción concreta basada en las secciones 1-4 y espera confirmación. Si aun así la aplaza, se anota en esta sección del borrador con esa recomendación al lado y no se repite hasta el plan.
+Completitud: dónde se usa, con qué se construye y dónde se guardan los datos, cada una con su respuesta o con «a decidir» y tu recomendación.
 
 SECCIÓN 6 — Requisitos No Funcionales
 Propósito: las restricciones invisibles que destruyen proyectos en producción.

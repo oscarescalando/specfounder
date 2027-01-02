@@ -17,7 +17,7 @@ Garantiza que `CONTEXT.draft.md` y `SPEC.draft.md` hablan el mismo idioma. Imple
 2. **Compara** con `CONTEXT.draft.md`:
    - Término usado pero no definido → propón definición canónica y captúralo.
    - Término definido pero usado con otro sentido → **detente**, plantea la contradicción al usuario, resuélvela, y regístrala en el journal (línea `CANON`).
-   - Sinónimo de la lista _Evitar_ usado en el SPEC → reemplázalo por el término canónico.
+   - Palabra de una lista _Evitar_ usada en el SPEC → reemplázala por el término canónico. Si ahí significa otra cosa y nadie las confundió, sobra en _Evitar_: quítala.
 3. **Verifica pureza:** CONTEXT no debe contener implementación, decisiones técnicas ni notas de diseño. Si las hay, muévelas a SPEC o a un ADR.
 4. **Guarda** con sf-checkpoint: los términos los cuenta el script, de `CONTEXT.draft.md`.
 
